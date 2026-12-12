@@ -1,0 +1,62 @@
+# Coffer ceiling cove lights
+
+Replace failing cove LED strips with addressable lights that run animations, in two rooms:
+
+- **Single-coffer room:** one coffer, 3.20 × 2.96 m opening, 0.30 m deep (phone LiDAR scan, ±2–5 cm). Built first.
+- **2×2 room:** four coffers, each about 2 × 1.9 m, cove 0.10–0.13 m deep (rescan sizes: TL 2.01 × 1.87, TR 1.97 × 1.82, BL 2.01 × ~1.90, BR 1.97 × 1.84 m).
+
+Tape every side before you cut strip. The scans are not exact.
+
+## System
+
+| Part | Choice |
+| --- | --- |
+| Strip | 24V WS2805 RGBCCT COB, 15 mm, 14 pixels/m, 26 W/m max (SuperLightingLED FCOB-24V-ARGBCCT-W15) |
+| Controller | QuinLED Dig-Quad v4 running WLED 0.15 or later (WS2805 support) |
+| Supply | Mean Well LRS-350-24, one per Dig-Quad |
+| Protection | 4 A blade fuse per run; WLED limits each output to 3,000 mA |
+| Joins | No soldering: JST-SM pigtails and WAGO 221-413 lever nuts to 18/4 cable |
+| Control | WLED presets and playlists; Home Assistant on the Mac Studio; HomeKit through the HA bridge (color and brightness only, not effects) |
+
+Single-coffer room: one output per side, fed from corners A and C, about 170 pixels.
+2×2 room: about 420–450 pixels on two Dig-Quads.
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| [single-coffer/plan.md](single-coffer/plan.md) | Plan and shopping list for the single-coffer room |
+| [single-coffer/cove-lights.html](single-coffer/cove-lights.html) | Step-by-step build page. Enter taped sides and it recomputes pixels, strip lengths and checks. |
+| [single-coffer/cove-lights.pdf](single-coffer/cove-lights.pdf) | Print version of the build page |
+| [four-coffer/plan.md](four-coffer/plan.md) | Plan and supply list for the 2×2 room |
+| [simulator/coffer-cove-simulator.html](simulator/coffer-cove-simulator.html) | Coffer Cove Simulator: WLED-style control panel that previews effects on both rooms at scan size |
+| [simulator/test/](simulator/test/) | Headless checks for the simulator |
+
+The plans are exports of the live docs. Prices in them were read in Nov–Dec 2026 and will drift.
+
+## Simulator
+
+Open `simulator/coffer-cove-simulator.html` in a browser. It needs no build step.
+
+- Pick a room, then a 1D or 2D effect, palette, speed and intensity, as in WLED.
+- 2D effects (Color blob, Ripples, Aurora, Sunbeam, Two-body orbit, Spanning field) run on one shared field over the whole 2×2 ceiling by default. A toggle switches to one field per coffer.
+- **Show field** draws the 2D field over the ceiling. It starts off.
+
+### WLED notes for the real build
+
+- A 2D effect on a ring of cove pixels needs a `ledmap.json` with `map`, `width` and `height`. Use `-1` for grid cells with no pixel.
+- For more than one map, name them `ledmap1.json`, `ledmap2.json` and so on, and pick one in a preset with `"ledmap": n`.
+- Close WLED matches for the simulator's 2D effects: Metaballs (154), Noise2D (146), Soap (125), Plasma Ball (178).
+
+### Run the checks
+
+```sh
+simulator/test/run.sh
+```
+
+The script copies the page's script into `page.js`, checks its syntax, then runs each `*.test.js` file with Node 18 or later. The checks stub the browser, step every effect, and look for NaN values, dark frames and slow frames. They do not replace a look in a real browser.
+
+## Status
+
+- Plans and build page done for both rooms.
+- Single-coffer test kit ordered in December 2026. Next: bench test one reel (build step 4), then buy the other reels and the channel.

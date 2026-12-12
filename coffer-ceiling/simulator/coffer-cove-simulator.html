@@ -1,0 +1,1198 @@
+<title>Coffer Cove Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: lit ceiling stage beside a WLED-style control panel; on phones the stage sticks to the top while the panel scrolls. Single dark look on purpose: it is a dark room. */
+:root{
+  color-scheme: dark;
+  --bg:#0b0d10;
+  --surface:#13161b;
+  --surface-2:#1a1e25;
+  --line:#2a303a;
+  --fg:#ece8e1;
+  --muted:#959ba6;
+  --accent:#f3a95f;
+  --accent-soft:rgba(243,169,95,.14);
+  --font-ui:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r:10px;
+}
+html,body{background:var(--bg);color:var(--fg)}
+body{
+  font-family:var(--font-ui);font-size:15px;line-height:1.45;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  padding-block:12px 40px;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{max-width:1180px;margin:0 auto 14px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+.top p{margin:4px 0 0;color:var(--muted);max-width:62ch;font-size:14px}
+.badge{flex:none;font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:3px 9px;margin-top:3px}
+
+.app{display:grid;gap:18px;max-width:1180px;margin-inline:auto}
+.stage{display:grid;gap:10px;min-width:0}
+.roombar{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface-2);border-radius:10px;padding:4px;width:min(100%, 460px);margin-inline:auto}
+.roombar button{border:0;background:transparent;min-height:40px;border-radius:7px;font-size:14px;color:var(--muted);cursor:pointer;display:grid;line-height:1.2;padding:4px 8px}
+.roombar button small{font-family:var(--font-mono);font-size:11px}
+.roombar button[aria-pressed="true"]{background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1px var(--accent)}
+.canvas-wrap{position:relative;width:min(100%, calc(100svh - 220px));min-width:220px;aspect-ratio:1;max-width:100%;margin-inline:auto;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#07080a}
+canvas#ceiling{display:block;width:100%;height:100%;touch-action:manipulation}
+.viewbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;cursor:pointer;user-select:none}
+.chip input{accent-color:var(--accent);margin:0}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.readout{margin:0;text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.readout b{color:var(--fg);font-weight:500}
+
+@media (min-width:900px){
+  .app{grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr);align-items:start}
+  .stage{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+}
+@media (max-width:899px){
+  .stage{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:6px 10px;border-bottom:1px solid var(--line)}
+  .canvas-wrap{width:min(100%, 40svh)}
+  .roombar button{min-height:36px}
+}
+
+.panel{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px}
+.powerrow{display:flex;gap:14px;align-items:center}
+.power{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);display:grid;place-items:center;cursor:pointer}
+.power svg{width:22px;height:22px;stroke:var(--muted)}
+.power[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.power[aria-pressed="true"] svg{stroke:var(--accent)}
+.ctl{display:grid;gap:2px;flex:1;min-width:0}
+.ctl .lab{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.ctl .lab label{color:var(--fg)}
+.ctl output{font-family:var(--font-mono);font-size:12px;font-variant-numeric:tabular-nums}
+.ctl.off{opacity:.42}
+.target{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.target::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+
+/* Native range sliders, styled per the track/thumb pattern. */
+input[type="range"]{
+  --track:6px;--thumb:22px;--fill:var(--accent);--trackbg:#2b313b;--p:50%;
+  appearance:none;-webkit-appearance:none;width:100%;height:36px;margin:0;padding:0;border:0;background:transparent;cursor:pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track{height:var(--track);border-radius:999px;background:linear-gradient(to right,var(--fill) var(--p),var(--trackbg) var(--p))}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:var(--thumb);height:var(--thumb);margin-top:calc((var(--track) - var(--thumb))/2);border-radius:50%;background:var(--fg);border:3px solid var(--surface)}
+input[type="range"]::-moz-range-track{height:var(--track);border-radius:999px;background:var(--trackbg)}
+input[type="range"]::-moz-range-progress{height:var(--track);border-radius:999px;background:var(--fill)}
+input[type="range"]::-moz-range-thumb{width:var(--thumb);height:var(--thumb);border-radius:50%;background:var(--fg);border:3px solid var(--surface)}
+input[type="range"]:disabled{cursor:not-allowed}
+input.temp::-webkit-slider-runnable-track{background:linear-gradient(to right,#ffa357,#ffd2a1,#fff4e8,#dbe8ff)}
+input.temp::-moz-range-track{background:linear-gradient(to right,#ffa357,#ffd2a1,#fff4e8,#dbe8ff)}
+input.temp::-moz-range-progress{background:transparent}
+
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface-2);border-radius:10px;padding:4px}
+.tabs button{border:0;background:transparent;min-height:36px;border-radius:7px;font-size:14px;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
+.pane{display:grid;gap:12px}
+.pane h3{margin:6px 0 0;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hint{margin:0;font-size:13px;color:var(--muted)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.opt{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:42px;padding:8px 11px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);text-align:left;cursor:pointer;font-size:14px}
+.opt small{font-size:12px;color:var(--muted);line-height:1.35}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt .sw{display:block;width:100%;height:8px;border-radius:4px}
+
+.colorrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.colorrow input[type=color]{width:52px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:3px;cursor:pointer}
+.swatch{width:32px;height:32px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+
+fieldset{border:0;margin:0;padding:0;display:grid;gap:6px;min-width:0}
+legend{padding:0;margin-bottom:6px;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.radio{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);cursor:pointer}
+.radio input{accent-color:var(--accent);margin:3px 0 0}
+.radio span{display:grid;gap:2px;font-size:14px}
+.radio small{color:var(--muted);font-size:12.5px}
+.radio:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+
+.picker{display:grid;gap:8px}
+.cof{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:300px}
+.cof button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);font-family:var(--font-mono);font-size:13px;cursor:pointer}
+.cof button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+.beatviz{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}
+.beatviz canvas{width:120px;height:34px;flex:none}
+.beatviz span{font-size:12.5px;color:var(--muted)}
+
+.note{max-width:1180px;margin:22px auto 0;color:var(--muted);font-size:13px;display:grid;gap:6px}
+.note p{margin:0;max-width:75ch}
+</style>
+
+<header class="top">
+  <div>
+    <h1>Coffer Cove Simulator</h1>
+    <p>Your coffered ceilings seen from below, sized from your scans, with addressable RGB + warm/cool white strip in each cove, run by WLED on one 4-output controller.</p>
+  </div>
+  <span class="badge">Simulation</span>
+</header>
+
+<main class="app">
+  <section class="stage" aria-label="Ceiling view">
+    <div class="roombar" role="group" aria-label="Room">
+      <button type="button" id="room-single" data-room="single" aria-pressed="true">Single-coffer room<small>3.20 × 2.96 m · new</small></button>
+      <button type="button" id="room-grid" data-room="grid" aria-pressed="false">2×2 coffer room<small>4 × ~2 m coffers</small></button>
+    </div>
+    <div class="canvas-wrap" id="wrap">
+      <canvas id="ceiling" role="img" aria-label="Simulated ceiling"></canvas>
+    </div>
+    <div class="viewbar">
+      <button type="button" class="chip" id="play" aria-pressed="false">Pause</button>
+      <label class="chip"><input type="checkbox" id="xray"> LED x-ray</label>
+      <label class="chip" id="cansChip"><input type="checkbox" id="cans"> Can lights</label>
+      <label class="chip" id="fieldChip" hidden><input type="checkbox" id="field"> Show field</label>
+    </div>
+    <p class="readout" id="readout" aria-live="off"></p>
+  </section>
+
+  <section class="panel" aria-label="Controls">
+    <div class="powerrow">
+      <button type="button" class="power" id="power" aria-pressed="true" aria-label="Power">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/></svg>
+      </button>
+      <div class="ctl">
+        <div class="lab"><label for="bri">Brightness</label><output id="briOut" for="bri"></output></div>
+        <input type="range" id="bri" min="1" max="255" value="200">
+      </div>
+    </div>
+    <div class="target" id="target"></div>
+
+    <div class="tabs" role="tablist" aria-label="Control groups">
+      <button role="tab" type="button" id="tab-fx" aria-controls="pane-fx" aria-selected="true">Effects</button>
+      <button role="tab" type="button" id="tab-col" aria-controls="pane-col" aria-selected="false" tabindex="-1">Colors</button>
+      <button role="tab" type="button" id="tab-zone" aria-controls="pane-zone" aria-selected="false" tabindex="-1">Zones</button>
+      <button role="tab" type="button" id="tab-pre" aria-controls="pane-pre" aria-selected="false" tabindex="-1">Presets</button>
+    </div>
+
+    <div class="pane" role="tabpanel" id="pane-fx" aria-labelledby="tab-fx">
+      <div class="ctl" id="spdCtl">
+        <div class="lab"><label for="spd" id="spdLab">Speed</label><output id="spdOut" for="spd"></output></div>
+        <input type="range" id="spd" min="0" max="255" value="128">
+      </div>
+      <div class="ctl" id="intCtl">
+        <div class="lab"><label for="int" id="intLab">Intensity</label><output id="intOut" for="int"></output></div>
+        <input type="range" id="int" min="0" max="255" value="128">
+      </div>
+      <div class="ctl" id="sizeCtl" hidden>
+        <div class="lab"><label for="size">Blob size</label><output id="sizeOut" for="size"></output></div>
+        <input type="range" id="size" min="0" max="255" value="150">
+      </div>
+      <div class="ctl" id="countCtl" hidden>
+        <div class="lab"><label for="count">Blobs</label><output id="countOut" for="count"></output></div>
+        <input type="range" id="count" min="1" max="5" step="1" value="3">
+      </div>
+      <div id="pairBox" style="display:grid;gap:10px" hidden>
+        <h3>Gradient pairs</h3>
+        <p class="hint" id="pairHint"></p>
+        <div class="grid" id="pairList"></div>
+      </div>
+      <h3>Effects</h3>
+      <div class="grid" id="fxList"></div>
+      <h3>2D field</h3>
+      <p class="hint">A pattern moves across the ceiling, and each cove pixel shows the color at its own spot. Turn on Show field to see the pattern.</p>
+      <div class="grid" id="fx2d"></div>
+      <h3>Sound reactive</h3>
+      <p class="hint">WLED can listen through a small mic on the controller. Here a made-up 124 BPM track stands in for it.</p>
+      <div class="grid" id="fxAudio"></div>
+      <div class="beatviz" id="beatViz" hidden>
+        <canvas id="bands" width="240" height="68" aria-hidden="true"></canvas>
+        <span>Simulated mic input, 124 BPM</span>
+      </div>
+    </div>
+
+    <div class="pane" role="tabpanel" id="pane-col" aria-labelledby="tab-col" hidden>
+      <p class="hint" id="usesHint"></p>
+      <div class="colorrow">
+        <input type="color" id="color" value="#ff8a3d" aria-label="Color">
+        <div class="colorrow" id="swatches"></div>
+      </div>
+      <div class="ctl">
+        <div class="lab"><label for="white">White channel</label><output id="whiteOut" for="white"></output></div>
+        <input type="range" id="white" min="0" max="255" value="0">
+      </div>
+      <div class="ctl">
+        <div class="lab"><label for="cct">White temperature</label><output id="cctOut" for="cct"></output></div>
+        <input type="range" id="cct" class="temp" min="2700" max="6500" step="100" value="2700">
+      </div>
+      <h3>Palette</h3>
+      <div class="grid" id="palList"></div>
+    </div>
+
+    <div class="pane" role="tabpanel" id="pane-zone" aria-labelledby="tab-zone" hidden>
+      <fieldset>
+        <legend>How the outputs run</legend>
+        <label class="radio"><input type="radio" name="mode" id="mode-sync" value="sync"><span>All in sync<small id="descSync"></small></span></label>
+        <label class="radio"><input type="radio" name="mode" id="mode-each" value="each"><span id="eachTitle">Each on its own<small id="descEach"></small></span></label>
+        <label class="radio"><input type="radio" name="mode" id="mode-run" value="run"><span>One continuous run<small id="descRun"></small></span></label>
+      </fieldset>
+      <div class="picker" id="picker" hidden>
+        <p class="hint" id="pickHint"></p>
+        <div class="cof" id="cofBtns">
+          <button type="button" data-c="0"></button>
+          <button type="button" data-c="1"></button>
+          <button type="button" data-c="2"></button>
+          <button type="button" data-c="3"></button>
+        </div>
+        <label class="chip" style="justify-self:start"><input type="checkbox" id="cofOn"> <span id="cofOnLab">This output on</span></label>
+      </div>
+      <fieldset id="fieldSet">
+        <legend>2D field effects</legend>
+        <label class="radio"><input type="radio" name="fmode" id="fmode-shared" value="shared"><span>One field over the whole ceiling<small>The field stretches across all 4 coffers and the beams, so shapes cross from coffer to coffer.</small></span></label>
+        <label class="radio"><input type="radio" name="fmode" id="fmode-coffer" value="coffer"><span>One field per coffer<small>Each coffer gets its own field, sized to that coffer.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Pixel resolution</legend>
+        <label class="radio"><input type="radio" name="res" id="res-plan" value="plan"><span>Your plan · every 7.1 cm<small id="descPlan"></small></span></label>
+        <label class="radio"><input type="radio" name="res" id="res-fine" value="fine"><span>Finer strip · every 2.5 cm<small id="descFine"></small></span></label>
+        <label class="radio"><input type="radio" name="res" id="res-plain" value="plain"><span>Plain strip<small id="descPlain"></small></span></label>
+      </fieldset>
+      <p class="hint">Turn on LED x-ray to see how the pixels group.</p>
+    </div>
+
+    <div class="pane" role="tabpanel" id="pane-pre" aria-labelledby="tab-pre" hidden>
+      <p class="hint">WLED stores presets on the controller. A wall button, a schedule or Home Assistant can call them.</p>
+      <div class="grid" id="preList" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="note">
+  <p>This page simulates the look. Sizes come from your phone scans, which are good to about ±2–5 cm, so tape-measure each side before you cut strip. The 2×2 room uses your latest rescan of all four coffers. Its 0.40 m beams and 0.30 m border to the walls are assumed. Pixel counts and power use the planned 24 V WS2805 COB strip: 14 pixels per meter, 26 W/m at most.</p>
+  <p>The 2D field effects (Color blob, Ripples, Aurora, Sunbeam, Two-body orbit and Spanning field) need a 2D map. You give the controller a ledmap.json that places each cove pixel on a 2D grid, with -1 for the empty cells. WLED's 2D effects, such as Metaballs, Noise2D, Soap and Plasma Ball, then run on the cove. Metaballs is the closest to Color blob. A playlist of presets, each with a different two-color palette, gives the pairing changes. WLED's docs show grid maps with gaps, but not a map that is only a ring around the edge, so test this on the first reel.</p>
+  <p>Every other effect here has a counterpart built into WLED, which ships with over a hundred more. You can run it from the WLED app, any browser or Home Assistant, and script it through WLED's JSON API.</p>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+const frac = (x) => x - Math.floor(x);
+const hexToRgb = (h) => { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255]; };
+
+/* ---------- Palettes (WLED-style gradients) ---------- */
+const PALS = {
+  rainbow: { name: 'Rainbow', stops: ['#ff0000','#ff8000','#ffff00','#00ff00','#00ffff','#0000ff','#8000ff','#ff0080','#ff0000'] },
+  party:   { name: 'Party',   stops: ['#5500ab','#84007c','#b5004b','#e5001b','#e81700','#b84700','#ab7700','#abab00','#ab5500','#dd2200','#f2000e','#c2003e','#8f0071','#5f00a1','#2f00d0','#0007f9','#5500ab'] },
+  ocean:   { name: 'Ocean',   stops: ['#001040','#00308c','#0060b0','#00a0c0','#20d0c0','#0060b0','#001040'] },
+  aurora:  { name: 'Aurora',  stops: ['#00141e','#00c85a','#00e6a0','#1a8cff','#7a32d2','#00c85a','#00141e'] },
+  sunset:  { name: 'Sunset',  stops: ['#780000','#b31600','#ff6800','#a71660','#640067','#2a0045','#780000'] },
+  lava:    { name: 'Lava',    stops: ['#000000','#800000','#000000','#800000','#8b0000','#ff0000','#ffa500','#ffffff','#ffa500','#ff0000','#8b0000','#000000'] },
+  forest:  { name: 'Forest',  stops: ['#004000','#006400','#556b2f','#228b22','#6b8e23','#2e8b57','#66cdaa','#9acd32','#228b22','#004000'] },
+  candle:  { name: 'Candle',  stops: ['#ff5a00','#ff8c1a','#ffb34d','#ff7a10','#ff5a00'] },
+  heat:    { name: 'Heat',    stops: ['#000000','#330000','#990000','#ff3300','#ff8000','#ffcc33','#fff2c0'] },
+};
+const PAL_ORDER = ['default','color1','rainbow','party','ocean','aurora','sunset','lava','forest','candle','heat'];
+function buildLut(stops) {
+  const c = stops.map(hexToRgb), L = new Float32Array(256 * 3), m = c.length - 1;
+  for (let i = 0; i < 256; i++) {
+    const x = i / 255 * m, k = Math.min(m - 1, Math.floor(x)), f = x - k;
+    for (let ch = 0; ch < 3; ch++) L[i * 3 + ch] = c[k][ch] + (c[k + 1][ch] - c[k][ch]) * f;
+  }
+  return L;
+}
+const LUTS = {}; for (const k in PALS) LUTS[k] = buildLut(PALS[k].stops);
+const SUNRISE = buildLut(['#000000','#2a0300','#7a1000','#d43a05','#ff7a1a','#ffb35c','#ffe0b0']);
+
+function P(s, x, o, k, v = 1) { const L = s.lut; const j = ((Math.floor(frac(x) * 255.999)) | 0) * 3; o[k] = L[j] * v; o[k + 1] = L[j + 1] * v; o[k + 2] = L[j + 2] * v; }
+function Pc(L, x, o, k, v = 1) { const j = ((Math.floor(clamp(x, 0, 0.999) * 255.999)) | 0) * 3; o[k] = L[j] * v; o[k + 1] = L[j + 1] * v; o[k + 2] = L[j + 2] * v; }
+function fillC(s, n, o, v) { for (let i = 0; i < n; i++) { o[i * 3] = s.c1[0] * v; o[i * 3 + 1] = s.c1[1] * v; o[i * 3 + 2] = s.c1[2] * v; } }
+function ensure(s, n, key, make) { if (!s.st || s.st.key !== key || s.st.n !== n) s.st = Object.assign(make(), { key, n }); return s.st; }
+
+/* ---------- Noise ---------- */
+function h2(x, y) { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; }
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = h2(xi, yi), b = h2(xi + 1, yi), c = h2(xi, yi + 1), d = h2(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+/* ---------- Simulated audio ---------- */
+const AU = { bpm: 124, bands: new Float32Array(16), kick: 0, onset: false, beat: 0, last: -1 };
+function stepAudio(time, dt) {
+  const b = time * AU.bpm / 60, beat = Math.floor(b), ph = b - beat;
+  AU.onset = beat !== AU.last && dt > 0; AU.last = beat; AU.beat = beat;
+  AU.kick = Math.exp(-ph * 6);
+  const snare = beat % 2 === 1 ? Math.exp(-ph * 9) : 0;
+  const hat = Math.exp(-frac(b * 2) * 16) * 0.7;
+  for (let k = 0; k < 16; k++) {
+    const n = vnoise(k * 1.7, time * 3);
+    let t;
+    if (k < 3) t = AU.kick * (1 - k * 0.12) + n * 0.15;
+    else if (k < 7) t = 0.22 + n * 0.45 + snare * 0.3 + AU.kick * 0.2 * (7 - k) / 4;
+    else if (k < 12) t = 0.12 + n * 0.5 + snare * 0.6;
+    else t = 0.04 + hat * (0.6 + 0.4 * n) + n * 0.15;
+    AU.bands[k] = Math.max(clamp(t), AU.bands[k] - dt * 2.8);
+  }
+}
+
+/* ---------- Effects ---------- */
+function rippleFx(s, n, o, dt, spawn) {
+  const st = ensure(s, n, 'rp', () => ({ d: [] }));
+  for (let q = 0; q < spawn; q++) { const c = [0, 0, 0]; P(s, Math.random(), c, 0); st.d.push({ p: Math.random(), a: 0, c }); }
+  const life = 1.8;
+  st.d = st.d.filter((d) => (d.a += dt) < life);
+  const w = Math.max(0.012, 1.2 / n);
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n; let r = 0, g = 0, b = 0;
+    for (const d of st.d) {
+      let dist = Math.abs(u - d.p); dist = Math.min(dist, 1 - dist);
+      const z = (dist - d.a * 0.12) / w;
+      const amp = Math.pow(1 - d.a / life, 1.5) * Math.exp(-z * z);
+      r += d.c[0] * amp; g += d.c[1] * amp; b += d.c[2] * amp;
+    }
+    o[i * 3] = r; o[i * 3 + 1] = g; o[i * 3 + 2] = b;
+  }
+}
+
+const FX = {
+  solid:    { name: 'Solid', sx: null, ix: null, uses: 'color',
+              r(s, n, o) { fillC(s, n, o, 1); } },
+  breathe:  { name: 'Breathe', sx: 'Speed', ix: null, uses: 'color',
+              r(s, n, o) { fillC(s, n, o, 0.06 + 0.94 * Math.pow(0.5 - 0.5 * Math.cos(s.t * 2.4), 1.6)); } },
+  rainbow:  { name: 'Rainbow', sx: 'Speed', ix: 'Repeats', uses: 'palette', dp: 'rainbow',
+              r(s, n, o) { const reps = 0.4 + s.I * 3.6; for (let i = 0; i < n; i++) P(s, (i + 0.5) / n * reps + s.t * 0.15, o, i * 3); } },
+  wipe:     { name: 'Color wipe', sx: 'Speed', ix: null, uses: 'color',
+              r(s, n, o) {
+                const p = (s.t * 0.3) % 2, e = Math.max(1, n * 0.02);
+                for (let i = 0; i < n; i++) {
+                  const u = (i + 0.5) / n;
+                  const v = p < 1 ? clamp((p - u) * n / e + 0.5) : 1 - clamp((p - 1 - u) * n / e + 0.5);
+                  o[i * 3] = s.c1[0] * v; o[i * 3 + 1] = s.c1[1] * v; o[i * 3 + 2] = s.c1[2] * v;
+                }
+              } },
+  chase:    { name: 'Chase', sx: 'Speed', ix: 'Dashes', uses: 'palette', dp: 'rainbow',
+              r(s, n, o) {
+                const k = 2 + Math.round(s.I * 10);
+                for (let i = 0; i < n; i++) {
+                  const u = (i + 0.5) / n, v = frac(u * k - s.t * 0.6);
+                  P(s, u + s.t * 0.03, o, i * 3, 0.03 + 0.97 * (v < 0.4 ? Math.sin(v / 0.4 * Math.PI) : 0));
+                }
+              } },
+  theater:  { name: 'Theater chase', sx: 'Speed', ix: 'Gap', uses: 'palette', dp: 'party',
+              r(s, n, o) {
+                const gap = 2 + Math.floor(s.I * 4), step = Math.floor(s.t * 7);
+                for (let i = 0; i < n; i++) {
+                  const u = (i + 0.5) / n, k = Math.floor(u * s.len / 0.15);
+                  P(s, u, o, i * 3, (k + step) % gap === 0 ? 1 : 0);
+                }
+              } },
+  comet:    { name: 'Comet', sx: 'Speed', ix: 'Tail length', uses: 'palette', dp: 'aurora',
+              r(s, n, o) {
+                const head = frac(s.t * 0.3), tail = 0.03 + s.I * 0.45;
+                for (let i = 0; i < n; i++) {
+                  const u = (i + 0.5) / n, d = frac(head - u);
+                  P(s, u, o, i * 3, d < tail ? Math.pow(1 - d / tail, 2.2) : 0);
+                }
+              } },
+  twinkle:  { name: 'Twinkle', sx: 'Speed', ix: 'Density', uses: 'palette', dp: 'party',
+              r(s, n, o, env) {
+                const st = ensure(s, n, 'tw', () => ({ l: new Float32Array(n), d: new Int8Array(n), h: new Float32Array(n) }));
+                const dt = env.dt * s.sf, p = (0.03 + s.I * 0.6) * dt;
+                for (let i = 0; i < n; i++) {
+                  let l = st.l[i], d = st.d[i];
+                  if (d === 0 && Math.random() < p) { d = 1; st.h[i] = Math.random(); }
+                  if (d !== 0) { l += d * dt * 2.2; if (l >= 1) { l = 1; d = -1; } else if (l <= 0) { l = 0; d = 0; } }
+                  st.l[i] = l; st.d[i] = d;
+                  P(s, st.h[i], o, i * 3, l * l);
+                }
+              } },
+  fire:     { name: 'Fire', sx: 'Flicker', ix: 'Heat', uses: 'palette', dp: 'heat',
+              r(s, n, o) {
+                for (let i = 0; i < n; i++) {
+                  const x = (i + 0.5) / n * s.len;
+                  let h = vnoise(x * 3.5 + s.seed, s.t * 1.8) * 0.65 + vnoise(x * 9 + 40 + s.seed, s.t * 4.2) * 0.35;
+                  h = clamp((h - 0.22) * 1.55 * (0.6 + s.I * 0.8));
+                  if (s.pal === 'default' || s.pal === 'heat') Pc(LUTS.heat, h * 0.95, o, i * 3);
+                  else P(s, h * 0.95, o, i * 3, h);
+                }
+              } },
+  scanner:  { name: 'Scanner', sx: 'Speed', ix: 'Width', uses: 'color',
+              r(s, n, o, env) {
+                const st = ensure(s, n, 'sc', () => ({ tr: new Float32Array(n) }));
+                const p = (s.t * 0.35) % 2, hu = p < 1 ? p : 2 - p, w = 0.01 + s.I * 0.08;
+                const dec = Math.exp(-env.dt * s.sf * 4);
+                for (let i = 0; i < n; i++) {
+                  const u = (i + 0.5) / n, v = Math.max(0, 1 - Math.abs(u - hu) / w);
+                  const t = st.tr[i] = Math.max(st.tr[i] * dec, v);
+                  o[i * 3] = s.c1[0] * t; o[i * 3 + 1] = s.c1[1] * t; o[i * 3 + 2] = s.c1[2] * t;
+                }
+              } },
+  colorloop:{ name: 'Colorloop', sx: 'Speed', ix: null, uses: 'palette', dp: 'rainbow',
+              r(s, n, o) { for (let i = 0; i < n; i++) P(s, s.t * 0.08, o, i * 3); } },
+  gradient: { name: 'Gradient', sx: 'Drift', ix: 'Spread', uses: 'palette', dp: 'sunset',
+              r(s, n, o) { const sp = 0.3 + s.I * 1.7; for (let i = 0; i < n; i++) P(s, (i + 0.5) / n * sp + s.t * 0.05, o, i * 3); } },
+  ripple:   { name: 'Ripple', sx: 'Speed', ix: 'Drops', uses: 'palette', dp: 'ocean',
+              r(s, n, o, env) { const dt = env.dt * s.sf; rippleFx(s, n, o, dt, Math.random() < (0.4 + s.I * 3) * dt ? 1 : 0); } },
+  sunrise:  { name: 'Sunrise', sx: 'Duration', ix: null, uses: 'none',
+              r(s, n, o) {
+                const D = 8 + (1 - s.speed / 255) * 52, p = clamp((s.raw % (D + 5)) / D);
+                const c = [0, 0, 0]; Pc(SUNRISE, p, c, 0);
+                for (let i = 0; i < n; i++) { o[i * 3] = c[0]; o[i * 3 + 1] = c[1]; o[i * 3 + 2] = c[2]; }
+              } },
+  beat:     { name: 'Beat pulse', sx: null, ix: 'Spread', uses: 'palette', dp: 'party', audio: true,
+              r(s, n, o) { const v = 0.08 + 0.92 * Math.pow(AU.kick, 1.2); for (let i = 0; i < n; i++) P(s, AU.beat * 0.17 + (i + 0.5) / n * s.I * 0.6, o, i * 3, v); } },
+  spectrum: { name: 'Spectrum', sx: null, ix: 'Gain', uses: 'palette', dp: 'rainbow', audio: true,
+              r(s, n, o) {
+                const g = 0.6 + s.I * 0.8;
+                for (let i = 0; i < n; i++) {
+                  const b = Math.min(15, Math.floor((i + 0.5) / n * 16));
+                  P(s, b / 16, o, i * 3, Math.pow(clamp(AU.bands[b] * g), 1.4));
+                }
+              } },
+  beatripple:{ name: 'Beat ripple', sx: 'Speed', ix: null, uses: 'palette', dp: 'party', audio: true,
+              r(s, n, o, env) { rippleFx(s, n, o, env.dt * s.sf, AU.onset ? 2 : 0); } },
+};
+const FX_MAIN = ['solid','breathe','rainbow','wipe','chase','theater','comet','twinkle','fire','scanner','colorloop','gradient','ripple','sunrise'];
+const FX_AUDIO = ['beat','spectrum','beatripple'];
+const FX_2D = ['blob','ripples2d','aurora','sunbeam','orbit','span'];
+const is2D = (s) => !!FX[s.fx].f2d;
+
+/* ---------- 2D field: metaball blob in two-color gradients ---------- */
+const PAIRS = [
+  ['Ember & Violet', '#ff5a1f', '#6a2cff'],
+  ['Lagoon & Coral', '#00c2c7', '#ff5f6d'],
+  ['Rose & Gold', '#ff2e88', '#ffc23d'],
+  ['Ice & Magenta', '#59d2ff', '#d42cff'],
+  ['Lime & Indigo', '#a6e22e', '#3b2cff'],
+  ['Moss & Amber', '#2fbf71', '#ff9a2e'],
+  ['Cobalt & Peach', '#1f4dff', '#ffb38a'],
+  ['Crimson & Teal', '#e0123a', '#12c4a4'],
+].map(([name, a, b]) => ({ name, ha: a, a: hexToRgb(a), b: hexToRgb(b), css: `linear-gradient(90deg,${a},${b})` }));
+const CYCLE = [0, 3, 5, 1, 6, 2, 7, 4];
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lerp3 = (p, q, m, o) => { o[0] = p[0] + (q[0] - p[0]) * m; o[1] = p[1] + (q[1] - p[1]) * m; o[2] = p[2] + (q[2] - p[2]) * m; return o; };
+
+// Each 2D effect has step(s, env) once per frame, and at(s, u, v, sx, sy, o, k) giving the color at (u, v) in its frame.
+// u, v run 0..1 across the frame; sx, sy scale them so distances are round.
+function pairColors(s, hold) {
+  s.ca = s.ca || [0, 0, 0]; s.cb = s.cb || [0, 0, 0];
+  if (s.pair === 'cycle') {
+    const ph = s.raw / hold, i0 = Math.floor(ph), m = smooth(0.65, 1, ph - i0);
+    const p = PAIRS[CYCLE[i0 % CYCLE.length]], q = PAIRS[CYCLE[(i0 + 1) % CYCLE.length]];
+    lerp3(p.a, q.a, m, s.ca); lerp3(p.b, q.b, m, s.cb);
+  } else { const p = PAIRS[s.pair] || PAIRS[0]; lerp3(p.a, p.a, 0, s.ca); lerp3(p.b, p.b, 0, s.cb); }
+}
+function metaAt(s, u, v, sx, sy, o, k) {
+  let f = 0;
+  for (const b of s.bl) { const dx = (u - b.x) * sx, dy = (v - b.y) * sy; f += b.r * b.r / (dx * dx + dy * dy + 1e-4); }
+  const m = smooth(0.55, 1.45, f), a = s.ca, c = s.cb;
+  o[k] = c[0] + (a[0] - c[0]) * m; o[k + 1] = c[1] + (a[1] - c[1]) * m; o[k + 2] = c[2] + (a[2] - c[2]) * m;
+}
+const sgnPow = (x, p) => Math.sign(x) * Math.pow(Math.abs(x), p);
+const WARM = hexToRgb('#ffa64d'), COOL = hexToRgb('#2f55ff');
+
+Object.assign(FX, {
+  blob: { name: 'Color blob', sx: 'Morph speed', ix: 'Pair change', uses: 'pairs', f2d: true, cx: true, pairs: true,
+    step(s) {
+      const nb = Math.max(1, Math.min(5, s.count | 0)), R = 0.17 + s.size / 255 * 0.27;
+      if (!s.bl || s.bl.length !== nb) s.bl = Array.from({ length: nb }, () => ({ x: 0.5, y: 0.5, r: R }));
+      for (let i = 0; i < nb; i++) {
+        const t = s.t * 0.35, k = s.seed + i * 17.3, b = s.bl[i];
+        b.x = clamp(0.5 + 0.36 * Math.sin(t * (0.71 + 0.13 * i) + k) + 0.14 * (vnoise(k, t) * 2 - 1), 0.04, 0.96);
+        b.y = clamp(0.5 + 0.36 * Math.cos(t * (0.53 + 0.17 * i) + k * 1.3) + 0.14 * (vnoise(k + 9, t) * 2 - 1), 0.04, 0.96);
+        b.r = R * (0.75 + 0.5 * vnoise(k + 5, t * 0.8)) / Math.sqrt(nb * 0.6 + 0.4);
+      }
+      pairColors(s, 3 + (1 - s.I) * 17);
+    },
+    at: metaAt },
+  ripples2d: { name: 'Ripples', sx: 'Ring speed', ix: 'Drops', uses: 'palette', dp: 'ocean', f2d: true,
+    step(s, env) {
+      const dt = env.dt * s.sf; s.drops = s.drops || [];
+      if (dt > 0 && Math.random() < (0.5 + s.I * 3) * dt) { const c = [0, 0, 0]; P(s, Math.random(), c, 0); s.drops.push({ u: 0.1 + 0.8 * Math.random(), v: 0.1 + 0.8 * Math.random(), age: 0, c }); }
+      s.drops = s.drops.filter((d) => (d.age += dt) < 2.6);
+    },
+    at(s, u, v, sx, sy, o, k) {
+      let r = 0, g = 0, b = 0;
+      for (const d of s.drops) {
+        const dist = Math.hypot((u - d.u) * sx, (v - d.v) * sy), z = (dist - d.age * 0.42) / 0.12;
+        const a = Math.exp(-z * z) * Math.pow(1 - d.age / 2.6, 0.8);
+        r += d.c[0] * a; g += d.c[1] * a; b += d.c[2] * a;
+      }
+      o[k] = Math.min(1, r); o[k + 1] = Math.min(1, g); o[k + 2] = Math.min(1, b);
+    } },
+  aurora: { name: 'Aurora', sx: 'Drift', ix: 'Band size', uses: 'palette', dp: 'aurora', f2d: true,
+    step() {},
+    at(s, u, v, sx, sy, o, k) {
+      const sc = 2.2 - s.I * 1.6, x = u * sx * sc, y = v * sy * sc, t = s.t * 0.25;
+      const n = vnoise(x * 1.1 + t + s.seed, y * 0.5 - t * 0.6);
+      const b = x * 0.55 + y * 0.85 + n * 1.8 + t * 0.35;
+      const bright = 0.1 + 0.9 * Math.pow(0.5 + 0.5 * Math.sin(b * Math.PI * 1.4), 2.2);
+      P(s, b * 0.22 + t * 0.04, o, k, bright);
+    } },
+  sunbeam: { name: 'Sunbeam', sx: 'Orbit speed', ix: 'Beam width', uses: 'sun', f2d: true,
+    step(s) { const a = s.t * 0.55 + s.seed; s.sun = [0.5 + 0.62 * Math.cos(a), 0.5 + 0.62 * Math.sin(a)]; },
+    at(s, u, v, sx, sy, o, k) {
+      const dx = (u - s.sun[0]) * sx, dy = (v - s.sun[1]) * sy, sig = 0.35 + s.I * 0.7;
+      const w = Math.exp(-(dx * dx + dy * dy) / (sig * sig)), lv = 0.22 + 0.78 * w;
+      o[k] = (COOL[0] + (WARM[0] - COOL[0]) * w) * lv; o[k + 1] = (COOL[1] + (WARM[1] - COOL[1]) * w) * lv; o[k + 2] = (COOL[2] + (WARM[2] - COOL[2]) * w) * lv;
+    } },
+  orbit: { name: 'Two-body orbit', sx: 'Orbit speed', ix: 'Glow size', uses: 'pairs', f2d: true, pairs: true,
+    step(s, env, sx, sy) {
+      const t = s.t, c = [0.5 + 0.1 * Math.sin(t * 0.31 + s.seed), 0.5 + 0.1 * Math.cos(t * 0.23 + s.seed)];
+      const a = t * 1.1, r = 0.3 + 0.06 * Math.sin(t * 0.4);
+      s.p1 = [c[0] + r * Math.cos(a) / sx, c[1] + r * Math.sin(a) / sy];
+      s.p2 = [c[0] - r * Math.cos(a) / sx, c[1] - r * Math.sin(a) / sy];
+      pairColors(s, 10);
+    },
+    at(s, u, v, sx, sy, o, k) {
+      const sig2 = Math.pow(0.16 + s.I * 0.36, 2);
+      const d1 = ((u - s.p1[0]) * sx) ** 2 + ((v - s.p1[1]) * sy) ** 2, d2 = ((u - s.p2[0]) * sx) ** 2 + ((v - s.p2[1]) * sy) ** 2;
+      const g1 = Math.exp(-d1 / sig2), g2 = Math.exp(-d2 / sig2), a = s.ca, b = s.cb;
+      o[k] = Math.min(1, a[0] * g1 + b[0] * g2); o[k + 1] = Math.min(1, a[1] * g1 + b[1] * g2); o[k + 2] = Math.min(1, a[2] * g1 + b[2] * g2);
+    } },
+  span: { name: 'Spanning field', sx: 'Travel speed', ix: 'Shape size', uses: 'pairs', f2d: true, pairs: true, span: true,
+    step(s) {
+      if (!s.bl || s.bl.length !== 3) s.bl = [{}, {}, {}];
+      const R = 0.1 + s.I * 0.16;
+      s.bl.forEach((b, i) => {
+        const th = (s.t * 0.16 - i * 0.045) * Math.PI * 2;
+        b.x = 0.5 + 0.27 * sgnPow(Math.cos(th), 0.35) + 0.03 * Math.sin(s.t * 1.3 + i);
+        b.y = 0.5 + 0.27 * sgnPow(Math.sin(th), 0.35) + 0.03 * Math.cos(s.t * 1.1 + i);
+        b.r = R * [1, 0.7, 0.45][i];
+      });
+      pairColors(s, 10);
+    },
+    at: metaAt },
+});
+
+function step2D(s, env, fr) {
+  if (s.stepAt === S.time && env.dt > 0) return;
+  s.stepAt = S.time;
+  refreshLut(s);
+  s.I = s.intensity / 255; s.sf = 0.08 + Math.pow(s.speed / 255, 1.6) * 3;
+  s.t += env.dt * s.sf; s.raw += env.dt;
+  const [sx, sy] = frameScale(fr);
+  FX[s.fx].step(s, env, sx, sy);
+  s.ready = s.fx;
+}
+function frameScale(fr) { const mn = Math.min(fr.w, fr.h); return [fr.w / mn, fr.h / mn]; }
+// Which part of the ceiling a 2D effect fills: one coffer, or the whole room for a continuous run or Spanning field.
+const frameOf = (s, ci) => (FX[s.fx].span || S.mode === 'run' || S.fmode === 'shared' ? S.room.bbox : S.room.coffers[ci]);
+
+/* ---------- Rooms (meters, from the scans) ---------- */
+const PLAN_PITCH = 0.0714, FINE_PITCH = 0.025, W_PER_M = 26, STRIP_INSET = 0.03;
+function ringPts(c, i) { return [[c.x + i, c.y + i], [c.x + c.w - i, c.y + i], [c.x + c.w - i, c.y + c.h - i], [c.x + i, c.y + c.h - i], [c.x + i, c.y + i]]; }
+function pathLen(pts) { let L = 0; for (let k = 1; k < pts.length; k++) L += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); return L; }
+function makeRooms() {
+  // New room: one coffer centered in a 4.39 x 4.19 m room, one output per side.
+  const sc = { x: (4.39 - 3.20) / 2, y: (4.19 - 2.96) / 2, w: 3.20, h: 2.96 };
+  const [A, B, C, D] = ringPts(sc, STRIP_INSET);
+  const single = {
+    key: 'single', name: 'Single-coffer room', w: 4.39, h: 4.19, depth: 0.30, coffers: [sc], bbox: sc, cans: null,
+    unit: 'side', units: 'sides', runOrder: [0, 1, 2, 3],
+    corners: [['A', A], ['B', B], ['C', C], ['D', D]],
+    outputs: [
+      { label: 'A–B', name: 'Top side A–B', pts: [A, B], cof: 0 },
+      { label: 'B–C', name: 'Right side B–C', pts: [B, C], cof: 0 },
+      { label: 'C–D', name: 'Bottom side C–D', pts: [C, D], cof: 0 },
+      { label: 'D–A', name: 'Left side D–A', pts: [D, A], cof: 0 },
+    ],
+  };
+  // 2x2 room: Nov 24 rescan, all four coffers. Beams (0.40 m) and border to the walls (0.30 m) assumed.
+  const bd = 0.30, beam = 0.40;
+  const tl = { x: bd, y: bd, w: 2.01, h: 1.87 };
+  const tr = { x: bd + 2.01 + beam, y: bd, w: 1.97, h: 1.82 };
+  const bl = { x: bd, y: bd + 1.87 + beam, w: 2.01, h: 1.90 };
+  const br = { x: tr.x, y: bl.y, w: 1.97, h: 1.84 };
+  const grid = {
+    key: 'grid', name: '2×2 coffer room', w: tr.x + tr.w + bd, h: bl.y + Math.max(bl.h, br.h) + bd, depth: 0.115, coffers: [tl, tr, bl, br],
+    bbox: { x: bd, y: bd, w: tr.x + tr.w - bd, h: bl.y + Math.max(bl.h, br.h) - bd },
+    unit: 'coffer', units: 'coffers', runOrder: [0, 1, 3, 2],
+    cans: [[[0.42, 0.25], [0.5, 0.72]], [[0.62, 0.27], [0.55, 0.72]], [[0.48, 0.3], [0.52, 0.78]], [[0.6, 0.28], [0.55, 0.75]]],
+    outputs: [tl, tr, bl, br].map((c, k) => ({ label: 'ABCD'[k], name: 'Coffer ' + 'ABCD'[k], pts: ringPts(c, STRIP_INSET), cof: k })),
+  };
+  for (const r of [single, grid]) for (const o of r.outputs) { o.len = pathLen(o.pts); o.P = Math.max(8, Math.round(o.len / FINE_PITCH)); }
+  return { single, grid };
+}
+const ROOMS = makeRooms();
+const resN = (o, res) => (res === 'plain' ? 1 : Math.max(1, Math.round(o.len / (res === 'plan' ? PLAN_PITCH : FINE_PITCH))));
+
+/* ---------- Segments and state ---------- */
+function newSeg() {
+  return { fx: 'comet', speed: 110, intensity: 120, pal: 'default', hex: '#ff8a3d', c1: hexToRgb('#ff8a3d'),
+           white: 0, cct: 2700, on: true, onLv: 1, t: 0, raw: 0, st: null, lut: null, lutKey: '', seed: Math.random() * 100,
+           size: 150, count: 3, pair: 'cycle', bl: null, ca: null, cb: null, stepAt: -1 };
+}
+function cloneSeg(s, k) {
+  const c = Object.assign(newSeg(), s); c.c1 = s.c1.slice(); c.st = null; c.lutKey = ''; c.bl = null; c.ca = null; c.cb = null; c.drops = null; c.ready = null; c.stepAt = -1;
+  c.t = s.t + k * 0.7; c.raw = s.raw; c.seed = Math.random() * 100; return c;
+}
+const S = {
+  room: ROOMS.single,
+  segs: [newSeg(), newSeg(), newSeg(), newSeg()],
+  mode: 'run', sel: 0, res: 'plan', power: true, bri: 200,
+  level: 1, briLv: 200 / 255, xray: false, cans: false, field: false, fmode: 'shared', playing: true, time: 0,
+};
+const editSeg = () => (S.mode === 'each' ? S.segs[S.sel] : S.segs[0]);
+const activeSegs = () => (S.mode === 'each' ? S.segs : [S.segs[0]]);
+function refreshLut(s) {
+  const fx = FX[s.fx];
+  const name = s.pal === 'default' ? (fx.dp || 'color1') : s.pal;
+  const key = name + '|' + (name === 'color1' ? s.hex : '');
+  if (key === s.lutKey) return;
+  s.lutKey = key;
+  s.lut = name === 'color1' ? buildLut([s.hex, s.hex]) : LUTS[name];
+}
+
+/* ---------- Canvas setup ---------- */
+const cv = $('#ceiling'), ctx = cv.getContext('2d');
+let W = 0, H = 0, ppm = 1, base, lv = [], em = [], disp = [], builtFor = '';
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const wallBand = (room) => room.depth * 0.45;
+
+function setup() {
+  const room = S.room;
+  const css = cv.getBoundingClientRect().width;
+  if (!css) return;
+  const w = Math.max(240, Math.min(1200, Math.round(css * Math.min(2, window.devicePixelRatio || 1))));
+  const key = room.key + ':' + w;
+  if (key === builtFor) return;
+  builtFor = key;
+  W = cv.width = w; ppm = W / room.w; H = cv.height = Math.round(room.h * ppm);
+  // Base scene
+  base = mk(W, H); const b = base.getContext('2d');
+  b.fillStyle = '#15171b'; b.fillRect(0, 0, W, H);
+  const band = wallBand(room);
+  room.coffers.forEach((c, ci) => {
+    const X = c.x * ppm, Y = c.y * ppm, Cw = c.w * ppm, Ch = c.h * ppm, R = band * ppm, t = 0.02 * ppm;
+    b.fillStyle = '#1c1f24'; b.fillRect(X - t, Y - t, Cw + 2 * t, Ch + 2 * t);
+    b.fillStyle = '#0d0f12'; b.fillRect(X, Y, Cw, Ch);
+    const quad = (pts, col) => { b.fillStyle = col; b.beginPath(); b.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) b.lineTo(pts[i], pts[i + 1]); b.closePath(); b.fill(); };
+    quad([X, Y, X + Cw, Y, X + Cw - R, Y + R, X + R, Y + R], '#101216');
+    quad([X + Cw, Y, X + Cw, Y + Ch, X + Cw - R, Y + Ch - R, X + Cw - R, Y + R], '#0c0e11');
+    quad([X, Y + Ch, X + Cw, Y + Ch, X + Cw - R, Y + Ch - R, X + R, Y + Ch - R], '#0e1013');
+    quad([X, Y, X + R, Y + R, X + R, Y + Ch - R, X, Y + Ch], '#111317');
+    b.fillStyle = '#121418'; b.fillRect(X + R, Y + R, Cw - 2 * R, Ch - 2 * R);
+    if (room.cans) for (const [fx, fy] of room.cans[ci]) {
+      const r0 = 0.09 * ppm;
+      b.beginPath(); b.arc(X + fx * Cw, Y + fy * Ch, r0, 0, Math.PI * 2); b.fillStyle = '#1d2026'; b.fill();
+      b.beginPath(); b.arc(X + fx * Cw, Y + fy * Ch, r0 * 0.65, 0, Math.PI * 2); b.fillStyle = '#0a0b0d'; b.fill();
+    }
+  });
+  const vg = b.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)');
+  b.fillStyle = vg; b.fillRect(0, 0, W, H);
+  // Light-map levels: L1 at 1/4, then halves
+  lv = [];
+  let lw = Math.round(W / 4), lh = Math.round(H / 4);
+  for (let k = 0; k < 4; k++) {
+    const c = mk(lw, lh);
+    lv.push({ w: lw, h: lh, acc: new Float32Array(lw * lh * 3), tmp: new Float32Array(lw * lh * 3), cv: c, cx: c.getContext('2d'), img: c.getContext('2d').createImageData(lw, lh) });
+    lw = Math.max(4, Math.round(lw / 2)); lh = Math.max(4, Math.round(lh / 2));
+  }
+  // Emitter positions along each output's path (meters → L1 pixels later)
+  const l1 = lv[0].w / room.w;
+  em = room.outputs.map((o) => {
+    const xs = new Float32Array(o.P), ys = new Float32Array(o.P);
+    const segs = []; let acc = 0;
+    for (let k = 1; k < o.pts.length; k++) { const L = Math.hypot(o.pts[k][0] - o.pts[k - 1][0], o.pts[k][1] - o.pts[k - 1][1]); segs.push([acc, L, o.pts[k - 1], o.pts[k]]); acc += L; }
+    for (let j = 0; j < o.P; j++) {
+      const d = (j + 0.5) / o.P * o.len;
+      let sg = segs[segs.length - 1];
+      for (const s of segs) if (d <= s[0] + s[1]) { sg = s; break; }
+      const f = (d - sg[0]) / sg[1];
+      xs[j] = sg[2][0] + (sg[3][0] - sg[2][0]) * f; ys[j] = sg[2][1] + (sg[3][1] - sg[2][1]) * f;
+    }
+    return { xs, ys, wt: (o.len * l1) / o.P };
+  });
+  disp = room.outputs.map((o) => new Float32Array(o.P * 3));
+}
+
+/* ---------- Per-frame compute ---------- */
+const bufs = {};
+const getBuf = (key, n) => { if (!bufs[key] || bufs[key].length !== n * 3) bufs[key] = new Float32Array(n * 3); return bufs[key]; };
+let powerW = 0;
+
+function renderSeg(s, n, len, key, env) {
+  const fx = FX[s.fx]; refreshLut(s);
+  s.I = s.intensity / 255; s.len = len;
+  s.sf = 0.08 + Math.pow(s.speed / 255, 1.6) * 3;
+  s.t += env.dt * s.sf; s.raw += env.dt;
+  const o = getBuf(key, n); fx.r(s, n, o, env); return o;
+}
+
+function compute(dt) {
+  const env = { dt }, room = S.room, outs = room.outputs;
+  stepAudio(S.time, dt);
+  const ns = outs.map((o) => resN(o, S.res));
+  const k = Math.min(1, dt > 0 ? dt * 5 : 1);
+  const kk = S.playing ? k : 1;
+  S.level += ((S.power ? 1 : 0) - S.level) * kk;
+  S.briLv += (S.bri / 255 - S.briLv) * kk;
+  // For each output: the segment that drives it, its buffer, and a map from its pixel k to a buffer index.
+  let src;
+  // 2D effects: each logical pixel samples the field at its real spot on the ceiling.
+  const sample2D = (s, oi, n, fr, key) => {
+    const out = outs[oi], e = em[oi], o = getBuf(key, n), [sx, sy] = frameScale(fr), at = FX[s.fx].at;
+    for (let q = 0; q < n; q++) { const j = Math.min(out.P - 1, Math.floor((q + 0.5) * out.P / n)); at(s, (e.xs[j] - fr.x) / fr.w, (e.ys[j] - fr.y) / fr.h, sx, sy, o, q * 3); }
+    return o;
+  };
+  if (S.mode !== 'each' && is2D(S.segs[0])) {
+    const s = S.segs[0]; step2D(s, env, frameOf(s, 0));
+    src = outs.map((out, oi) => ({ s, o: sample2D(s, oi, ns[oi], frameOf(s, out.cof), 'b' + oi), map: (q) => q }));
+  } else if (S.mode === 'sync') {
+    const nMax = Math.max(...ns), lMax = Math.max(...outs.map((o) => o.len));
+    const s = S.segs[0], o = renderSeg(s, nMax, lMax, 's', env);
+    src = outs.map((_, oi) => ({ s, o, map: (q) => Math.min(nMax - 1, Math.floor((q + 0.5) / ns[oi] * nMax)) }));
+  } else if (S.mode === 'run') {
+    const total = ns.reduce((a, b) => a + b, 0), lTot = outs.reduce((a, o) => a + o.len, 0);
+    const s = S.segs[0], o = renderSeg(s, total, lTot, 'r', env);
+    const off = []; let acc = 0; for (const oi of room.runOrder) { off[oi] = acc; acc += ns[oi]; }
+    src = outs.map((_, oi) => ({ s, o, map: (q) => off[oi] + q }));
+  } else {
+    src = outs.map((out, oi) => {
+      const s = S.segs[oi];
+      if (is2D(s)) { const fr = frameOf(s, out.cof); step2D(s, env, fr); return { s, o: sample2D(s, oi, ns[oi], fr, 'e' + oi), map: (q) => q }; }
+      return { s, o: renderSeg(s, ns[oi], out.len, 'e' + oi, env), map: (q) => q };
+    });
+  }
+  let watts = 0;
+  outs.forEach((out, oi) => {
+    const { s, o, map } = src[oi], n = ns[oi], Pn = out.P, d = disp[oi];
+    s.onLv += ((s.on ? 1 : 0) - s.onLv) * kk;
+    const lev = S.level * S.briLv * (S.mode === 'each' ? s.onLv : 1);
+    const w = s.white / 255, mix = (s.cct - 2700) / 3800, ww = w * (1 - mix), cw = w * mix;
+    let duty = 0;
+    for (let j = 0; j < Pn; j++) {
+      const li = map(Math.min(n - 1, Math.floor(j * n / Pn)));
+      const r = o[li * 3], g = o[li * 3 + 1], bl = o[li * 3 + 2];
+      d[j * 3] = (r + ww + cw * 0.78) * lev;
+      d[j * 3 + 1] = (g + ww * 0.62 + cw * 0.86) * lev;
+      d[j * 3 + 2] = (bl + ww * 0.28 + cw) * lev;
+      duty += (Math.min(1, r) + Math.min(1, g) + Math.min(1, bl) + ww + cw) * lev;
+    }
+    watts += duty / Pn / 5 * out.len * W_PER_M;
+  });
+  powerW = watts;
+}
+
+function buildLight() {
+  const L1 = lv[0], w = L1.w, h = L1.h, A = L1.acc, sx = w / S.room.w; A.fill(0);
+  S.room.outputs.forEach((out, oi) => {
+    const d = disp[oi], { xs, ys, wt } = em[oi];
+    for (let j = 0; j < out.P; j++) {
+      const r = d[j * 3] * wt, g = d[j * 3 + 1] * wt, b = d[j * 3 + 2] * wt;
+      if (r + g + b < 1e-4) continue;
+      const x = xs[j] * sx - 0.5, y = ys[j] * sx - 0.5, ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+      const ws = [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy];
+      for (let q = 0; q < 4; q++) {
+        const px = ix + (q & 1), py = iy + (q >> 1); if (px < 0 || py < 0 || px >= w || py >= h) continue;
+        const p = (py * w + px) * 3; A[p] += r * ws[q]; A[p + 1] += g * ws[q]; A[p + 2] += b * ws[q];
+      }
+    }
+  });
+  for (let k = 1; k < lv.length; k++) {
+    const a = lv[k - 1], bb = lv[k], aw = a.w, ah = a.h, S2 = a.acc, D = bb.acc;
+    for (let y = 0; y < bb.h; y++) for (let x = 0; x < bb.w; x++) {
+      const x0 = Math.min(aw - 1, x * 2), x1 = Math.min(aw - 1, x * 2 + 1), y0 = Math.min(ah - 1, y * 2), y1 = Math.min(ah - 1, y * 2 + 1);
+      const p = (y * bb.w + x) * 3, a0 = (y0 * aw + x0) * 3, a1 = (y0 * aw + x1) * 3, a2 = (y1 * aw + x0) * 3, a3 = (y1 * aw + x1) * 3;
+      for (let c = 0; c < 3; c++) D[p + c] = (S2[a0 + c] + S2[a1 + c] + S2[a2 + c] + S2[a3 + c]) * 0.25;
+    }
+    tent(bb);
+  }
+  const gains = [3, 8.5, 13, 17];
+  for (let k = 0; k < lv.length; k++) {
+    const L = lv[k], acc = L.acc, px = L.img.data, g = gains[k];
+    for (let i = 0, j = 0; i < acc.length; i += 3, j += 4) {
+      px[j] = 255 * (1 - Math.exp(-acc[i] * g));
+      px[j + 1] = 255 * (1 - Math.exp(-acc[i + 1] * g));
+      px[j + 2] = 255 * (1 - Math.exp(-acc[i + 2] * g));
+      px[j + 3] = 255;
+    }
+    L.cx.putImageData(L.img, 0, 0);
+  }
+}
+function tent(L) {
+  const w = L.w, h = L.h, a = L.acc, t = L.tmp;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const xl = x > 0 ? x - 1 : x, xr = x < w - 1 ? x + 1 : x, p = (y * w + x) * 3, pl = (y * w + xl) * 3, pr = (y * w + xr) * 3;
+    for (let c = 0; c < 3; c++) t[p + c] = (a[pl + c] + 2 * a[p + c] + a[pr + c]) * 0.25;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const yu = y > 0 ? y - 1 : y, yd = y < h - 1 ? y + 1 : y, p = (y * w + x) * 3, pu = (yu * w + x) * 3, pd = (yd * w + x) * 3;
+    for (let c = 0; c < 3; c++) a[p + c] = (t[pu + c] + 2 * t[p + c] + t[pd + c]) * 0.25;
+  }
+}
+
+function draw() {
+  if (!W) return;
+  const room = S.room;
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.drawImage(base, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.globalCompositeOperation = 'lighter';
+  if (S.cans && room.cans) {
+    room.coffers.forEach((c, ci) => {
+      const X = c.x * ppm, Y = c.y * ppm, Cw = c.w * ppm, Ch = c.h * ppm, rr = Math.min(Cw, Ch) * 0.55;
+      ctx.save(); ctx.beginPath(); ctx.rect(X, Y, Cw, Ch); ctx.clip();
+      ctx.fillStyle = 'rgba(255,240,222,0.07)'; ctx.fillRect(X, Y, Cw, Ch);
+      for (const [fx, fy] of room.cans[ci]) {
+        const cx = X + fx * Cw, cy = Y + fy * Ch;
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr);
+        g.addColorStop(0, 'rgba(255,244,228,0.38)'); g.addColorStop(1, 'rgba(255,244,228,0)');
+        ctx.fillStyle = g; ctx.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+        ctx.beginPath(); ctx.arc(cx, cy, 0.06 * ppm, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,250,240,0.95)'; ctx.fill();
+      }
+      ctx.restore();
+    });
+    ctx.fillStyle = 'rgba(255,240,222,0.035)'; ctx.fillRect(0, 0, W, H);
+  }
+  // Faint view of the 2D field that drives the edge colors
+  if (S.field && S.level > 0.01) {
+    const lev = Math.sqrt(S.level * S.briLv);
+    const s0 = S.segs[0];
+    if (S.mode !== 'each' && is2D(s0)) {
+      const fr = frameOf(s0, 0);
+      if (fr === room.bbox) drawField(s0, fr, room.coffers, lev);
+      else room.coffers.forEach((c) => drawField(s0, c, [c], lev));
+    } else if (S.mode === 'each') {
+      if (room.key === 'single') { const s = S.segs[S.sel]; if (is2D(s)) drawField(s, room.coffers[0], room.coffers, lev * s.onLv); }
+      else room.coffers.forEach((c, ci) => { const s = S.segs[ci]; if (is2D(s)) drawField(s, frameOf(s, ci), [c], lev * s.onLv); });
+    }
+  }
+  // Strong light inside each coffer
+  ctx.save(); ctx.beginPath();
+  for (const c of room.coffers) ctx.rect(c.x * ppm, c.y * ppm, c.w * ppm, c.h * ppm);
+  ctx.clip();
+  const alphas = [0.35, 0.7, 0.7, 0.75];
+  for (let k = 0; k < lv.length; k++) { ctx.globalAlpha = alphas[k]; ctx.drawImage(lv[k].cv, 0, 0, W, H); }
+  ctx.restore();
+  // Spill onto the beams and border
+  ctx.globalAlpha = 0.22; ctx.drawImage(lv[3].cv, 0, 0, W, H);
+  ctx.globalAlpha = 0.08; ctx.drawImage(lv[2].cv, 0, 0, W, H);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+
+  if (S.xray) {
+    const r = Math.max(1, W * 0.0026);
+    room.outputs.forEach((out, oi) => {
+      const d = disp[oi], n = resN(out, S.res), grp = out.P / n, { xs, ys } = em[oi];
+      for (let j = 0; j < out.P; j++) {
+        if (grp >= 2 && n > 1 && Math.floor((j + 1) * n / out.P) !== Math.floor(j * n / out.P)) continue;
+        const R = d[j * 3], G = d[j * 3 + 1], Bv = d[j * 3 + 2], mx = Math.max(R, G, Bv);
+        if (mx < 0.02) ctx.fillStyle = '#2a2e35';
+        else { const sc = Math.min(1, 0.45 + mx) / mx; ctx.fillStyle = `rgb(${(R * sc * 255) | 0},${(G * sc * 255) | 0},${(Bv * sc * 255) | 0})`; }
+        ctx.fillRect(xs[j] * ppm - r, ys[j] * ppm - r, r * 2, r * 2);
+      }
+    });
+  }
+  const fs = Math.round(Math.max(11, W * 0.024));
+  ctx.font = `500 ${fs}px "IBM Plex Mono", ui-monospace, monospace`;
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  const accent = '#f3a95f', soft = 'rgba(236,232,225,.55)';
+  const dash = () => { ctx.lineWidth = Math.max(1.5, W * 0.004); ctx.setLineDash([W * 0.012, W * 0.008]); ctx.strokeStyle = accent; };
+  if (room.key === 'single') {
+    if (S.mode === 'each' || S.xray) {
+      const inset = 0.2 * ppm, c = room.coffers[0];
+      const cx = [c.x * ppm + inset, (c.x + c.w) * ppm - inset], cy = [c.y * ppm + inset, (c.y + c.h) * ppm - inset];
+      [[cx[0], cy[0]], [cx[1], cy[0]], [cx[1], cy[1]], [cx[0], cy[1]]].forEach(([x, y], k) => { ctx.fillStyle = soft; ctx.fillText(room.corners[k][0], x, y); });
+    }
+    if (S.mode === 'each') {
+      const o = room.outputs[S.sel], c = room.coffers[0], off = 0.07;
+      const ins = (p) => [(p[0] + Math.sign(c.x + c.w / 2 - p[0]) * off) * ppm, (p[1] + Math.sign(c.y + c.h / 2 - p[1]) * off) * ppm];
+      const a = ins(o.pts[0]), b = ins(o.pts[1]);
+      dash(); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]);
+    }
+  } else if (S.mode === 'each' || S.xray) {
+    room.coffers.forEach((c, ci) => {
+      const sel = S.mode === 'each' && S.sel === ci, pad = 0.22 * ppm;
+      ctx.fillStyle = sel ? accent : soft;
+      ctx.fillText('ABCD'[ci], c.x * ppm + pad, c.y * ppm + pad);
+      if (sel) { dash(); const t = 0.03 * ppm; ctx.strokeRect(c.x * ppm - t, c.y * ppm - t, c.w * ppm + 2 * t, c.h * ppm + 2 * t); ctx.setLineDash([]); }
+    });
+  }
+  ctx.textAlign = 'start';
+}
+
+const fieldCv = mk(64, 64), fctx = fieldCv.getContext('2d'); let fimg = null;
+function drawField(s, fr, clips, lev) {
+  if (s.ready !== s.fx || lev < 0.01) return;
+  const at = FX[s.fx].at;
+  const [sx, sy] = frameScale(fr), fw = 64, fh = Math.max(8, Math.round(64 * fr.h / fr.w));
+  if (fieldCv.width !== fw || fieldCv.height !== fh || !fimg) { fieldCv.width = fw; fieldCv.height = fh; fimg = fctx.createImageData(fw, fh); }
+  const d = fimg.data, c = [0, 0, 0];
+  for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+    at(s, (x + 0.5) / fw, (y + 0.5) / fh, sx, sy, c, 0);
+    const p = (y * fw + x) * 4; d[p] = c[0] * 255; d[p + 1] = c[1] * 255; d[p + 2] = c[2] * 255; d[p + 3] = 255;
+  }
+  fctx.putImageData(fimg, 0, 0);
+  ctx.save(); ctx.beginPath(); for (const k of clips) ctx.rect(k.x * ppm, k.y * ppm, k.w * ppm, k.h * ppm); ctx.clip();
+  ctx.globalAlpha = 0.26 * lev; ctx.drawImage(fieldCv, fr.x * ppm, fr.y * ppm, fr.w * ppm, fr.h * ppm);
+  ctx.restore();
+}
+
+/* ---------- Beat bars ---------- */
+const bandsCv = $('#bands'), bctx = bandsCv.getContext('2d');
+function drawBands() {
+  const w = bandsCv.width, h = bandsCv.height, bw = w / 16;
+  bctx.clearRect(0, 0, w, h);
+  for (let k = 0; k < 16; k++) {
+    const v = AU.bands[k];
+    bctx.fillStyle = k < 3 ? '#f3a95f' : '#959ba6';
+    bctx.fillRect(k * bw + 2, h - v * h, bw - 4, v * h);
+  }
+}
+
+/* ---------- Loop ---------- */
+let last = performance.now(), raf = 0, lastRead = 0, visible = true;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const edt = S.playing ? dt : 0;
+  S.time += edt;
+  if (W) { compute(edt); buildLight(); draw(); }
+  if (!$('#beatViz').hidden) drawBands();
+  if (now - lastRead > 300) { lastRead = now; readout(); }
+  raf = requestAnimationFrame(frame);
+}
+function start() { if (!raf && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+new IntersectionObserver((es) => { visible = es[0].isIntersecting; visible ? start() : stop(); }).observe($('#wrap'));
+new ResizeObserver(() => setup()).observe($('#wrap'));
+
+const totalLen = (room) => room.outputs.reduce((a, o) => a + o.len, 0);
+const totalPx = (room, res) => room.outputs.reduce((a, o) => a + resN(o, res), 0);
+function readout() {
+  const room = S.room, px = totalPx(room, S.res);
+  const segTxt = S.mode === 'each' ? '4 segments' : S.mode === 'sync' ? '4 outputs, mirrored' : '1 segment over 4 outputs';
+  $('#readout').innerHTML = `${room.w.toFixed(2)} × ${room.h.toFixed(2)} m · <b>${px}</b> pixels · ${segTxt} · est. <b>${Math.round(powerW)} W</b> of ${Math.round(totalLen(room) * W_PER_M)} W max`;
+}
+
+/* ---------- UI ---------- */
+function setFill(el) { const p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty('--p', p + '%'); }
+const pct = (v) => Math.round(v / 255 * 100) + '%';
+function gradCss(name, s) {
+  if (name === 'color1') return s.hex;
+  return `linear-gradient(90deg, ${PALS[name].stops.join(',')})`;
+}
+
+const fxList = $('#fxList'), fxAudio = $('#fxAudio'), fx2d = $('#fx2d'), palList = $('#palList');
+for (const id of [...FX_MAIN, ...FX_AUDIO, ...FX_2D]) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.dataset.fx = id; b.textContent = FX[id].name; b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => { const s = editSeg(); s.fx = id; s.st = null; s.raw = 0; refreshLut(s); activePreset = null; syncUI(); });
+  (FX[id].audio ? fxAudio : FX[id].f2d ? fx2d : fxList).appendChild(b);
+}
+for (const id of ['cycle', ...PAIRS.keys()]) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.dataset.pair = String(id); b.setAttribute('aria-pressed', 'false');
+  const sw = id === 'cycle' ? `linear-gradient(90deg,${CYCLE.map((i) => PAIRS[i].ha).join(',')})` : PAIRS[id].css;
+  b.innerHTML = `<span class="sw" style="background:${sw}"></span><span>${id === 'cycle' ? 'Cycle all pairs' : PAIRS[id].name}</span>`;
+  b.addEventListener('click', () => { editSeg().pair = id; activePreset = null; syncUI(); });
+  $('#pairList').appendChild(b);
+}
+for (const id of PAL_ORDER) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.dataset.pal = id; b.setAttribute('aria-pressed', 'false');
+  b.innerHTML = `<span class="pn"></span><span class="sw"></span>`;
+  b.addEventListener('click', () => { const s = editSeg(); s.pal = id; s.st = null; refreshLut(s); activePreset = null; syncUI(); });
+  palList.appendChild(b);
+}
+const SWATCHES = [['#ff8a3d','Amber'],['#ff2a1a','Red'],['#ff2a8a','Magenta'],['#7a3cff','Violet'],['#1f5bff','Blue'],['#00c8d8','Cyan'],['#18d46a','Green'],['#ffd27a','Warm white'],['#000000','Off (white channel only)']];
+for (const [hex, label] of SWATCHES) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.style.background = hex; b.setAttribute('aria-label', label); b.title = label;
+  b.addEventListener('click', () => setColor(hex)); $('#swatches').appendChild(b);
+}
+function setColor(hex) { const s = editSeg(); s.hex = hex; s.c1 = hexToRgb(hex); s.lutKey = ''; s.st = null; refreshLut(s); activePreset = null; syncUI(); }
+$('#color').addEventListener('input', (e) => setColor(e.target.value));
+
+const PRESETS = [
+  { name: 'Color blob', desc: 'A soft two-color shape drifts in the coffer. The cove shows its edge colors.', sw: 'linear-gradient(90deg,#ff5a1f,#6a2cff,#00c2c7,#ff5f6d)',
+    mode: 'sync', seg: { fx: 'blob', speed: 90, intensity: 130, size: 150, count: 3, pair: 'cycle', white: 0 }, bri: 210 },
+  { name: 'Warm cove', desc: 'Warm white only, 2700 K. The everyday look.', sw: 'linear-gradient(90deg,#ffb066,#ffcf98)',
+    mode: 'sync', seg: { fx: 'solid', hex: '#000000', white: 210, cct: 2700, pal: 'default' }, bri: 170 },
+  { name: 'Movie night', desc: 'Dim ocean blues, drifting slowly.', sw: gradCss('ocean'),
+    mode: 'sync', seg: { fx: 'gradient', pal: 'ocean', speed: 30, intensity: 90, white: 0 }, bri: 60 },
+  { name: 'Comet loop', desc: 'One comet circling the whole run.', sw: gradCss('aurora'),
+    mode: 'run', seg: { fx: 'comet', pal: 'aurora', speed: 110, intensity: 120, white: 0 }, bri: 200 },
+  { name: 'Party', desc: 'Fast theater chase around the room.', sw: gradCss('party'),
+    mode: 'run', seg: { fx: 'theater', pal: 'party', speed: 190, intensity: 60, white: 0 }, bri: 230 },
+  { name: 'Sunrise', desc: 'Dark to warm daylight. Sped up here; real runs can last an hour.', sw: 'linear-gradient(90deg,#000,#7a1000,#ff7a1a,#ffe0b0)',
+    mode: 'sync', seg: { fx: 'sunrise', speed: 180, white: 0 }, bri: 230 },
+  { name: 'Fireside', desc: 'Each output flickers on its own.', sw: gradCss('heat'),
+    mode: 'each', seg: { fx: 'fire', pal: 'default', speed: 120, intensity: 150, white: 0 }, bri: 190 },
+  { name: 'Concert', desc: 'A 16-band spectrum wrapped around the room.', sw: gradCss('rainbow'),
+    mode: 'run', seg: { fx: 'spectrum', pal: 'rainbow', intensity: 150, white: 0 }, bri: 230 },
+];
+let activePreset = 'Color blob';
+for (const p of PRESETS) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.dataset.pre = p.name; b.setAttribute('aria-pressed', 'false');
+  b.innerHTML = `<span class="sw" style="background:${p.sw}"></span><span>${p.name}</span><small>${p.desc}</small>`;
+  b.addEventListener('click', () => applyPreset(p)); $('#preList').appendChild(b);
+}
+function applyPreset(p) {
+  const s0 = newSeg();
+  Object.assign(s0, { speed: 128, intensity: 128 }, p.seg);
+  s0.c1 = hexToRgb(s0.hex);
+  S.mode = p.mode; S.bri = p.bri; S.power = true;
+  S.segs[0] = s0;
+  for (let k = 1; k < 4; k++) S.segs[k] = cloneSeg(s0, k);
+  S.sel = 0; activePreset = p.name;
+  if (!S.playing) togglePlay(true);
+  syncUI();
+}
+
+function setMode(m) {
+  if (m === S.mode) return;
+  if (m === 'each') { for (let k = 1; k < 4; k++) S.segs[k] = cloneSeg(S.segs[0], k); S.sel = 0; }
+  else if (S.mode === 'each') { const keep = S.segs[S.sel]; S.segs[0] = cloneSeg(keep, 0); S.segs[0].on = true; }
+  S.mode = m; syncUI();
+}
+function setRoom(key) {
+  if (S.room.key === key) return;
+  S.room = ROOMS[key]; S.sel = 0; builtFor = '';
+  S.segs.forEach((s) => { s.st = null; s.on = true; });
+  if (!S.room.cans) { S.cans = false; $('#cans').checked = false; }
+  $('#wrap').style.aspectRatio = `${S.room.w} / ${S.room.h}`;
+  setup(); syncUI();
+}
+document.querySelectorAll('[data-room]').forEach((b) => b.addEventListener('click', () => setRoom(b.dataset.room)));
+document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => { activePreset = null; setMode(r.value); }));
+document.querySelectorAll('input[name=fmode]').forEach((r) => r.addEventListener('change', () => { S.fmode = r.value; S.segs.forEach((s) => { s.drops = null; }); syncUI(); }));
+document.querySelectorAll('input[name=res]').forEach((r) => r.addEventListener('change', () => { S.res = r.value; S.segs.forEach((s) => (s.st = null)); syncUI(); }));
+$('#cofBtns').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.sel = +b.dataset.c; syncUI(); });
+$('#cofOn').addEventListener('change', (e) => { S.segs[S.sel].on = e.target.checked; });
+
+function bindRange(id, apply) {
+  const el = $(id);
+  el.addEventListener('input', () => { apply(+el.value); activePreset = null; syncUI(); });
+}
+bindRange('#bri', (v) => { S.bri = v; if (!S.power) S.power = true; });
+bindRange('#spd', (v) => { editSeg().speed = v; });
+bindRange('#int', (v) => { editSeg().intensity = v; });
+bindRange('#white', (v) => { editSeg().white = v; });
+bindRange('#cct', (v) => { editSeg().cct = v; });
+bindRange('#size', (v) => { editSeg().size = v; });
+bindRange('#count', (v) => { editSeg().count = v; });
+$('#field').addEventListener('change', (e) => { S.field = e.target.checked; });
+$('#power').addEventListener('click', () => { S.power = !S.power; syncUI(); });
+
+function togglePlay(force) {
+  S.playing = typeof force === 'boolean' ? force : !S.playing;
+  const b = $('#play'); b.textContent = S.playing ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(!S.playing));
+}
+$('#play').addEventListener('click', () => togglePlay());
+$('#xray').addEventListener('change', (e) => { S.xray = e.target.checked; });
+$('#cans').addEventListener('change', (e) => { S.cans = e.target.checked; });
+
+// Tap the ceiling to pick the nearest output (each-on-its-own mode).
+cv.addEventListener('click', (e) => {
+  if (S.mode !== 'each' || !em.length) return;
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * S.room.w, y = (e.clientY - r.top) / r.height * S.room.h;
+  let best = -1, bd = Infinity;
+  em.forEach(({ xs, ys }, oi) => { for (let j = 0; j < xs.length; j += 4) { const d = (xs[j] - x) ** 2 + (ys[j] - y) ** 2; if (d < bd) { bd = d; best = oi; } } });
+  if (best >= 0) { S.sel = best; syncUI(); }
+});
+
+// Tabs
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function selectTab(t, focus) {
+  tabs.forEach((x) => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; $('#' + x.getAttribute('aria-controls')).hidden = !on; });
+  if (focus) t.focus();
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => selectTab(t));
+  t.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); selectTab(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true); }
+  });
+});
+
+function syncUI() {
+  const s = editSeg(), fx = FX[s.fx], room = S.room;
+  refreshLut(s);
+  const setR = (id, v) => { const el = $(id); el.value = v; setFill(el); };
+  setR('#bri', S.bri); $('#briOut').textContent = S.power ? pct(S.bri) : 'Off';
+  $('#power').setAttribute('aria-pressed', String(S.power));
+  setR('#spd', s.speed); setR('#int', s.intensity); setR('#white', s.white); setR('#cct', s.cct);
+  $('#spdLab').textContent = fx.sx || 'Speed'; $('#intLab').textContent = fx.ix || 'Intensity';
+  const isBlob = s.fx === 'blob';
+  const intUsed = !!fx.ix && !(isBlob && s.pair !== 'cycle');
+  $('#spd').disabled = !fx.sx; $('#int').disabled = !intUsed;
+  $('#spdCtl').classList.toggle('off', !fx.sx); $('#intCtl').classList.toggle('off', !intUsed);
+  $('#spdOut').textContent = fx.sx ? (s.fx === 'sunrise' ? Math.round(8 + (1 - s.speed / 255) * 52) + ' s' : pct(s.speed)) : 'Not used';
+  $('#intOut').textContent = intUsed ? (isBlob ? 'every ' + Math.round(3 + (1 - s.intensity / 255) * 17) + ' s' : pct(s.intensity)) : isBlob ? 'Fixed pair' : 'Not used';
+  $('#sizeCtl').hidden = $('#countCtl').hidden = !fx.cx;
+  $('#pairBox').hidden = !fx.pairs;
+  if (fx.cx) {
+    setR('#size', s.size); setR('#count', s.count);
+    $('#sizeOut').textContent = pct(s.size); $('#countOut').textContent = String(s.count);
+  }
+  if (fx.pairs) {
+    document.querySelectorAll('[data-pair]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pair === String(s.pair))));
+    const sg = room.key === 'single';
+    const shared = !sg && (S.fmode === 'shared' || S.mode === 'run');
+    const where = sg ? (S.mode === 'each' ? 'Each side gets its own field.' : 'All 4 sides read one field across the coffer.') :
+      shared ? (S.mode === 'each' ? 'Each coffer keeps its own settings, read from a field that spans the whole ceiling.' : 'One field covers the whole ceiling, so shapes cross the beams.') :
+      S.mode === 'each' ? 'Each coffer gets its own field.' : 'Each coffer shows the same field.';
+    $('#pairHint').textContent =
+      s.fx === 'orbit' ? 'Each point takes one color of the pair, and they mix where they meet. ' + where + ' Pairs change every 10 s.' :
+      s.fx === 'span' ? (sg ? 'In this room the shape loops inside the one coffer. In the 2×2 room it travels from coffer to coffer over the beams.' : 'One shape travels from coffer to coffer over the beams, in every zone mode.') + ' Pairs change every 10 s.' :
+      'The shape is the first color and the space around it the second. ' + where;
+  }
+  $('#spd').setAttribute('aria-valuetext', $('#spdOut').textContent);
+  $('#int').setAttribute('aria-valuetext', $('#intOut').textContent);
+  $('#whiteOut').textContent = pct(s.white); $('#cctOut').textContent = s.cct + ' K';
+  $('#cct').setAttribute('aria-valuetext', s.cct + ' kelvin');
+  $('#color').value = s.hex;
+  document.querySelectorAll('[data-fx]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fx === s.fx)));
+  document.querySelectorAll('[data-pal]').forEach((b) => {
+    const id = b.dataset.pal, eff = id === 'default' ? (fx.dp || 'color1') : id;
+    b.setAttribute('aria-pressed', String(id === s.pal));
+    b.querySelector('.pn').textContent = id === 'default' ? 'Default · ' + (fx.dp ? PALS[fx.dp].name : 'Color') : id === 'color1' ? 'Color only' : PALS[id].name;
+    b.querySelector('.sw').style.background = gradCss(eff, s);
+  });
+  const usesTxt = { color: 'takes its color from the color picker', palette: 'takes its colors from the palette', none: 'runs its own color ramp', sun: 'mixes its own warm and cool light', pairs: 'takes its colors from the gradient pairs on the Effects tab' }[fx.uses];
+  $('#usesHint').textContent = `${fx.name} ${usesTxt}. The white channel adds warm or cool white on top.`;
+
+  // Room-dependent text
+  document.querySelectorAll('[data-room]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.room === room.key)));
+  const L = totalLen(room);
+  const single = room.key === 'single';
+  $('#descSync').textContent = single ? 'One look, repeated on all 4 sides.' : 'One look, the same in all 4 coffers.';
+  $('#eachTitle').firstChild.textContent = single ? 'Each side on its own' : 'Each coffer on its own';
+  $('#descEach').textContent = single ? '4 WLED segments, one per side. Pick a side, then give it its own effect and colors.' : '4 WLED segments, one per coffer. Pick a coffer, then give it its own effect and colors.';
+  $('#descRun').textContent = single ? `The 4 sides act as one ${L.toFixed(1)} m ring, A → B → C → D, as the plan sets it up in WLED.` : `The 4 strips act as one ${Math.round(L)} m strip, so motion travels A → B → D → C around the room.`;
+  const per = room.outputs.map((o) => resN(o, 'plan'));
+  $('#descPlan').textContent = `WS2805 COB, 14 per meter. ${per.join(' + ')} = ${per.reduce((a, b) => a + b, 0)} pixels in this room.`;
+  $('#descFine').textContent = `For comparison only. ${totalPx(room, 'fine')} pixels in this room.`;
+  $('#descPlain').textContent = single ? 'One color per side, no motion along it.' : 'One color per coffer, no motion along it.';
+  $('#pickHint').textContent = single ? 'Pick a side here or tap it on the ceiling. Corners A to D run clockwise from top left.' : 'Pick a coffer here or tap it on the ceiling.';
+  document.querySelectorAll('#cofBtns button').forEach((b, k) => {
+    const o = room.outputs[k];
+    b.textContent = single ? o.name.replace(' side', '') : o.label;
+    b.setAttribute('aria-label', o.name);
+    b.setAttribute('aria-pressed', String(k === S.sel));
+  });
+  $('#cofOnLab').textContent = single ? 'This side on' : 'This coffer on';
+  $('#cansChip').hidden = !room.cans;
+
+  $('#mode-' + S.mode).checked = true;
+  $('#res-' + S.res).checked = true;
+  $('#fmode-' + S.fmode).checked = true;
+  $('#fieldSet').hidden = room.key === 'single';
+  $('#picker').hidden = S.mode !== 'each';
+  $('#cofOn').checked = S.segs[S.sel].on;
+  const selName = room.outputs[S.sel].name.toLowerCase().replace(/^coffer/, 'coffer');
+  $('#target').textContent = S.mode === 'each' ? `Editing ${selName} on its own` : S.mode === 'sync' ? `Editing all 4 ${room.units} together` : `Editing one run across all 4 ${room.units}`;
+  document.querySelectorAll('[data-pre]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pre === activePreset)));
+  $('#beatViz').hidden = !activeSegs().some((x) => FX[x.fx].audio);
+  $('#fieldChip').hidden = !activeSegs().some(is2D);
+  const modeTxt = { sync: `all ${room.units} in sync`, each: `each ${room.unit} on its own`, run: 'one continuous run' }[S.mode];
+  cv.setAttribute('aria-label', `Simulated ${room.name.toLowerCase()}: ${S.power ? fx.name + ' effect, ' + modeTxt : 'lights off'}`);
+}
+
+// Start in the new room
+$('#wrap').style.aspectRatio = `${S.room.w} / ${S.room.h}`;
+applyPreset(PRESETS.find((p) => p.name === 'Color blob'));
+if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) togglePlay(false);
+setup(); start();
+})();
+</script>
