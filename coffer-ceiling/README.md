@@ -28,6 +28,7 @@ Single-coffer room: one output per side, fed from corners A and C, about 170 pix
 | [single-coffer/plan.md](single-coffer/plan.md) | Plan and shopping list for the single-coffer room |
 | [single-coffer/cove-lights.html](single-coffer/cove-lights.html) | Step-by-step build page. Enter taped sides and it recomputes pixels, strip lengths and checks. |
 | [single-coffer/cove-lights.pdf](single-coffer/cove-lights.pdf) | Print version of the build page |
+| [single-coffer/wall-to-pixel.html](single-coffer/wall-to-pixel.html) | Wall to pixel: a plain-language guide to how the system works, from the outlet to each LED's color. Has a pixel step-through and a color mixer. |
 | [four-coffer/plan.md](four-coffer/plan.md) | Plan and supply list for the 2×2 room |
 | [simulator/coffer-cove-simulator.html](simulator/coffer-cove-simulator.html) | Coffer Cove Simulator: WLED-style control panel that previews effects on both rooms at scan size |
 | [simulator/test/](simulator/test/) | Headless checks for the simulator |
