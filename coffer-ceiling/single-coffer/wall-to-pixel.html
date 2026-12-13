@@ -411,13 +411,43 @@ footer{color:var(--mute);font-size:.9rem}
 
     <figcaption>The direct connection remains available when the Mac Studio is offline, provided the controller and local network are operating.</figcaption>
     </figure>
-    <ol class="steps">
-      <li><span><b>Load the preset.</b> A preset stores parameters such as brightness, colors, effect and speed.</span></li>
-      <li><span><b>Calculate pixel values.</b> WLED maps the 170 pixels in the order A → B → C → D → A. Reversing outputs 2 and 4 in software maps the logical sequence to strips installed in the opposite direction.</span></li>
-      <li><span><b>Estimate current.</b> The design targets 3 A per side and 12 A overall. WLED can reduce brightness based on estimated current. Accuracy depends on the configured LED model and limits.</span></li>
-      <li><span><b>Transmit the frame.</b> WLED sends each strip its portion of the frame through the corresponding data output.</span></li>
-    </ol>
-    <p>For a moving effect, WLED calculates successive frames. The update rate depends on the effect, controller configuration and transmission time.</p>
+    <h3>How a single light moves around the ceiling</h3>
+    <p>Imagine a preset called <b>Chase</b>. One red pixel moves clockwise around the coffer. The phone requests the preset once. The Dig-Quad generates every step of the animation locally.</p>
+    <p><b>Over Wi-Fi.</b> In this setup, selecting Chase in Apple Home triggers a Home Assistant script on the Mac Studio. The script selects a saved WLED preset. The preset specifies the effect, color and speed. Once the effect starts, you can put the phone away.</p>
+    <p><b>Inside the controller.</b> Think of a frame as a snapshot of all 170 pixels. For this example, WLED uses elapsed time to choose one position for the red light. It sets that pixel’s red channel to 255 and all other channels to zero. In the next frame, the previous pixel turns off and its neighbor turns on.</p>
+    <p><b>On the four data lines.</b> Each driver needs five channel values, including zeros for a dark pixel. A complete frame contains 170 × 5 = 850 bytes. WLED divides those values among four outputs and puts them in the order the drivers receive them. Each strip starts counting at its own input.</p>
+
+    <div class="demo" id="chase">
+      <h3 style="margin:0">Follow the light across corner B</h3>
+      <p>Choose <b>Next frame</b> once. Watch which output carries the red value and which end of the strip receives it. Positions in this example start at 1.</p>
+      <svg viewBox="0 0 340 215" style="width:100%;max-width:530px" role="img" aria-label="Clockwise chase around four strips. Data enters at A and C. The outlined dot marks the active pixel.">
+        <g text-anchor="middle" class="t">
+          <text x="17" y="23">A</text><text x="323" y="23">B</text>
+          <text x="323" y="204">C</text><text x="17" y="204">D</text>
+          <text x="170" y="48">Side 1 →</text><text x="170" y="178">← Side 3</text>
+          <text x="52" y="111">4 ↑</text><text x="288" y="111">↓ 2</text>
+          <text id="position" x="170" y="103" style="font-size:21px"></text>
+          <text x="170" y="125" class="ts">Clockwise motion</text>
+        </g>
+        <g id="dots" fill="var(--mute)" opacity=".65"></g>
+        <circle id="spot" r="6" fill="#ed4923" stroke="var(--ink)" stroke-width="2"/>
+      </svg>
+      <div class="ctl">
+        <button id="advance" class="pri" type="button">Next frame</button>
+        <button id="runChase" type="button">Play slowly</button>
+        <button id="corner" type="button">Reset to B</button>
+      </div>
+      <label for="frameAt" style="display:block;margin-top:1em">Position around the coffer</label>
+      <input id="frameAt" type="range" min="1" max="170" value="44" style="width:100%;height:32px">
+      <div id="streams"></div>
+      <p id="explain" aria-live="polite"></p>
+      <p class="lbl">Each bar represents five bytes. The outlined bar contains the red value. Arrows inside the plan show motion. The rows below it show transmission order.</p>
+    </div>
+    <p>The example assumes full brightness. In normal operation, WLED can scale the channel values to adjust brightness and limit estimated current. The plan targets 3 A per output and 12 A overall.</p>
+    <h3>What happens at the corner?</h3>
+    <p>At position 44, the last driver on output 1 lights up. Its five bytes arrive last on that line. At position 45, output 1 sends zeros to every driver. Output 2 now sends the red value to its last driver, the one nearest B. The next step lights driver 40 on output 2, then 39, and so on toward C.</p>
+    <p>No data crosses the gap at B. The controller creates the appearance of continuous motion by changing the values it sends on two independent lines.</p>
+    <p><b>Two different speeds.</b> If the light advances one position every 100 milliseconds, it takes 17 seconds to complete a lap. Sending the 44 pixels on a long side takes only 2.2 milliseconds. The first interval determines how fast the light appears to move. The second describes how fast the controller can deliver the values.</p>
   </div>
 </section>
 
@@ -554,6 +584,56 @@ footer{color:var(--mute);font-size:.9rem}
   const css=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
   const hex=x=>x.toString(16).toUpperCase().padStart(2,'0');
   const bin=x=>x.toString(2).padStart(8,'0');
+
+  // One complete logical ring. Reverse the physical offsets for CB and AD.
+  const lengths=[44,41,44,41], sides=['A → B','C → B','C → D','A → D'];
+  const chaseEl=id=>document.getElementById(id);
+  const range=chaseEl('frameAt'),run=chaseEl('runChase');
+  const ring=[];
+  let clock=null;
+  lengths.forEach((count,side)=>{
+    for(let i=0;i<count;i++){
+      const t=(i+.5)/count;
+      const x=[26+288*t,322,314-288*t,18][side];
+      const y=[18,25+164*t,196,189-164*t][side];
+      ring.push({x,y,side,driver:side%2?count-i:i+1});
+    }
+  });
+  chaseEl('dots').innerHTML=ring.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="1.65"/>`).join('');
+  chaseEl('streams').innerHTML=lengths.map((n,i)=>`
+    <div style="margin:.65em 0;font-size:.92rem">
+      <b>Output ${i+1} · ${sides[i]}</b> · ${n*5} bytes
+      <div style="display:grid;grid-template-columns:repeat(44,1fr);gap:1px;margin-top:4px" aria-hidden="true">
+        ${'<i style="height:13px;background:var(--gnd)"></i>'.repeat(n)}
+      </div>
+    </div>`).join('');
+  const cells=chaseEl('streams').querySelectorAll('i');
+  function showChase(){
+    const pos=Number(range.value),p=ring[pos-1];
+    chaseEl('position').textContent='Pixel '+pos;
+    chaseEl('spot').setAttribute('cx',p.x);
+    chaseEl('spot').setAttribute('cy',p.y);
+    const offset=lengths.slice(0,p.side).reduce((a,b)=>a+b,0)+p.driver-1;
+    cells.forEach((cell,i)=>{
+      cell.style.background=i===offset?'#ed4923':'var(--gnd)';
+      cell.style.outline=i===offset?'2px solid var(--ink)':'none';
+    });
+    chaseEl('explain').textContent=`Output ${p.side+1} · Driver ${p.driver} of ${lengths[p.side]} receives the red value in bytes ${5*p.driver-4}–${5*p.driver}. Every other driver receives five zeros.`;
+  }
+  function stopChase(){
+    clearInterval(clock);clock=null;run.textContent='Play slowly';
+    chaseEl('explain').setAttribute('aria-live','polite');
+  }
+  function advance(){range.value=Number(range.value)%ring.length+1;showChase()}
+  range.oninput=()=>{stopChase();showChase()};
+  chaseEl('advance').onclick=()=>{stopChase();advance()};
+  chaseEl('corner').onclick=()=>{stopChase();range.value=44;showChase()};
+  run.onclick=()=>{
+    if(clock!==null){stopChase();return}
+    chaseEl('explain').setAttribute('aria-live','off');
+    run.textContent='Pause';clock=setInterval(advance,350);
+  };
+  showChase();
 
   /* relay demo */
   const N=10;
