@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Wall to pixel</title>
-<meta name="claude:search" content="A plain-language guide to how an addressable LED cove light system works, from the wall outlet through a 24 volt power supply, fuses, a WLED controller and the data line to each pixel chip mixing red, green, blue, warm and cool white. It has diagrams of each stage, a step-through of how pixels take their bytes and pass the rest on, and a five-channel color mixer that shows the bytes and the on-off pulses. It reads like an illustrated explainer or a how-it-works poster.">
+<title>Single-coffer LED lighting · From AC input to pixel control</title>
+<meta name="description" content="Illustrated guide to the 24 V coffer lighting system, with an interactive WS2805 frame decoder and five-channel color mixer.">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -110,6 +111,8 @@ th{font-size:.85rem;color:var(--mute);font-weight:600}
 td:first-child{font-weight:600;white-space:nowrap}
 footer{color:var(--mute);font-size:.9rem}
 @media(prefers-reduced-motion:no-preference){.px div{transition:background-color .25s}}
+.plot{width:100%;max-width:570px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.plot .t{font-size:14px}
 </style>
 </head>
 <body>
@@ -117,8 +120,8 @@ footer{color:var(--mute);font-size:.9rem}
 <header class="band top">
   <div class="in hero">
     <div>
-      <h1>From the wall to each LED</h1>
-      <p class="dek">How the single-coffer cove lights work, in the order the power and the instructions travel.</p>
+    <h1>How the coffer lighting works</h1>
+    <p class="dek">Four LED strips form a continuous band of light around the ceiling recess. A single power supply provides the energy. A controller sets the color and brightness of all 170 pixels.</p>
     </div>
 
     <figure style="margin:0">
@@ -179,7 +182,7 @@ footer{color:var(--mute);font-size:.9rem}
         <g class="k" stroke-width="1" opacity=".55"><path d="M673 198 v12 M702 198 v12 M731 198 v12 M760 198 v12 M789 198 v12 M818 198 v12 M847 198 v12"/></g>
         <text x="760" y="40" text-anchor="middle" class="ts">coffer ceiling</text>
         <text x="760" y="262" text-anchor="middle" class="t">Strip, 170 pixels</text>
-        <text x="760" y="281" text-anchor="middle" class="ts">every pixel its own color</text>
+        <text x="760" y="281" text-anchor="middle" class="ts">four independent outputs</text>
       </svg>
 
       <svg class="tall" viewBox="0 0 360 720" role="img" aria-label="The whole path, top to bottom: outlet, power supply, fuses beside the Dig-Quad controller, then cables to the LED strip that lights the coffer ceiling">
@@ -219,14 +222,14 @@ footer{color:var(--mute);font-size:.9rem}
         <text x="180" y="530" text-anchor="middle" class="ts">coffer ceiling</text>
         <text x="20" y="706" class="t">Strip, 170 pixels</text>
       </svg>
-      <figcaption>Power and instructions take separate paths. The supply feeds 24 V through a fuse to each side. The Dig-Quad sends only data. All grounds are tied together.</figcaption>
+    <figcaption>Each strip has a separate 24 V branch and data output. The same supply also powers the Dig-Quad controller.</figcaption>
     </figure>
   </div>
 </header>
 
 <nav class="sec" aria-label="Sections">
   <div class="in scroll" id="toc">
-    <a href="#wall">Wall</a><a href="#supply">Supply</a><a href="#fuses">Fuses</a><a href="#paths">Two paths</a><a href="#controller">Controller</a><a href="#wled">WLED</a><a href="#data">Data line</a><a href="#pixels">Pixels</a><a href="#mixing">Mixing</a><a href="#together">All together</a>
+    <a href="#wall">Wall</a><a href="#supply">Supply</a><a href="#fuses">Fuses</a><a href="#paths">Distribution</a><a href="#controller">Controller</a><a href="#wled">WLED</a><a href="#data">Data line</a><a href="#pixels">Pixels</a><a href="#mixing">Mixing</a><a href="#together">Scene example</a>
   </div>
 </nav>
 
@@ -235,213 +238,209 @@ footer{color:var(--mute);font-size:.9rem}
 <section class="stop band in" id="wall" tabindex="-1">
   <div class="n">1</div>
   <div class="b">
-    <h2>Electricity comes from the wall</h2>
-    <p class="lead">The outlet gives 120 volts of alternating current. The supply is the only part that ever touches it.</p>
-    <p>Alternating current (AC) pushes one way, then the other, 60 times a second. The voltage swings up to about 170 volts and back through zero. That is fine for a toaster, but LEDs need a steady push in one direction.</p>
-    <p>The cord has three wires. <b>Hot</b> (black) carries the swing. <b>Neutral</b> (white) is the return path. <b>Ground</b> (green) ties the supply's metal case to the house ground, so a fault trips the breaker instead of making the case live. They land on the supply's L, N and ground screws.</p>
+    <h2>AC power input</h2>
+    <p class="lead">The system uses a standard U.S. residential outlet rated at 120 V AC, 60 Hz.</p>
+    <p>The 120 V rating is the root mean square (RMS) voltage. For a sinusoidal waveform, the peak voltage is √2 times the RMS value, or about 170 V. The waveform completes 60 cycles per second.</p>
+    <p>The line and neutral conductors carry current during normal operation. The equipment grounding conductor connects the metal enclosure to the grounding system and provides a fault current path.</p>
     <figure>
-      <svg viewBox="0 0 640 150" role="img" aria-label="AC voltage swings between plus and minus 170 volts, 60 times a second">
-        <path d="M20 75 H620" class="gd" stroke-width="1"/>
-        <path d="M20 75 C45 -5 75 -5 100 75 S155 155 180 75 S235 -5 260 75 S315 155 340 75 S395 -5 420 75 S475 155 500 75 S555 -5 580 75" class="k" stroke-width="2.5"/>
-        <text x="600" y="70" class="ts" text-anchor="end">0 V</text>
-        <text x="62" y="24" class="ts" text-anchor="middle">+170 V</text>
-        <text x="142" y="140" class="ts" text-anchor="middle">−170 V</text>
-        <path d="M20 108 V118 H180 V108" class="k" stroke-width="1"/>
-        <text x="100" y="134" class="ts" text-anchor="middle" dy="0">one cycle, 1/60 s</text>
+      <svg class="plot" viewBox="0 0 360 172" role="img" aria-label="One 60 Hz AC cycle with peaks at approximately plus and minus 170 V">
+        <path d="M65 24H337 M65 132H337" class="gd" stroke-width="1" stroke-dasharray="3 4"/>
+        <path d="M65 78H337" class="gd" stroke-width="1" />
+        <text x="32" y="28" text-anchor="middle" class="ts">+170 V</text>
+        <text x="32" y="82" text-anchor="middle" class="ts">0 V</text>
+        <text x="32" y="136" text-anchor="middle" class="ts">−170 V</text>
+        <path d="M65 78 C88 42 105 24 133 24 C161 24 178 42 201 78 S241 132 269 132 S314 114 337 78" class="pw" stroke-width="2.5" />
+        <text x="65" y="157" text-anchor="middle" class="ts">0 ms</text>
+        <text x="201" y="157" text-anchor="middle" class="ts">8.3 ms</text>
+        <text x="326" y="157" text-anchor="middle" class="ts">16.7 ms</text>
       </svg>
-      <figcaption>House power: 120 V is the average push, about 170 V at each peak.</figcaption>
+
+    <figcaption>One cycle lasts approximately 16.7 milliseconds. The voltage crosses zero twice per cycle.</figcaption>
     </figure>
-    <div class="note"><p>Use an always-on outlet. A dimmer chops the 120 V and damages a switching supply. A wall switch would also cut power to the controller, so WLED could not hear your phone.</p></div>
+    <div class="note"><p>The design assumes continuous, undimmed AC power. Switching off the outlet also disconnects the controller from the network. WLED controls brightness digitally.</p></div>
   </div>
 </section>
 
 <section class="stop band in" id="supply" tabindex="-1">
   <div class="n">2</div>
   <div class="b">
-    <h2>The supply turns 120 V AC into steady 24 V DC</h2>
-    <p class="lead">The Mean Well LRS-350-24 makes 24 volts of direct current, up to 14.6 amps, 350 watts.</p>
+    <h2>AC-to-DC power conversion</h2>
+    <p class="lead">The Mean Well LRS-350-24 converts the AC input to a regulated 24 V DC output. Its rated capacity is 14.6 A, or approximately 350 W.</p>
     <figure>
-      <svg viewBox="0 0 760 190" role="img" aria-label="Inside the supply, four stages: rectify the AC, chop it fast, step it down in a transformer, smooth it to 24 volts with feedback">
-        <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" class="kf"/></marker></defs>
-        <g>
-          <rect x="10" y="30" width="160" height="90" class="pn"/>
-          <path d="M20 75 C35 35 55 35 70 75 S105 115 120 75 S145 35 160 75" class="k" stroke-width="2"/>
-          <text x="90" y="145" text-anchor="middle" class="t">120 V AC in</text>
-          <text x="90" y="163" text-anchor="middle" class="ts">swings both ways</text>
-        </g>
-        <path d="M172 75 H198" class="k" stroke-width="1.5" marker-end="url(#ar)"/>
-        <g>
-          <rect x="200" y="30" width="160" height="90" class="pn"/>
-          <path d="M210 50 H350" class="k" stroke-width="2.5"/>
-          <path d="M210 110 H350" class="gd" stroke-width="1"/>
-          <text x="280" y="145" text-anchor="middle" class="t">1. Rectify</text>
-          <text x="280" y="163" text-anchor="middle" class="ts">about 170 V, one way</text>
-        </g>
-        <path d="M362 75 H388" class="k" stroke-width="1.5" marker-end="url(#ar)"/>
-        <g>
-          <rect x="390" y="30" width="160" height="90" class="pn"/>
-          <path d="M400 110 V50 H415 V110 H430 V50 H445 V110 H460 V50 H475 V110 H490 V50 H505 V110 H520 V50 H535 V110" class="k" stroke-width="2"/>
-          <text x="470" y="145" text-anchor="middle" class="t">2. Chop, 3. Transform</text>
-          <text x="470" y="163" text-anchor="middle" class="ts">fast pulses, small transformer</text>
-        </g>
-        <path d="M552 75 H578" class="k" stroke-width="1.5" marker-end="url(#ar)"/>
-        <g>
-          <rect x="580" y="30" width="170" height="90" class="pn"/>
-          <path d="M590 88 H740" class="pw" stroke-width="3"/>
-          <path d="M590 110 H740" class="gd" stroke-width="1"/>
-          <text x="665" y="80" text-anchor="middle" class="ts tr">24.0 V</text>
-          <text x="665" y="145" text-anchor="middle" class="t">4. Smooth and hold</text>
-          <text x="665" y="163" text-anchor="middle" class="ts">feedback keeps it at 24 V</text>
-        </g>
+      <svg class="plot" viewBox="0 0 360 210" role="img" aria-label="Input AC, filtered DC, switching pulses and regulated output">
+        <path d="M180 10V200 M10 103H350" class="gd" stroke-width="1" stroke-dasharray="3 4"/>
+        <path d="M20 44H160 M200 69H340 M20 164H160 M200 164H340" class="gd" stroke-width="1" />
+        <path d="M20 44q17 -46 35 0t35 0t35 0t35 0 M200 25l30 5 5 -5 30 5 5 -5 30 5 5 -5 30 5 M20 164v-40h17v40h18v-40h17v40h18v-40h17v40h18v-40h17v40h18 M200 128H340" class="pw" stroke-width="2" />
+        <text x="90" y="90" text-anchor="middle" class="t">AC input</text>
+        <text x="270" y="90" text-anchor="middle" class="t">Rectified DC</text>
+        <text x="90" y="190" text-anchor="middle" class="t">Switching pulses</text>
+        <text x="270" y="190" text-anchor="middle" class="t">24 V output</text>
       </svg>
-      <figcaption>A switching supply. The flat lines are DC; the grey line is zero.</figcaption>
+
+    <figcaption>Simplified conversion stages. The vertical scales differ so each waveform is visible.</figcaption>
     </figure>
     <ol class="steps">
-      <li><span><b>Rectify.</b> Diodes flip the negative half of each swing upward. A large capacitor fills in the dips, which leaves about 170 V that pushes one way.</span></li>
-      <li><span><b>Chop.</b> A transistor switches that 170 V on and off tens of thousands of times a second.</span></li>
-      <li><span><b>Transform.</b> The fast pulses pass through a small transformer. It steps the voltage down and keeps the 120 V side physically apart from the 24 V side.</span></li>
-      <li><span><b>Smooth and hold.</b> More diodes and capacitors turn the pulses into flat 24 V. A feedback loop watches the output and changes the chopping so it stays at 24 V whether the lights are off or at full white.</span></li>
+      <li><span><b>Input rectification.</b> Diodes convert the AC waveform to a single polarity. A capacitor reduces the variation between peaks.</span></li>
+      <li><span><b>High-frequency switching.</b> Power transistors switch the DC voltage to produce a series of pulses.</span></li>
+      <li><span><b>Voltage conversion.</b> A high-frequency transformer reduces the voltage and electrically isolates the output from the AC input.</span></li>
+      <li><span><b>Output regulation.</b> Rectifiers and filters produce a DC output. Feedback adjusts the switching operation to maintain 24 V as the load changes.</span></li>
     </ol>
-    <p>Chopping fast is why the box is small. A plain 60 Hz transformer for 350 watts would weigh several kilos.</p>
-    <h3>Why 24 V and not 12 V</h3>
-    <p>Power is volts times amps. At 24 V the strip needs half the current it would at 12 V for the same light. Current is what heats wires and loses voltage along them, so 24 V runs farther on thinner cable. Your 5 m cable runs lose about 0.6 V at full load.</p>
-    <div class="note"><p>If your supply has a 115/230 V switch on its side, it should read 115.</p></div>
+
+    <h3>Why the system uses 24 V</h3>
+    <p>At the same power, a 24 V load draws half the current of a 12 V load. For example, a 72 W strip draws 3 A at 24 V or 6 A at 12 V. With the same cable resistance, halving the current halves the voltage drop and reduces cable heating to one quarter.</p>
+
   </div>
 </section>
 
 <section class="stop band in" id="fuses" tabindex="-1">
   <div class="n">3</div>
   <div class="b">
-    <h2>A fuse guards each side's wire</h2>
-    <p class="lead">From the supply's + terminal, 24 V splits four ways, one per side of the coffer. Each branch passes through its own 4 A blade fuse.</p>
-    <p>A fuse is a thin strip of metal. If too much current flows, say from a pinched cable shorting in the ceiling, it heats and melts, and that side goes dead. It protects the cable and the ceiling. It does nothing for the LEDs themselves.</p>
+    <h2>Branch circuit protection</h2>
+    <p class="lead">Each side of the coffer has a separate 24 V branch with a 4 A blade fuse in the positive conductor.</p>
+    <p>During an overload or short circuit, current heats the fuse element. If the element melts, it interrupts current to that branch. The time required depends on the magnitude and duration of the overload.</p>
     <div class="row">
-      <div class="fact"><b>3.4 A</b><span>one side at full white, if nothing held it back</span></div>
-      <div class="fact"><b>3.0 A</b><span>the most WLED lets each side draw</span></div>
-      <div class="fact"><b>4 A</b><span>the fuse, which only a fault should reach</span></div>
+      <div class="fact"><b>3.4 A</b><span>estimated full-white load on one side before limiting</span></div>
+      <div class="fact"><b>3.0 A</b><span>target current per side in the lighting plan</span></div>
+      <div class="fact"><b>4 A</b><span>nominal branch fuse rating</span></div>
     </div>
-    <p>Why 4 A: low-voltage wiring in a ceiling stays safe when each circuit is limited to about 100 watts. At 24 V that is about 4.2 A. A 4 A fuse keeps each run under that line. A 5 A fuse would not.</p>
+    <p>The fuse rating describes its nominal current. A fuse can carry more than its rating for a period of time. Multiplying 24 V by 4 A gives 96 W, but this calculation establishes neither a maximum branch power nor a safety classification.</p>
   </div>
 </section>
 
 <section class="stop band in" id="paths" tabindex="-1">
   <div class="n">4</div>
   <div class="b">
-    <h2>Power and instructions travel separately</h2>
-    <p class="lead">24 V goes supply, fuse, cable, strip. The controller never carries the strip's power. It only sends data.</p>
+    <h2>Power and data distribution</h2>
+    <p class="lead">The power supply delivers current directly to each strip through its fuse. The Dig-Quad supplies the data signal for that strip. The strip’s load current bypasses the controller.</p>
     <figure>
-      <svg viewBox="0 0 760 250" role="img" aria-label="Power runs from the supply through the fuse to the strip. Data runs from the Dig-Quad to the strip. Grounds from supply, controller and strip are tied together. Each cable has four wires: 24 volts, data, ground and a spare.">
-        <rect x="20" y="30" width="120" height="60" class="dv"/><text x="80" y="66" text-anchor="middle" class="t">Supply</text>
-        <rect x="20" y="160" width="120" height="60" class="pcb"/><text x="80" y="196" text-anchor="middle" class="t" style="fill:#fff">Dig-Quad</text>
-        <rect x="200" y="42" width="44" height="16" rx="3" class="fz"/>
-        <path d="M140 50 H200 M244 50 H470" class="pw" stroke-width="3"/>
-        <text x="300" y="40" class="ts tr">24 V</text>
-        <path d="M140 180 H300 C330 180 330 120 360 120 H470" class="da" stroke-width="2"/>
-        <text x="300" y="172" class="ts">data</text>
-        <path d="M110 90 V140 M110 140 H470 M110 140 V160" class="gd" stroke-width="2.5"/>
-        <path d="M300 140 C330 140 330 100 360 100 H470" class="gd" stroke-width="0" opacity="0"/>
-        <text x="300" y="132" class="ts">ground, shared</text>
-        <path d="M70 90 V160" class="pw" stroke-width="1.5"/>
-        <text x="64" y="128" class="ts tr" text-anchor="end">24 V</text>
-        <!-- cable cross-section -->
-        <circle cx="530" cy="95" r="52" class="pn" stroke="var(--ink)" stroke-width="1.5"/>
-        <circle cx="512" cy="77" r="15" fill="var(--red)"/><circle cx="548" cy="77" r="15" class="kf"/>
-        <circle cx="512" cy="113" r="15" fill="var(--gnd)"/><circle cx="548" cy="113" r="15" class="bg" stroke="var(--ink)" stroke-width="1.2"/>
-        <path d="M470 50 L506 70 M470 120 L534 80 M470 140 L506 116" class="k" stroke-width="1" opacity=".5"/>
-        <text x="600" y="62" class="ts">24 V</text><text x="600" y="82" class="ts">data</text><text x="600" y="102" class="ts">ground</text><text x="600" y="122" class="ts">spare, folded back</text>
-        <text x="530" y="172" text-anchor="middle" class="t">One 18/4 cable per side</text>
-        <text x="530" y="192" text-anchor="middle" class="ts">two to corner A, two to corner C</text>
+      <svg class="plot" viewBox="0 0 360 194" role="img" aria-label="One branch. Fused positive supply, controller data and common DC return connect to the strip.">
+        <rect x="8" y="14" width="96" height="34" rx="5" class="dv"/><text x="56" y="36" text-anchor="middle" class="t">Supply</text>
+        <rect x="8" y="82" width="96" height="34" rx="5" class="dv"/><text x="56" y="104" text-anchor="middle" class="t">Dig-Quad</text>
+        <rect x="270" y="14" width="82" height="150" class="dv" rx="5"/>
+        <path d="M104 31H156 M204 31H270" class="pw" stroke-width="2" />
+        <rect x="156" y="14" width="48" height="34" rx="5" class="dv"/><text x="180" y="36" text-anchor="middle" class="t">4 A</text>
+        <path d="M79 48V82" class="pw" stroke-width="2"/><text x="109" y="70" class="ts">24 V</text><text x="310" y="36" text-anchor="middle" class="ts">+24 V</text>
+        <path d="M104 99H270" class="k" stroke-width="2" />
+        <text x="182" y="89" text-anchor="middle" class="ts">Data signal</text>
+        <text x="310" y="104" text-anchor="middle" class="ts">DIN</text>
+        <path d="M25 48V65H2V146H270 M56 116V146" class="gd" stroke-width="2" />
+        <circle cx="56" cy="146" r="3" fill="var(--gnd)"/>
+        <text x="174" y="137" text-anchor="middle" class="ts">DC return</text>
+        <text x="310" y="150" text-anchor="middle" class="ts">0 V</text>
+        <text x="310" y="185" text-anchor="middle" class="t">LED strip</text>
       </svg>
-      <figcaption>Four runs, each with its own fuse on the power wire and its own controller output on the data wire.</figcaption>
+
+    <figcaption>Each 5 m cable contains four 18 AWG conductors. Two cables terminate at corner A and two at corner C.</figcaption>
     </figure>
-    <p>Ground is the shared reference. The data signal is a voltage measured against ground, so the supply, the controller and the strip all tie their grounds together. Without that tie the pixels read noise.</p>
+    <p>The supply, controller and strips share a DC return (0 V). Each strip measures the data signal relative to this reference. Voltage drop along the return conductor can reduce the margin for reliable data reception.</p>
   </div>
 </section>
 
 <section class="stop band in" id="controller" tabindex="-1">
   <div class="n">5</div>
   <div class="b">
-    <h2>The Dig-Quad is a small Wi-Fi computer</h2>
-    <p class="lead">The QuinLED Dig-Quad holds an ESP32, a computer chip with Wi-Fi built in. It runs WLED, free software made for addressable LEDs.</p>
-    <p>It takes 24 V from the supply and steps it down for itself. It has four data outputs, one per side of the coffer: <b>1 AB, 2 CB, 3 CD, 4 AD</b>.</p>
-    <p>The ESP32 speaks in 3.3 V signals. A level shifter on the board turns them into 5 V pulses, which survive the 5 m cable run better and read cleanly at the strip.</p>
-    <p>When the cord goes in, the supply wakes, the ESP32 boots, joins your Wi-Fi and puts the lights back to their last state or a start-up preset.</p>
+    <h2>LED controller architecture</h2>
+    <p class="lead">The QuinLED Dig-Quad uses an ESP32 microcontroller with integrated Wi-Fi. The ESP32 runs WLED, open-source firmware for addressable LEDs.</p>
+    <p>An onboard regulator converts the 24 V input to the lower voltages required by the controller. A level shifter converts the ESP32’s 3.3 V logic signals to 5 V for transmission to the strips.</p>
+    <p>The four data outputs connect to the strips at two opposite corners. Each arrow below indicates the direction in which data travels from the first pixel to the last.</p>
+    <figure>
+      <svg class="plot" viewBox="0 0 360 246" role="img" aria-label="Data travels from A to B and D, and from C to B and D. Outputs 2 and 4 run in reverse logical order.">
+        <rect x="54" y="40" width="252" height="166" class="pn" rx="6"/>
+        <path d="M70 40H289l-9 -5m9 5 -9 5 M290 206H71l9 -5m-9 5 9 5 M54 56V190l-5 -9m5 9 5 -9 M306 190V56l-5 9m5 -9 5 9" class="pw" stroke-width="2.5" />
+        <text x="54" y="45" text-anchor="middle" class="t">A</text>
+        <text x="306" y="45" text-anchor="middle" class="t">B</text>
+        <text x="306" y="211" text-anchor="middle" class="t">C</text>
+        <text x="54" y="211" text-anchor="middle" class="t">D</text>
+        <text x="180" y="23" text-anchor="middle" class="ts">1 · A → B</text>
+        <text x="180" y="234" text-anchor="middle" class="ts">3 · C → D</text>
+        <text x="99" y="119" text-anchor="middle" class="ts">4 · A → D</text>
+        <text x="261" y="119" text-anchor="middle" class="ts">2 · C → B</text>
+        <text x="99" y="138" text-anchor="middle" class="ts">Reversed</text>
+        <text x="261" y="138" text-anchor="middle" class="ts">Reversed</text>
+      </svg>
+      <figcaption>Plan view. The arrows show physical data flow. WLED reverses the pixel order on outputs 2 and 4 to produce a continuous clockwise effect.</figcaption>
+    </figure>
   </div>
 </section>
 
 <section class="stop band in" id="wled" tabindex="-1">
   <div class="n">6</div>
   <div class="b">
-    <h2>WLED decides every color</h2>
-    <p class="lead">Every way you control the lights ends up as the same short message to WLED, such as "preset 3" or "brightness 40%".</p>
+    <h2>Lighting control and firmware</h2>
+    <p class="lead">WLED accepts commands directly from a browser or the WLED app. In this installation, Home Assistant on the Mac Studio also forwards commands from Apple Home.</p>
     <figure>
-      <svg viewBox="0 0 760 230" role="img" aria-label="Three ways in: the WLED app or a browser, Home Assistant on the Mac Studio, and the Home app or Siri through Home Assistant. All reach WLED on the Dig-Quad, which picks the effect, computes 170 colors, checks power and sends four streams.">
-        <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" class="kf"/></marker></defs>
-        <rect x="10" y="20" width="190" height="46" class="pn"/><text x="105" y="48" text-anchor="middle" class="t">WLED app or browser</text>
-        <rect x="10" y="92" width="190" height="46" class="pn"/><text x="105" y="120" text-anchor="middle" class="t">Home Assistant</text>
-        <rect x="10" y="164" width="190" height="46" class="pn"/><text x="105" y="192" text-anchor="middle" class="t">Home app and Siri</text>
-        <path d="M105 164 V140" class="k" stroke-width="1.5" marker-end="url(#ar2)"/>
-        <path d="M200 43 H250 V100 H278 M200 115 H278" class="k" stroke-width="1.5" marker-end="url(#ar2)"/>
-        <text x="236" y="34" class="ts" text-anchor="middle">Wi-Fi</text>
-        <rect x="280" y="40" width="250" height="150" class="pcb"/>
-        <text x="300" y="70" style="fill:#fff" class="t">WLED</text>
-        <g style="fill:#ddd;font-size:13px"><text x="300" y="96">1. Pick the effect</text><text x="300" y="118">2. Compute 170 colors</text><text x="300" y="140">3. Check power, dim if needed</text><text x="300" y="162">4. Send 4 streams at once</text></g>
-        <path d="M530 70 H600 M530 100 H600 M530 130 H600 M530 160 H600" class="da" stroke-width="2"/>
-        <g class="ts"><text x="610" y="74">1 to side AB</text><text x="610" y="104">2 to side CB</text><text x="610" y="134">3 to side CD</text><text x="610" y="164">4 to side AD</text></g>
-        <text x="405" y="215" text-anchor="middle" class="ts">repeats about 40 times a second</text>
+      <svg class="plot" viewBox="0 0 360 208" role="img" aria-label="Apple Home controls WLED through Home Assistant. The WLED app and browser connect directly.">
+        <rect x="184" y="8" width="170" height="34" rx="5" class="dv"/><text x="269" y="30" text-anchor="middle" class="t">Apple Home</text>
+        <rect x="184" y="68" width="170" height="34" rx="5" class="dv"/><text x="269" y="90" text-anchor="middle" class="t">Home Assistant</text>
+        <rect x="6" y="68" width="156" height="34" rx="5" class="dv"/><text x="84" y="90" text-anchor="middle" class="t">WLED app or browser</text>
+        <path d="M269 42V67l-4 -6m4 6 4 -6 M84 102V135H269V102 M180 135V159l-5 -7m5 7 5 -7" class="k" stroke-width="2" />
+        <rect x="80" y="160" width="200" height="34" rx="5" class="dv"/><text x="180" y="182" text-anchor="middle" class="t">WLED on Dig-Quad</text>
       </svg>
-      <figcaption>Home Assistant and HomeKit only pass messages along. The thinking happens on the Dig-Quad.</figcaption>
+
+    <figcaption>The direct connection remains available when the Mac Studio is offline, provided the controller and local network are operating.</figcaption>
     </figure>
     <ol class="steps">
-      <li><span><b>Pick the effect.</b> Solid warm white, a slow color wave, a chase. Presets save an effect with its colors, speed and brightness.</span></li>
-      <li><span><b>Compute 170 colors.</b> WLED treats the coffer as one ring of pixels, numbered A to B to C to D. Outputs 2 and 4 are set to reversed because their data runs the other way around the ring.</span></li>
-      <li><span><b>Check power.</b> WLED estimates the current each side would draw from those colors. If a side would pass 3.0 A, or all four would pass 12 A, it dims that frame just enough.</span></li>
-      <li><span><b>Send.</b> The four outputs send at the same time, then WLED starts the next frame. That repetition is what makes effects move.</span></li>
+      <li><span><b>Load the preset.</b> A preset stores parameters such as brightness, colors, effect and speed.</span></li>
+      <li><span><b>Calculate pixel values.</b> WLED maps the 170 pixels in the order A → B → C → D → A. Reversing outputs 2 and 4 in software maps the logical sequence to strips installed in the opposite direction.</span></li>
+      <li><span><b>Estimate current.</b> The design targets 3 A per side and 12 A overall. WLED can reduce brightness based on estimated current. Accuracy depends on the configured LED model and limits.</span></li>
+      <li><span><b>Transmit the frame.</b> WLED sends each strip its portion of the frame through the corresponding data output.</span></li>
     </ol>
-    <p>Presets and effects live on the Dig-Quad. If the Mac Studio is off, the WLED app and browser still work. Only Home Assistant and the Home app stop.</p>
+    <p>For a moving effect, WLED calculates successive frames. The update rate depends on the effect, controller configuration and transmission time.</p>
   </div>
 </section>
 
 <section class="stop band in" id="data" tabindex="-1">
   <div class="n">7</div>
   <div class="b">
-    <h2>The data line is one wire of fast pulses</h2>
-    <p class="lead">Each pulse is one bit. A short pulse means 0, a long pulse means 1.</p>
+    <h2>Serial data transmission</h2>
+    <p class="lead">At 800 kilobits per second, each bit occupies 1.25 microseconds. The duration of the high signal within that interval distinguishes a binary 0 from a binary 1.</p>
     <figure>
-      <svg viewBox="0 0 760 170" role="img" aria-label="The data wire carries pulses: a short high pulse is a zero, a long high pulse is a one. Each bit takes about 1.25 millionths of a second. Eight bits make one byte, a number from 0 to 255.">
-        <path d="M20 110 H40 V40 H60 V110 H100 V40 H140 V110 H160 V40 H200 V110 H220 V40 H260 V110 H280 V40 H300 V110 H340 V40 H360 V110 H380 V40 H400 V110 H420" class="k" stroke-width="2.5"/>
-        <g class="tm" text-anchor="middle" style="fill:var(--ink)"><text x="70" y="30">0</text><text x="120" y="30">1</text><text x="180" y="30">1</text><text x="240" y="30">1</text><text x="290" y="30">0</text><text x="340" y="30">1</text><text x="370" y="30">0</text><text x="410" y="30">0</text></g>
-        <path d="M40 128 V136 H100 V128" class="k" stroke-width="1"/>
-        <text x="70" y="154" text-anchor="middle" class="ts">1.25 µs</text>
-        <path d="M420 110 H560" class="k" stroke-width="2.5"/>
-        <text x="490" y="96" text-anchor="middle" class="ts">quiet</text>
-        <text x="490" y="132" text-anchor="middle" class="ts">"show it now"</text>
-        <text x="600" y="58" class="t">01110100</text>
-        <text x="600" y="80" class="ts">eight bits, one byte</text>
-        <text x="600" y="100" class="ts">here: 116 out of 255</text>
+      <svg class="plot" viewBox="0 0 360 152" role="img" aria-label="Eight bit periods encoding 01110100. A one has a longer high interval than a zero.">
+        <text x="40" y="24" text-anchor="middle" class="t">0</text>
+        <path d="M20 34V109" class="gd" stroke-width="1" stroke-dasharray="3 4"/>
+        <text x="80" y="24" text-anchor="middle" class="t">1</text>
+        <path d="M60 34V109" class="gd" stroke-width="1" stroke-dasharray="3 4"/>
+        <text x="120" y="24" text-anchor="middle" class="t">1</text>
+        <path d="M100 34V109" class="gd" stroke-width="1" stroke-dasharray="3 4"/>
+        <text x="160" y="24" text-anchor="middle" class="t">1</text>
+        <path d="M140 34V109" class="gd" stroke-width="1" stroke-dasharray="3 4"/>
+        <text x="200" y="24" text-anchor="middle" class="t">0</text>
+        <path d="M180 34V109" class="gd" stroke-width="1" stroke-dasharray="3 4"/>
+        <text x="240" y="24" text-anchor="middle" class="t">1</text>
+        <path d="M220 34V109" class="gd" stroke-width="1" stroke-dasharray="3 4"/>
+        <text x="280" y="24" text-anchor="middle" class="t">0</text>
+        <path d="M260 34V109" class="gd" stroke-width="1" stroke-dasharray="3 4"/>
+        <text x="320" y="24" text-anchor="middle" class="t">0</text>
+        <path d="M300 34V109" class="gd" stroke-width="1" stroke-dasharray="3 4"/>
+        <path d="M340 34V109" class="gd" stroke-width="1" stroke-dasharray="3 4"/>
+        <path d="M10 94H20V48h12V94H60V48h26V94H100V48h26V94H140V48h26V94H180V48h12V94H220V48h26V94H260V48h12V94H300V48h12V94H340" class="pw" stroke-width="2.5" />
+        <path d="M20 114v6h40v-6" class="k" stroke-width="1" />
+        <text x="46" y="139" text-anchor="middle" class="ts">1.25 µs</text>
+        <text x="266" y="139" text-anchor="middle" class="ts">Time →</text>
       </svg>
-      <figcaption>Pulse widths drawn to show the idea, not to scale.</figcaption>
+
+    <figcaption>The example byte 01110100 represents decimal 116. The dashed lines mark equal bit intervals. Pulse widths are schematic.</figcaption>
     </figure>
     <div class="row">
-      <div class="fact"><b>5 bytes</b><span>per pixel: red, green, blue, warm white, cool white</span></div>
-      <div class="fact"><b>220 bytes</b><span>for side AB's 44 pixels, 1,760 pulses</span></div>
-      <div class="fact"><b>2.2 ms</b><span>to send them, at 800,000 bits a second</span></div>
+      <div class="fact"><b>5 bytes</b><span>per pixel, one byte per channel</span></div>
+      <div class="fact"><b>220 bytes</b><span>44 pixels × 5 bytes on side AB</span></div>
+      <div class="fact"><b>2.2 ms</b><span>1,760 bits ÷ 800,000 bits/s</span></div>
     </div>
-    <p>After the last byte, the line goes quiet for a moment. That pause tells every chip the frame is complete.</p>
+    <p>After the final bit, the controller holds the data line low for a reset interval. Each driver then applies its buffered channel values. The 2.2 ms calculation above excludes this interval.</p>
   </div>
 </section>
 
 <section class="stop band in" id="pixels" tabindex="-1">
   <div class="n">8</div>
   <div class="b">
-    <h2>Each pixel keeps five bytes and passes the rest on</h2>
-    <p class="lead">No pixel has an address. Its place on the wire is its address.</p>
-    <p>Every 71 mm along the strip sits a WS2805 chip. It controls a group of tiny LED dies beneath the yellow coating. That group is one pixel, and the 71 mm spacing is why you can only cut at the marks.</p>
-    <p>The first chip keeps the first five bytes it hears. It rebuilds everything after that into clean, fresh pulses and sends them out to the next chip. The next chip does the same. When the quiet pause comes, every chip switches to its new color at once.</p>
+    <h2>Pixel addressing and data propagation</h2>
+    <p class="lead">A pixel’s physical position along the strip determines which five bytes it receives.</p>
+    <p>Each WS2805 driver controls a group of LEDs that forms one addressable pixel. On this strip, the groups repeat approximately every 71 mm. The cut marks identify the boundaries between groups.</p>
+    <p>The first driver stores the first five bytes and regenerates the remaining signal for the next driver. The second driver therefore receives the original bytes 6 through 10 first. This process continues along the strip.</p>
 
     <div class="demo" aria-labelledby="demoh">
-      <p class="lbl" id="demoh">Step through one frame on the first 10 pixels of side AB</p>
-      <p class="lbl">On the wire</p>
+    <p class="lbl" id="demoh">Frame simulation · 10 pixels from side AB</p>
+    <p class="lbl">Remaining data · one group per pixel</p>
       <div class="wire" id="wire" aria-hidden="true"></div>
       <div class="px" id="px" aria-hidden="true"></div>
       <div class="ctl">
@@ -452,24 +451,24 @@ footer{color:var(--mute);font-size:.9rem}
       <p class="say" id="say" aria-live="polite"></p>
     </div>
 
-    <h3>The fourth wire: backup data</h3>
-    <p>Your strip's plug has four pins: 24 V, data, backup data and ground. Each chip also gets a copy of the signal that went into the chip before it. If one chip dies, the next chip switches to that copy, so the rest of the side keeps working. At the input end there is no chip before the first one, so the plan ties backup data to ground there.</p>
+    <h3>Backup data input</h3>
+    <p>The strip connector has four contacts for 24 V, ground, primary data and backup data. The backup path can route data around a single failed driver if power and the alternate signal path remain intact. In this design, the backup input at the start of each strip connects to ground. The spare cable conductor remains unused.</p>
   </div>
 </section>
 
 <section class="stop band in" id="mixing" tabindex="-1">
   <div class="n">9</div>
   <div class="b">
-    <h2>Five channels mix into one color</h2>
-    <p class="lead">Each WS2805 drives five sets of LEDs: red, green, blue, warm white and cool white. It dims them by switching them on and off very fast.</p>
-    <p>A byte of 255 means on all the time. 128 means on half the time. 0 means off. The switching is far faster than your eye can follow, so you see the average. Your eye also blends the colors: red with green reads as yellow. The real white LEDs make cleaner whites than red, green and blue together, and mixing warm with cool lands anywhere between them. The diffuser and the bounce off the ceiling finish the blend.</p>
+    <h2>Color mixing and brightness control</h2>
+    <p class="lead">Each WS2805 controls five channels independently. Red, green and blue produce a range of hues. The ratio of warm white to cool white adjusts the color temperature of the white light.</p>
+    <p>The driver uses pulse-width modulation (PWM) to vary the average light output. The duty cycle is the fraction of each period that the LEDs are on. In the model below, a channel value of 128 out of 255 produces approximately 50% duty. Set the other channels to zero to isolate its contribution.</p>
 
     <div class="mix">
       <div>
         <div class="cove" aria-hidden="true"><div class="wash" id="wash"></div><div class="led" id="led"></div><div class="lip"></div><span class="cap">coffer ceiling, lit from the cove</span></div>
         <div class="bytes" id="bytes" aria-label="Bytes this pixel receives"></div>
         <div class="pwm" id="pwm" aria-hidden="true"></div>
-        <p class="lbl" style="margin-top:8px">The color is an approximation of what the room shows. Byte order on the wire is set by WLED.</p>
+    <p class="lbl" style="margin-top:8px">The preview approximates the combined light. Channel values appear in display order. Transmission order depends on the WLED configuration.</p>
       </div>
       <div>
         <div id="sliders"></div>
@@ -482,30 +481,30 @@ footer{color:var(--mute);font-size:.9rem}
 <section class="stop band in" id="together" tabindex="-1">
   <div class="n">10</div>
   <div class="b">
-    <h2>All together: you tap a scene, the ceiling changes</h2>
-    <p class="lead">From your tap to light takes a small fraction of a second.</p>
+    <h2>How the Evening scene works</h2>
+    <p class="lead">Selecting Evening in Apple Home starts a sequence that ends with all four strips displaying the preset.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>Where</th><th>What happens</th></tr></thead>
         <tbody>
-          <tr><td>Your phone</td><td>You tap "Evening" in the Home app.</td></tr>
-          <tr><td>Mac Studio</td><td>Home Assistant runs the matching script and sends "preset Evening" over Wi-Fi.</td></tr>
-          <tr><td>Dig-Quad</td><td>WLED loads the preset, computes 170 colors and trims them to the power limits.</td></tr>
-          <tr><td>Data wires</td><td>Four streams of bytes leave at once, about 2 ms each, then a pause.</td></tr>
-          <tr><td>Each chip</td><td>Keeps its five bytes, passes the rest on, then switches on the pause.</td></tr>
-          <tr><td>The LEDs</td><td>Red, green, blue, warm and cool switch on and off fast; your eye sees one steady color.</td></tr>
-          <tr><td>The room</td><td>Light leaves the cove, hits the coffer ceiling and spreads.</td></tr>
+          <tr><td>Apple Home</td><td>The user selects the Evening scene.</td></tr>
+          <tr><td>Home Assistant</td><td>The automation on the Mac Studio requests the corresponding WLED preset.</td></tr>
+          <tr><td>Dig-Quad</td><td>WLED calculates the five channel values for each of the 170 pixels and applies the configured brightness limits.</td></tr>
+          <tr><td>Data outputs</td><td>Each output transmits the pixel values for one side of the coffer.</td></tr>
+          <tr><td>WS2805 drivers</td><td>Each driver stores five bytes and applies them after the reset interval.</td></tr>
+          <tr><td>LEDs</td><td>The drivers vary the duty cycle of each channel to produce the selected color and brightness.</td></tr>
+          <tr><td>Cove</td><td>The diffuser blends the light from adjacent LEDs. The ceiling reflects the light into the room.</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Then WLED does it again, about 40 times a second, whether the colors change or not.</p>
+    <p>For a static scene, the drivers maintain their output between frames while power remains available.</p>
   </div>
 </section>
 
 </main>
 
 <footer class="band in">
-  <p>Based on the single-coffer plan as of December 11, 2026: 24 V WS2805 RGBCCT COB strip, Mean Well LRS-350-24, QuinLED Dig-Quad v4 on WLED, 4 A fuses, 18/4 cable. Current figures come from the plan's checks at full white.</p>
+  <p>Design reference · Single-coffer plan, December 11, 2026. Current values are design estimates. Diagrams show functional relationships and omit installation details.</p>
 </footer>
 
 <script>
@@ -535,11 +534,11 @@ footer{color:var(--mute);font-size:.9rem}
     wire.innerHTML=k<N?frame.slice(k).map(pk).join(''):'<span class="lbl" style="margin:0">empty</span>';
     pxEl.innerHTML=frame.map((v,i)=>{const kept=i<k;const on=latched&&kept;return `<div class="${on?'on':''} ${i===k&&!latched?'next':''}" style="${on?'background:'+css(mixRGB(v)):kept?'background:var(--panel)':''}">${kept&&!on?'✓':i+1}</div>`}).join('');
     bStep.disabled=latched;bPlay.disabled=latched;
-    if(k===0&&!latched)say.textContent='WLED has queued 10 pixels × 5 bytes = 50 bytes. Pixel 1 is listening.';
-    else if(latched)say.textContent='The line went quiet. All 10 pixels switch to their new colors at the same moment.';
-    else if(k<N)say.textContent=`Pixel ${k} kept bytes ${(k-1)*5+1}–${k*5} and passed ${(N-k)*5} bytes on to pixel ${k+1}.`;
-    else say.textContent=`Pixel ${N} kept the last 5 bytes. Nothing is left on the wire. Waiting for the pause.`;
-    bStep.textContent=k<N?'Next pixel':'Pause, show it';
+    if(k===0&&!latched)say.textContent='WLED has queued 10 pixels × 5 bytes = 50 bytes. Pixel 1 receives the first five bytes.';
+    else if(latched)say.textContent='Reset interval complete. All 10 pixels now display the buffered values.';
+    else if(k<N)say.textContent=`Pixel ${k} stored bytes ${(k-1)*5+1}–${k*5} and forwarded ${(N-k)*5} bytes to pixel ${k+1}.`;
+    else say.textContent=`Pixel ${N} stored the final 5 bytes. The reset interval follows.`;
+    bStep.textContent=k<N?'Next pixel':'Apply frame';
   }
   function step(){if(latched)return;if(k<N)k++;else latched=true;draw();if(latched)stop()}
   function stop(){clearInterval(timer);timer=null;bPlay.textContent='Play frame'}
