@@ -31,6 +31,7 @@ Single-coffer room: one output per side, fed from corners A and C, about 170 pix
 | [four-coffer/plan.md](four-coffer/plan.md) | Plan and supply list for the 2×2 room |
 | [simulator/coffer-cove-simulator.html](simulator/coffer-cove-simulator.html) | Coffer Cove Simulator: WLED-style control panel that previews effects on both rooms at scan size |
 | [simulator/test/](simulator/test/) | Headless checks for the simulator |
+| [animation-plan.md](animation-plan.md) | Animation and performance plan: Mac-off WLED playback, effects in order of cost, and ESP32 frame-rate benchmarks |
 
 The plans are exports of the live docs. Prices in them were read in Nov–Dec 2026 and will drift.
 
