@@ -43,6 +43,8 @@ Open `simulator/coffer-cove-simulator.html` in a browser. It needs no build step
 - 2D effects (Color blob, Ripples, Aurora, Sunbeam, Two-body orbit, Spanning field) run on one shared field over the whole 2×2 ceiling by default. A toggle switches to one field per coffer.
 - **Show field** draws the 2D field over the ceiling. It starts off.
 - **Underwater light** effects show light thrown up by moving water: Pool caustics, Sunlit shallows, Slow swell, Moonlit deep, Kelp forest and Neon lagoon. Each runs a small wave model over the coffer: ripples spread, reflect off the walls and interfere, and the bright lines come from tracing light through the moving surface. Tap the ceiling to drop a ripple. Each has a preset.
+- **Looks from the animation plan:** Overlapping waves, Breathing white, Fireplace, Afternoon sun, Three-body orbit, Storm and Smoothed bands, each with a preset. Smoothed bands has a Stop the music button so you can see it settle to steady light.
+- **Fluid motion:** Ink swirl and Smoke drift run a small stable-fluids simulation (velocity, pressure solve, vorticity confinement, dye carried by the flow) on a grid of about 7 cm cells. Tap the ceiling to stir. Like the underwater effects, they are browser references, not ESP32 code.
 - Effects and presets are grouped by when you'd use them: Everyday, Company (guests over), Party and Other (wake-up and strip checks). On the Effects tab, the group buttons filter the list.
 
 ### WLED notes for the real build
