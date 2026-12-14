@@ -2,7 +2,7 @@
 // stays in range, moves over time, varies along the strip without pixel-to-pixel flicker, and every effect and preset has a group.
 const fs = require('fs');
 let js = fs.readFileSync(__dirname + '/page.js', 'utf8');
-js = js.replace('// Start', 'globalThis.__T={S,compute,setup,FX,FX_WATER,WHEN,FX_WHEN,PRESETS,applyPreset,setMode,setRoom,get disp(){return disp}};\n// Start');
+js = js.replace('// Start', 'globalThis.__T={S,compute,setup,FX,FX_WATER,WHEN,FX_WHEN,PRESETS,applyPreset,setMode,setRoom,waveBump,waveStep,waveLight,get disp(){return disp}};\n// Start');
 function stub(name){const f=function(){return stub(name+'()')};return new Proxy(f,{get(t,k){
  if(k===Symbol.toPrimitive) return ()=>0;
  if(k==='getBoundingClientRect') return ()=>({width:400,height:400,left:0,top:0});
@@ -48,6 +48,28 @@ for (const room of ['single', 'grid']) {
     if (sd < 0.01) fail('flat along strip ' + line);
     if (moved / n < 0.003) fail('not moving ' + line);
   }
+}
+// Wave model: a drop in a still pool spreads as a ring, reaches the walls, bounces back, and the light it throws averages out to 1.
+{
+  const nx = 60, ny = 50, z = () => new Float32Array(nx * ny);
+  const w = { nx, ny, h: z(), p: z(), I: z(), T: z(), gr: 0, hr: 0 };
+  T.waveBump(w, 30, 25, 2.4, 1);
+  const at = (i, j) => w.h[j * nx + i];
+  let edgeHit = -1, back = -1, peakEdge = 0;
+  for (let n = 1; n <= 200; n++) {
+    T.waveStep(w, 1);
+    const e = Math.abs(at(1, 25));
+    if (edgeHit < 0 && e > 0.005) edgeHit = n;
+    peakEdge = Math.max(peakEdge, e);
+    if (edgeHit > 0 && back < 0 && n > edgeHit + 20 && Math.abs(at(15, 25)) > 0.003) back = n;
+  }
+  console.log('wave: reached wall at step', edgeHit, 'echo back at step', back, 'peak at wall', peakEdge.toFixed(4));
+  if (edgeHit < 15 || edgeHit > 80) fail('ring did not travel to the wall at a steady speed');
+  if (back < 0) fail('no reflection off the wall');
+  T.waveLight(w, 1.5); let m = 0, mx = 0; for (const v of w.I) { m += v; mx = Math.max(mx, v); } m /= w.I.length;
+  console.log('wave light mean', m.toFixed(2), 'max', mx.toFixed(2));
+  if (Math.abs(m - 1) > 0.2) fail('light not conserved, mean ' + m);
+  if (mx < 1.3) fail('no bright caustic lines, max ' + mx);
 }
 // Speed: one water frame at the fine strip in the 2x2 room, each mode
 T.setRoom('grid'); T.applyPreset(T.PRESETS.find((p) => p.seg.fx === 'caustics')); T.setMode('each'); T.S.res = 'fine';
