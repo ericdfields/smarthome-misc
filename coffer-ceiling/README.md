@@ -33,6 +33,8 @@ Single-coffer room: one output per side, fed from corners A and C, about 170 pix
 | [single-coffer/test/](single-coffer/test/) | Checks for the guide's mapping model and page |
 | [four-coffer/plan.md](four-coffer/plan.md) | Plan and supply list for the 2×2 room |
 | [simulator/coffer-cove-simulator.html](simulator/coffer-cove-simulator.html) | Coffer Cove Simulator: WLED-style control panel that previews effects on both rooms at scan size |
+| [simulator/Cove.html](simulator/Cove.html) | Cove: the everyday control app, with the Cove glass design system ([DESIGN.md](simulator/DESIGN.md)) |
+| [simulator/examples.html](simulator/examples.html) | Cove glass examples: 139 live examples of the palettes, Outside sky, 30 new scene ideas, every control state and room screens at phone to desktop widths, with a switch between Cove's shader and proposed per-scene light shapes |
 | [simulator/test/](simulator/test/) | Headless checks for the simulator |
 | [animation-plan.md](animation-plan.md) | Animation and performance plan: Mac-off WLED playback, effects in order of cost, and ESP32 frame-rate benchmarks |
 

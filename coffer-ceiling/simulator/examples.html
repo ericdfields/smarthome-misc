@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Cove glass · examples</title>
+<meta name="claude:search" content="A gallery of live examples for the Cove glass lighting design system. It shows animated light swatches for each scene palette, a sky preview through a day and in different weather, thirty candidate lighting scenes with sliders, every control state, and working phone, tablet and desktop control screens. Dark glass panels over glowing colour fields, like a design system specimen or storybook.">
+<style>
+/* Cove glass · semantic tokens copied from Cove.html. test/examples.test.js fails if they drift. */
+:root {
+  --bg:oklch(13.73% 0.009 244.06); --surface:oklch(19.64% 0.0136 243.66); --surface-2:oklch(25.48% 0.0184 241.83);
+  --fg:oklch(97.79% 0.0025 228.78); --muted:oklch(79.45% 0.0202 240.8); --line:oklch(100% 0 0 / 0.188);
+  --accent:oklch(91.18% 0.0803 179.22); --accent-soft:oklch(91.95% 0.1211 173.83 / 0.086); --focus:oklch(95.74% 0.0903 99.73);
+  --glow:oklch(92.45% 0.1127 173.77); --halo:oklch(91.48% 0.0601 220.29); --warm:oklch(94.08% 0.0522 78.34);
+  --glass:linear-gradient(155deg,oklch(30.29% 0.0222 243.22 / 0.678),transparent 40%),oklch(19.64% 0.0136 243.66 / 0.871);
+  --rim:inset 0 1px oklch(100% 0 0 / 0.22),inset 0 0 0 1px oklch(100% 0 0 / 0.125);
+  --lens:radial-gradient(circle at 30% 20%,white,transparent 34%),
+    radial-gradient(circle at 70% 80%,white,transparent 29%),
+    linear-gradient(125deg,oklch(42.79% 0.0231 255.64),var(--fill) 52%,oklch(38.68% 0.033 257.09));
+  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --r:12px; --sheet:22px; --hit:44px;
+}
+/* Wide-gamut screens: the same tokens, widened to Display P3 by OK.widen() (test/color.test.js checks). */
+@media (color-gamut:p3){:root{
+  --accent:oklch(91.18% 0.0914 179.22); --accent-soft:oklch(91.95% 0.1373 173.83 / 0.086); --focus:oklch(95.74% 0.1052 99.73);
+  --glow:oklch(92.45% 0.1277 173.77); --halo:oklch(91.48% 0.0654 220.29); --warm:oklch(94.08% 0.0652 78.34);
+}}
+/* Page chrome */
+:root{--font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--fg);font:16px/1.45 var(--font-ui);-webkit-text-size-adjust:100%}
+body{margin:0;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left));
+  background:radial-gradient(ellipse at 70% 0%,oklch(23.58% 0.0274 240.48),transparent 50%) no-repeat}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.top{max-width:1180px;margin:0 auto 8px}
+.top h1{font-size:clamp(30px,6vw,52px);font-weight:500;letter-spacing:-.045em;margin:8px 0 6px}
+.top p{color:var(--muted);max-width:64ch;margin:0 0 12px}
+.bar{position:sticky;top:0;z-index:5;margin:0 -16px 18px;padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  background:oklch(13.73% 0.009 244.06 / 0.851);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid oklch(100% 0 0 / 0.078)}
+.bar nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);
+  background:oklch(20.04% 0.0161 244.58 / 0.749);color:var(--fg);font:500 14px var(--font-ui);text-decoration:none;white-space:nowrap;cursor:pointer}
+.pill[aria-pressed=false]{color:var(--muted)}
+.total{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.ex{max-width:1180px;margin:0 auto 52px;content-visibility:auto;contain-intrinsic-size:auto 900px;scroll-margin-top:70px}
+.ex>h2{font-size:24px;font-weight:550;letter-spacing:-.02em;margin:0 0 4px;display:flex;gap:10px;align-items:baseline}
+.ex>h2 small{font-size:13px;font-weight:400;color:var(--muted)}
+.ex>p{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.note{font-size:13px;color:var(--muted)}
+
+/* Swatch tile used by the walls */
+.wall{display:grid;gap:10px}
+.wall-row{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));gap:8px}
+.row-head{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:10px 0 2px}
+.row-head b{font-weight:550}.row-head span{color:var(--muted)}
+.sw{margin:0;display:grid;gap:5px;min-width:0}
+.sw .glass{position:relative;isolation:isolate;aspect-ratio:2/1;border-radius:var(--r);overflow:hidden;background:oklch(16.56% 0.0132 248.65);box-shadow:var(--rim)}
+.sw canvas,.look canvas,.field{display:block;width:100%;height:100%}
+.sw .glass canvas{position:absolute;inset:0}
+.sw figcaption{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;gap:6px}
+.sw figcaption b{color:var(--fg);font-weight:500}
+@media(max-width:640px){.wall-row{--cols:3!important}.wall-row .sw.opt{display:none}}
+
+/* Candidate cards */
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--glass);box-shadow:var(--rim),0 12px 40px oklch(0% 0 0 / 0.267);border-radius:18px;padding:10px 12px 12px;display:grid;gap:8px;min-width:0}
+.card .glass{position:relative;isolation:isolate;aspect-ratio:5/2;border-radius:var(--r);overflow:hidden;box-shadow:var(--rim)}
+.card .glass canvas{position:absolute;inset:0;width:100%;height:100%}
+.card .glass:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(100deg,oklch(12.61% 0.0122 248.87 / 0.929),oklch(12.61% 0.0122 248.87 / 0.533) 49%,transparent 95%)}
+.card .glass span{position:absolute;z-index:2;left:12px;top:50%;translate:0 -50%;font-weight:550;text-shadow:0 1px 5px black}
+.card .meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.chipset{display:flex;gap:4px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px oklch(100% 0 0 / 0.267)}
+.tag{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--line)}
+.ok{color:var(--accent)}.warn{color:var(--focus)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+
+/* Components, mirroring the Everyday rules in Cove.html */
+.panel{background:var(--glass);box-shadow:var(--rim),0 12px 40px oklch(0% 0 0 / 0.267);padding:clamp(14px,3vw,24px);border-radius:var(--sheet);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.panel.solid{background:var(--surface)}
+.power{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);display:grid;place-items:center;cursor:pointer;padding:0}
+.power svg{width:22px;height:22px;stroke:var(--muted)}
+.power[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 18px color-mix(in oklab,var(--glow) 18%,transparent),inset 0 0 8px color-mix(in oklab,var(--glow) 19.6%,transparent)}
+.power[aria-pressed=true] svg{stroke:var(--accent)}
+.powerrow{display:flex;gap:14px;align-items:center}
+.ctl{display:grid;gap:2px;flex:1;min-width:0}
+.ctl .lab{display:flex;justify-content:space-between;gap:8px;font-size:16px;font-weight:550;align-items:center}
+.ctl output{font:500 16px var(--font-ui);font-variant-numeric:tabular-nums}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:-4px}
+.listTop{font:500 16px var(--font-ui);margin:20px 0 10px}
+input[type=range]{
+  --track:7px;--thumb:26px;--fill:var(--accent);--trackbg:oklch(40.24% 0.0213 256.37);--p:50%;
+  -webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:
+  repeating-linear-gradient(90deg,oklch(87.45% 0.024 216.75 / 0.361) 0 1px,transparent 1px 6px) center/100% 15px no-repeat;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:var(--track);border-radius:999px;background:linear-gradient(to right,var(--fill) var(--p),var(--trackbg) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:var(--thumb);height:var(--thumb);margin-top:calc((var(--track) - var(--thumb))/2);border-radius:50%;background:var(--lens);border:1px solid white;box-shadow:0 1px 5px oklch(0% 0 0),0 0 12px var(--fill)}
+input[type=range]::-moz-range-track{height:var(--track);border-radius:999px;background:var(--trackbg)}
+input[type=range]::-moz-range-progress{height:var(--track);border-radius:999px;background:var(--fill)}
+input[type=range]::-moz-range-thumb{width:var(--thumb);height:var(--thumb);border-radius:50%;background:var(--lens);border:1px solid white;box-shadow:0 1px 5px oklch(0% 0 0),0 0 12px var(--fill)}
+input.bri{--fill:var(--warm)}
+.deck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.look{cursor:pointer;position:relative;isolation:isolate;min-height:76px;display:flex;align-items:center;text-align:left;color:white;
+  background:oklch(20.92% 0.0159 244.52);padding:12px;border:0;border-radius:var(--r);overflow:hidden;font:550 15px var(--font-ui);letter-spacing:-.25px;
+  text-shadow:0 1px 5px black;overflow-wrap:anywhere;box-shadow:var(--rim)}
+.look canvas{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);z-index:-2;border-radius:inherit}
+.look:before{position:absolute;inset:0;content:"";z-index:-1;background:linear-gradient(100deg,oklch(12.61% 0.0122 248.87 / 0.929),oklch(12.61% 0.0122 248.87 / 0.533) 49%,transparent 95%)}
+.look[aria-pressed=true]{box-shadow:var(--rim),0 0 14px color-mix(in oklab,var(--halo) 27.1%,transparent);padding-right:36px;outline:2px solid var(--fg);outline-offset:1px}
+.look[aria-pressed=true]:after{content:'✓';text-shadow:none;position:absolute;right:10px;top:calc(50% - 10px);color:oklch(19.13% 0 0);text-align:center;background:var(--fg);width:21px;height:21px;border-radius:50%;font:bold 14px/21px system-ui}
+.look:focus-visible,.look.fakefocus{outline:3px solid var(--focus);outline-offset:3px}
+.look.sky{grid-column:1/-1;min-height:62px}
+.off .look{filter:saturate(.35) brightness(.55)}
+.chipbtn{display:inline-flex;align-items:center;min-height:var(--hit);padding:0 12px;border-radius:24px;background:oklch(20.04% 0.0161 244.58 / 0.749);border:1px solid var(--line);color:var(--fg);font:13px var(--font-ui);cursor:pointer}
+.linkbtn{background:none;border:0;color:var(--fg);font:15px var(--font-ui);padding:0 8px 0 0;min-height:var(--hit);cursor:pointer}
+.linkbtn:before{content:'Ⅱ';margin-right:7px}.linkbtn[data-paused=true]:before{content:'▷'}
+.fakefocus{outline:3px solid var(--focus)!important;outline-offset:3px}
+
+/* Control states gallery */
+.states{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.state{display:grid;gap:8px;align-content:start}
+.state>.cap{font-size:12px;color:var(--muted);display:flex;gap:6px}
+.state>.cap b{color:var(--fg);font-weight:500}
+.state .panel{padding:14px}
+
+/* Room screens */
+.screens{display:grid;gap:26px}
+.device{position:relative}
+.device>.cap{font-size:13px;color:var(--muted);margin-bottom:8px}
+.device>.cap b{color:var(--fg);font-weight:550}
+.viewport{overflow:hidden;border-radius:26px;box-shadow:0 0 0 1px oklch(100% 0 0 / 0.11),0 20px 60px oklch(0% 0 0 / 0.533)}
+.screen{transform-origin:0 0;background:radial-gradient(ellipse at 70% 0%,oklch(23.58% 0.0274 240.48),transparent 50%),var(--bg);padding:14px}
+.room{container-type:inline-size}
+.roomwrap{display:grid;gap:14px}
+.stage{position:relative;isolation:isolate;min-height:182px;border-radius:var(--sheet);overflow:hidden;display:flex;align-items:flex-end;padding:14px 4px}
+.stage .field{position:absolute;inset:0;z-index:-1;-webkit-mask-image:linear-gradient(transparent,oklch(0% 0 0) 16%,oklch(0% 0 0) 72%,transparent);mask-image:linear-gradient(transparent,oklch(0% 0 0) 16%,oklch(0% 0 0) 72%,transparent)}
+.now{min-width:0;text-shadow:0 2px 12px oklch(0% 0 0)}
+.now .rn{font-size:13px;color:var(--muted)}
+.now h3{font-size:clamp(34px,10cqi,60px);letter-spacing:-.045em;font-weight:500;line-height:1.05;margin:6px 0 4px;overflow-wrap:anywhere}
+.ctx{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:14px 0 4px;font-size:14px}
+.ctx .muted{color:var(--muted);font-size:13px}
+.off .stage .field{opacity:.25}
+@container (min-width:700px){
+  .roomwrap{grid-template-columns:minmax(0,1fr) minmax(330px,410px);align-items:start}
+  .stage{min-height:520px;align-items:flex-start;padding:24px}
+}
+
+@media(prefers-reduced-transparency:reduce){.panel,.card{background:var(--surface)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Cove glass · examples</h1>
+  <p>Live examples of the design system from <a href="Cove.html">Cove.html</a>. The palettes match Cove's Everyday preview. <b>Light shapes</b> gives each scene its own pattern (flame, water caustics, aurora curtains and more), as Cove now draws them. Switch to <b>Old wave</b> to see the single wave shader Cove used before. The new scene ideas are candidates only; none are in Cove yet. Nothing here talks to the lights.</p>
+</header>
+<div class="bar">
+  <button class="pill" id="motion" type="button" aria-pressed="true">Motion on</button>
+  <button class="pill" id="shader" type="button" aria-pressed="true">Light shapes</button>
+  <nav aria-label="Sections">
+    <a class="pill" href="#wall">Palettes</a><a class="pill" href="#bright">Brightness</a><a class="pill" href="#outside">Outside</a>
+    <a class="pill" href="#ideas">New scenes</a><a class="pill" href="#states">Controls</a><a class="pill" href="#rooms">Rooms</a>
+  </nav>
+  <span class="total" id="total" aria-live="polite"></span>
+</div>
+
+<section class="ex" id="wall" aria-labelledby="wall-h">
+  <h2 id="wall-h">Palette wall <small></small></h2>
+  <p>Each Everyday scene at five positions of its one slider, from the left end to the right end. This is the moving field you see behind the scene name.</p>
+  <div class="wall" id="wallGrid"></div>
+</section>
+
+<section class="ex" id="bright" aria-labelledby="bright-h">
+  <h2 id="bright-h">Brightness <small></small></h2>
+  <p>The same scenes at 10%, 40% and 100% brightness. Brightness only scales the light, so the palette and motion stay the same.</p>
+  <div class="wall" id="brightGrid"></div>
+</section>
+
+<section class="ex" id="outside" aria-labelledby="outside-h">
+  <h2 id="outside-h">Outside through a day <small></small></h2>
+  <p>Outside follows the sun and the weather. Above 12° it borrows the Daylight palette, near the horizon the Afternoon palette, and at night its own violet. Clouds mute it and storms add movement. Sky match is at Cove's default of 88%.</p>
+  <div class="wall" id="outsideGrid"></div>
+</section>
+
+<section class="ex" id="ideas" aria-labelledby="ideas-h">
+  <h2 id="ideas-h">New scene ideas <small></small></h2>
+  <p>Thirty candidate scenes built the way DESIGN.md says to add one: two colour stops, one named slider with two ends, and a Studio effect to drive the ceiling. Drag a card's slider to try its range. The badge shows how readable a white label is on the scene tile at its brightest point.</p>
+  <div class="filters" id="ideaFilters" role="group" aria-label="Filter by when you'd use it"></div>
+  <div class="cands" id="ideaGrid"></div>
+</section>
+
+<section class="ex" id="states" aria-labelledby="states-h">
+  <h2 id="states-h">Control states <small></small></h2>
+  <p>Every state of the Everyday controls in one place. Focus rings are drawn on purpose here so you can compare them with the white selected rim.</p>
+  <div class="states" id="stateGrid"></div>
+</section>
+
+<section class="ex" id="rooms" aria-labelledby="rooms-h">
+  <h2 id="rooms-h">Room screens <small></small></h2>
+  <p>Everyday laid out in the order DESIGN.md sets, at phone, tablet and desktop widths and for other rooms. They work: tap scenes, power and sliders. The Den and Bedroom are examples only.</p>
+  <div class="screens" id="roomGrid"></div>
+</section>
+
+<script>
+/* pure:start · no DOM in this block, so test/examples.test.js can run it in Node */
+/* color:start · OKLCH colour helpers, shared word for word by Cove.html and examples.html */
+// Cove's colours are written in OKLCH. Base tokens and scene palettes sit inside sRGB, so every
+// screen shows them as designed. On a wide-gamut (Display P3) screen, widen() keeps each colour's
+// lightness and hue and moves its chroma to the same share of the P3 limit as it had of sRGB's.
+const OK={
+ parse(s){const m=/oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)(%?))?\s*\)/.exec(s);if(!m)throw Error('Not an oklch() colour: '+s);
+  return {L:m[2]?m[1]/100:+m[1],C:+m[3],h:+m[4],a:m[5]===undefined?1:m[6]?m[5]/100:+m[5]}},
+ format({L,C,h,a=1}){const c=C<.00005?0:C,hh=c?Math.round(h*100)/100%360:0;
+  return 'oklch('+(Math.round(L*10000)/100)+'% '+(Math.round(c*10000)/10000)+' '+hh+(a<1?' / '+(Math.round(a*1000)/1000):'')+')'},
+ // OKLCH to linear sRGB (Björn Ottosson's matrices).
+ linear({L,C,h}){const a=C*Math.cos(h*Math.PI/180),b=C*Math.sin(h*Math.PI/180);
+  const l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;
+  return [4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s]},
+ // Linear sRGB to linear Display P3 (same white point, wider primaries).
+ toP3([r,g,b]){return [.8224621*r+.177538*g,.0331941*r+.9668058*g,.0170827*r+.0723974*g+.9105199*b]},
+ inGamut(c,space,eps=1e-4){const v=OK.linear(c),q=space==='display-p3'?OK.toP3(v):v;return q.every(x=>x>=-eps&&x<=1+eps)},
+ // The largest chroma at this lightness and hue that the space can show.
+ maxChroma(L,h,space){let lo=0,hi=.5;for(let i=0;i<24;i++){const mid=(lo+hi)/2;OK.inGamut({L,C:mid,h},space,0)?lo=mid:hi=mid}return lo},
+ widen(c){const s=OK.maxChroma(c.L,c.h,'srgb');if(!s||c.C<.0005)return {...c};const p=OK.maxChroma(c.L,c.h,'display-p3');return {...c,C:Math.min(1,c.C/s)*p}},
+ // Encoded RGB (0 to 1) in sRGB or Display P3. Reduces chroma until the colour fits, then clips.
+ rgb(c,space='srgb'){if(typeof c==='string')c=OK.parse(c);
+  let col=c;if(!OK.inGamut(col,space)){let lo=0,hi=c.C;for(let i=0;i<20;i++){const mid=(lo+hi)/2;OK.inGamut({...c,C:mid},space)?lo=mid:hi=mid}col={...c,C:lo}}
+  let v=OK.linear(col);if(space==='display-p3')v=OK.toP3(v);
+  return v.map(x=>{x=Math.min(1,Math.max(0,x));return x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055})},
+ // From encoded sRGB (0 to 1), for palettes the shader blends in RGB.
+ fromRgb([r,g,b],a=1){const lin=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4,[R,G,B]=[r,g,b].map(lin);
+  const l=Math.cbrt(.4122214708*R+.5363325363*G+.0514459929*B),m=Math.cbrt(.2119034982*R+.6806995451*G+.1073969566*B),s=Math.cbrt(.0883024619*R+.2817188376*G+.6299787005*B);
+  const L=.2104542553*l+.793617785*m-.0040720468*s,A=1.9779984951*l-2.428592205*m+.4505937099*s,B2=.0259040371*l+.7827717662*m-.808675766*s;
+  return {L,C:Math.hypot(A,B2),h:(Math.atan2(B2,A)*180/Math.PI+360)%360,a}},
+ // From an sRGB hex string, for older values such as tints in saved looks.
+ fromHex(hex){const h=hex.replace('#',''),n=h.length<6?h.split('').map(x=>x+x).join(''):h,[r,g,b,a]=n.match(/../g).map(x=>parseInt(x,16)/255);
+  return OK.fromRgb([r,g,b],a===undefined?1:a)},
+ // A CSS colour for this screen: widened on a wide-gamut screen, as written otherwise.
+ css(c,wide){if(typeof c==='string')c=/^#/.test(c)?OK.fromHex(c):OK.parse(c);return OK.format(wide?OK.widen(c):c)}
+};
+/* color:end */
+// Copied from Cove.html. Art IDs 0 to 6 are persisted with saved looks.
+const spectra=[
+ ['oklch(91.68% 0.0943 86.66)','oklch(87.02% 0.0762 231.61)'],
+ ['oklch(72.51% 0.1768 41.05)','oklch(90.15% 0.1139 87.09)'],
+ ['oklch(62.94% 0.2309 31.17)','oklch(80.85% 0.1589 71.65)'],
+ ['oklch(57.08% 0.0981 218.09)','oklch(91.77% 0.1079 199.06)'],
+ ['oklch(62.43% 0.2314 296.45)','oklch(89.36% 0.1717 164.85)'],
+ ['oklch(50.49% 0.2298 279.03)','oklch(72.62% 0.1618 302.07)'],
+ ['oklch(74.4% 0.154 298.99)','oklch(89.29% 0.1241 189.46)']
+];
+// Copied from Cove.html createPhosphor(). The test compares this text with Cove's.
+const FRAG=`
+ precision highp float;
+ uniform vec2 size;
+ uniform vec3 a,b;
+ uniform float time,gain,phase,bend,pitch;
+ void main(){
+   vec2 uv=gl_FragCoord.xy/size;
+   float x=uv.x,y=uv.y;
+   float t=time+phase;
+   float crest=.52+.27*sin(4.6*x+t)+.10*cos(8.*x-t*.8);
+   float d=y-crest+.14*sin(4.*y+3.*x+t)*bend;
+   float light=exp(-21.*d*d)+.46*exp(-95.*(d-.29)*(d-.29));
+   vec2 q=gl_FragCoord.xy/pitch;
+   q+=vec2(2.6*sin(y*4.+x*2.+t),2.2*cos(x*5.-t+y))*bend;
+   q=mat2(.92,.392,-.392,.92)*q;
+   q.x+=.5*mod(floor(q.y),2.);
+   float dotMask=1.-smoothstep(.19,.43,length(fract(q)-.5));
+   float channel=mod(floor(q.x)+floor(q.y),3.);
+   vec3 rgb=.62+.39*cos(2.0944*(channel+vec3(0.,1.,2.)));
+   vec3 hue=mix(a,b,.5+.5*sin(6.*x+4.*y-t));
+   float edge=smoothstep(.0,.64,x)*smoothstep(0.,.13,1.-x);
+   vec3 glow=hue*.34+dotMask*rgb*(hue*1.55+.62);
+   gl_FragColor=vec4(vec3(.024,.035,.047)+edge*light*gain*glow,1.);
+ }`;
+
+// The seven Everyday scenes, in Cove's order with Outside first.
+const SCENES=[
+ {art:6,name:'Outside',label:'Sky match',lo:'Warm white',hi:'True to sky',value:88},
+ {art:0,name:'Daylight',label:'Temperature',lo:'Warm',hi:'Cool',value:32,kelvin:[2700,6500]},
+ {art:1,name:'Afternoon',label:'Weather',lo:'Clear sky',hi:'Passing clouds',value:44},
+ {art:2,name:'Hearth',label:'Fire',lo:'Embers',hi:'Dancing flames',value:35},
+ {art:3,name:'Low tide',label:'Water',lo:'Glass calm',hi:'Rolling swell',value:36},
+ {art:4,name:'Aurora',label:'Movement',lo:'Slow drift',hi:'Sweeping bands',value:46},
+ {art:5,name:'After hours',label:'Energy',lo:'Floating',hi:'Kinetic',value:28}
+];
+
+// Candidate scenes. fx names a Studio effect that already exists in Cove.html.
+const IDEAS=[
+ ['Candlelight','Everyday','oklch(74.87% 0.173 53.99)','oklch(88.32% 0.1023 76.77)','Flicker','Still','Guttering','fire'],
+ ['Sunrise','Everyday','oklch(69.42% 0.196 22.37)','oklch(88.54% 0.1134 81.73)','Pace','Slow dawn','Quick dawn','sunrise'],
+ ['Reading nook','Everyday','oklch(90.48% 0.0812 76.14)','oklch(97.05% 0.0288 82.6)','Warmth','Paper white','Lamp glow','solid'],
+ ['North light','Everyday','oklch(91.58% 0.0421 250.49)','oklch(97.81% 0.0103 261.79)','Clouds','Clear','Overcast','clouds'],
+ ['Snowfall','Everyday','oklch(85.84% 0.0743 246.29)','oklch(100% 0 0)','Snow','Flurries','Squall','twinkle'],
+ ['Rainy window','Everyday','oklch(55.91% 0.0698 239.22)','oklch(81.33% 0.0411 234.35)','Rain','Drizzle','Downpour','ripples2d'],
+ ['Forest floor','Everyday','oklch(52.49% 0.1268 146.08)','oklch(86.54% 0.1314 120.95)','Canopy','Sparse','Dense','kelp'],
+ ['Moonrise','Everyday','oklch(39.97% 0.1348 268.52)','oklch(91.89% 0.0387 267.96)','Moon','Crescent','Full','moon'],
+ ['Morning coffee','Everyday','oklch(62.82% 0.1017 54.44)','oklch(90.58% 0.0762 73.67)','Steam','Still','Swirling','smoke'],
+ ['Dinner party','Company','oklch(77.99% 0.1472 53.99)','oklch(88.48% 0.0835 66.98)','Glow','Hushed','Lively','fireplace'],
+ ['Gallery white','Company','oklch(95.5% 0.0083 91.48)','oklch(93.12% 0.0327 268.67)','Wash','Even','Raking','gradient'],
+ ['Wine cellar','Company','oklch(42.81% 0.1412 6.87)','oklch(74.74% 0.1009 65.71)','Depth','Shallow','Deep','breathe'],
+ ['Lantern garden','Company','oklch(82.08% 0.1486 72.1)','oklch(82.93% 0.1283 156.13)','Breeze','Still','Breezy','twinkle'],
+ ['Jazz club','Company','oklch(43.33% 0.1847 283.34)','oklch(76.49% 0.1399 72.95)','Haze','Clear','Smoky','smoke'],
+ ['Golden hour','Company','oklch(77.6% 0.159 59.24)','oklch(88.51% 0.1291 86.06)','Sun','High','Setting','sunbeam'],
+ ['Tea house','Company','oklch(78.4% 0.1215 124.27)','oklch(91.74% 0.0622 91.15)','Steam','Calm','Rising','ink'],
+ ['Neon nights','Party','oklch(69.08% 0.2823 338.07)','oklch(87.28% 0.1429 203.25)','Pulse','Slow','Fast','colorloop'],
+ ['Disco','Party','oklch(69.44% 0.2221 356.03)','oklch(90.96% 0.1616 97.35)','Spin','Lazy','Spinning','theater'],
+ ['Dance floor','Party','oklch(54.33% 0.2765 290.89)','oklch(66.3% 0.2292 12.65)','Beat','Groove','Drop','beat'],
+ ['Synthwave','Party','oklch(68.28% 0.2464 350.78)','oklch(59.71% 0.1272 243.74)','Drive','Cruise','Overdrive','scanner'],
+ ['Tropical','Party','oklch(72.66% 0.1757 41.2)','oklch(81.63% 0.1401 179.81)','Heat','Breeze','Sultry','caustics'],
+ ['Birthday','Party','oklch(73.17% 0.1835 357.86)','oklch(88.03% 0.1348 86.06)','Confetti','Sparse','Shower','twinkle'],
+ ['Fireworks','Party','oklch(67.3% 0.2146 25.04)','oklch(90.97% 0.144 95.11)','Bursts','Few','Finale','ripple'],
+ ['Holiday','Other','oklch(61.22% 0.2082 22.24)','oklch(63.04% 0.1013 183.03)','Twinkle','Steady','Sparkling','twinkle'],
+ ['Halloween','Other','oklch(71.64% 0.1906 47.14)','oklch(55.13% 0.223 303.5)','Spook','Glow','Flicker','fire'],
+ ['Valentine','Other','oklch(67.85% 0.2131 14.72)','oklch(84.36% 0.0913 2.81)','Heartbeat','Resting','Racing','breathe'],
+ ['Fourth of July','Other','oklch(61.22% 0.2082 22.24)','oklch(65.41% 0.1842 261.6)','Bursts','Sparse','Finale','chase'],
+ ['Deep sea','Other','oklch(42.55% 0.1229 252.56)','oklch(74.23% 0.1214 185.36)','Depth','Surface','Abyss','swell'],
+ ['Volcano','Other','oklch(49.04% 0.1889 22.15)','oklch(70.09% 0.2012 44.77)','Flow','Crust','Eruption','fireplace'],
+ ['Night storm','Other','oklch(41.6% 0.075 267.6)','oklch(78.25% 0.1099 271.69)','Storm','Distant','Overhead','storm']
+].map(([name,group,a,b,label,lo,hi,fx],i)=>({art:7+i,name,group,stops:[a,b],label,lo,hi,fx,value:50}));
+
+/* shapes:start · light shapes, shared word for word by Cove.html and examples.html */
+// Each scene draws its own light shape. The old Cove drew every scene with one wave (ribbon).
+const MOTIFS=['ribbon','wash','dapple','flame','caustic','curtain','blobs','sky','sparkle','bands','rain','bursts','pulse','smoke','spots','grid','clouds'];
+const MOTIF_NAMES={ribbon:'Wave ribbon (old Cove)',wash:'Window wash',dapple:'Leaf dapple',flame:'Flame tongues',caustic:'Water caustics',curtain:'Aurora curtains',blobs:'Drifting pools',sky:'Sky and sun',sparkle:'Twinkling points',bands:'Sweeping bands',rain:'Rain streaks',bursts:'Firework bursts',pulse:'Heartbeat glow',smoke:'Rising smoke',spots:'Moving spots',grid:'Horizon grid',clouds:'Drifting clouds'};
+// The shape each scene draws, by art ID: Cove's seven scenes, then the 30 scene ideas (7 to 36).
+// Outside (6) picks its shape from the weather.
+const SCENE_SHAPES=['wash','dapple','flame','caustic','curtain','blobs','sky',
+ 'flame','sky','wash','clouds','sparkle','rain','dapple','sky',
+ 'smoke','sparkle','wash','pulse','blobs','smoke','sky','dapple',
+ 'bands','spots','pulse','grid','caustic','sparkle','bursts','sparkle',
+ 'flame','pulse','bursts','caustic','flame','rain'];
+// Outside: rain in a storm, drifting clouds when overcast, stars at night, else sky and sun.
+function skyShape(sky){
+ if(sky?.storm)return {motif:MOTIFS.indexOf('rain'),amt:1};
+ if((sky?.cloud||0)>.55)return {motif:MOTIFS.indexOf('clouds'),amt:sky.cloud};
+ if((sky?.alt??30)<-5)return {motif:MOTIFS.indexOf('sparkle'),amt:.3};
+ return {motif:MOTIFS.indexOf('sky'),amt:Math.min(1,Math.max(0,((sky?.alt??30)+10)/70))};
+}
+// Light-shape shader. Scalar GLSL only, so test/motif-glsl.cjs can turn it into the JS port below.
+const MOTIF_GLSL=`
+float hash1(float n){return fract(sin(n*12.9898)*4375.85453);}
+float hash2(float x,float y){return hash1(x+y*57.0);}
+float vnoise(float x,float y){
+ float ix=floor(x),iy=floor(y),fx=fract(x),fy=fract(y);
+ float ux=fx*fx*(3.0-2.0*fx),uy=fy*fy*(3.0-2.0*fy);
+ float n00=hash2(ix,iy),n10=hash2(ix+1.0,iy),n01=hash2(ix,iy+1.0),n11=hash2(ix+1.0,iy+1.0);
+ return mix(mix(n00,n10,ux),mix(n01,n11,ux),uy);
+}
+float fbm(float x,float y){
+ float s=0.0,amp=0.5;
+ for(int i=0;i<4;i++){s+=amp*vnoise(x,y);float nx=x*1.9+y*0.6+3.1;y=y*1.9-x*0.6+1.7;x=nx;amp*=0.5;}
+ return s/0.9375;
+}
+float len2(float x,float y){return sqrt(x*x+y*y);}
+float lRibbon(float x,float y,float t,float k){
+ float crest=0.52+0.27*sin(4.6*x+t)+0.10*cos(8.0*x-t*0.8);
+ float d=y-crest+0.14*sin(4.0*y+3.0*x+t)*k;
+ return exp(-21.0*d*d)+0.46*exp(-95.0*(d-0.29)*(d-0.29));
+}
+float lWash(float x,float y,float t,float k){
+ float beam=x*0.55+y*0.85-0.78-0.06*sin(t*0.3);
+ float soft=exp(-5.0*beam*beam);
+ float sill=exp(-abs(y-0.08)*14.0)*0.25;
+ return 0.05+0.5*soft+0.06*y+sill*0.6+0.03*sin(t*0.5+y*2.0)-0.04*k*(1.0-y);
+}
+float lDapple(float X,float y,float t,float k){
+ float n=fbm(X*2.6+t*0.05+0.4*sin(t*0.21),y*2.6+0.3*sin(t*0.17));
+ float leaf=smoothstep(0.42,0.58,n);
+ return mix(0.95,0.18+0.95*leaf,0.35+0.6*(1.0-k*0.7));
+}
+float lFlame(float X,float y,float t,float k){
+ float n=fbm(X*3.2,y*2.4-t*1.4);
+ float tongue=0.5+0.5*sin(X*7.0+n*4.0-t*0.6);
+ float h=(1.0-y)*(0.55+0.9*n)*(0.65+0.55*tongue);
+ float flick=0.88+0.12*sin(t*9.0+X*3.0)*k;
+ return (smoothstep(0.18,0.85,h)*1.15+0.08*(1.0-y))*flick;
+}
+float lCaustic(float X,float y,float t,float k){
+ float sp=0.5+0.7*k;
+ float a1=sin(X*5.0+1.4*sin(y*4.3+t*sp));
+ float a2=sin(y*6.2+1.4*sin(X*3.7-t*0.8*sp));
+ float a3=sin((X-y)*4.4+1.2*sin(X*2.0+y*3.0+t*0.6*sp));
+ float web=exp(-6.0*abs(a1+a2))+exp(-6.0*abs(a2+a3))*0.8+exp(-6.0*abs(a1-a3))*0.6;
+ return 0.16+0.12*y+0.62*web;
+}
+float lCurtain(float X,float y,float t,float k){
+ float yb=0.34+0.1*sin(X*1.3+t*0.25)+0.06*sin(X*3.7-t*0.4);
+ float rays=0.5+0.5*sin(X*(16.0+10.0*k)+3.0*sin(X*2.1+t*0.35)+2.0*sin(X*0.7-t*0.2));
+ float hang=smoothstep(yb-0.03,yb+0.02,y)*exp(-max(0.0,y-yb)*(3.2-1.4*k));
+ float fold=0.6+0.4*sin(X*2.3+t*0.3);
+ return 0.04+hang*(0.25+0.95*rays*rays)*fold;
+}
+float lBlobs(float X,float y,float t,float k,float asp){
+ float s=0.0,sp=0.35+0.6*k;
+ for(int i=0;i<5;i++){
+  float fi=float(i);
+  float cx=asp*(0.5+0.42*sin(t*sp*(0.31+0.07*fi)+fi*1.7));
+  float cy=0.5+0.38*cos(t*sp*(0.23+0.05*fi)+fi*2.3);
+  float d=len2(X-cx,y-cy);
+  s+=0.035/(d*d+0.012);
+ }
+ return 0.06+smoothstep(0.7,1.6,s)*0.95+min(s,3.0)*0.07;
+}
+float lSky(float X,float y,float t,float k,float asp){
+ float sy=0.1+0.72*k,sx=asp*0.78;
+ float d=len2(X-sx,y-sy);
+ float sun=exp(-d*d*140.0)*1.4+exp(-d*4.0)*0.55;
+ float horizon=exp(-abs(y-0.1)*6.0)*(0.25+0.45*(1.0-k));
+ return 0.08+0.28*y*k+sun+horizon;
+}
+float lSparkle(float X,float y,float t,float k){
+ float sc=9.0,fall=t*0.06*(0.4+k);
+ float gx=X*sc,gy=(y+fall)*sc;
+ float cx=floor(gx),cy=floor(gy);
+ float h=hash2(cx,cy);
+ float px=0.25+0.5*hash2(cx+7.0,cy+3.0),py=0.25+0.5*hash2(cx+2.0,cy+9.0);
+ float d=len2(fract(gx)-px,fract(gy)-py);
+ float tw=pow(0.5+0.5*sin(t*(1.5+2.0*h)+h*40.0),3.0);
+ float on=step(0.55-0.35*k,h);
+ return 0.13+on*tw*(exp(-d*d*60.0)*1.6+exp(-d*7.0)*0.35);
+}
+float lBands(float X,float y,float t,float k){
+ float u=(X*0.9+y*1.6)*5.0-t*(1.0+1.5*k);
+ float band=0.5+0.5*sin(u);
+ return 0.12+1.05*pow(band,4.0);
+}
+float lRain(float X,float y,float t,float k){
+ float cols=36.0,c=floor(X*cols);
+ float h=hash1(c+3.0),sp=0.6+0.8*h;
+ float f=fract(y*1.4+t*sp*(0.5+0.7*k)+h*9.0);
+ float streak=smoothstep(0.0,0.06,f)*exp(-f*7.0)*(1.0-smoothstep(0.0,0.5,abs(fract(X*cols)-0.5)));
+ float flash=pow(max(0.0,sin(t*0.7)*sin(t*2.3+1.0)),18.0)*k;
+ return 0.16+0.22*y+streak*1.1+flash*1.3;
+}
+float lBursts(float X,float y,float t,float k,float asp){
+ float s=0.0;
+ for(int i=0;i<3;i++){
+  float fi=float(i),ph=fract(t*0.22+fi/3.0),id=floor(t*0.22+fi/3.0)+fi*5.0;
+  float cx=asp*(0.62+0.3*hash1(id)),cy=0.45+0.35*hash1(id+11.0);
+  float d=len2(X-cx,y-cy),r=ph*(0.25+0.2*k);
+  float ang=atan(y-cy,X-cx);
+  float spokes=pow(0.5+0.5*sin(ang*14.0+id),6.0);
+  s+=(exp(-300.0*(d-r)*(d-r))*(0.4+1.2*spokes)+exp(-d*d*120.0)*step(ph,0.15))*(1.0-ph);
+ }
+ return 0.05+s*1.2;
+}
+float lPulse(float X,float y,float t,float k,float asp){
+ float per=1.6-0.8*k,ph=mod(t*1.4,per);
+ float beat=exp(-ph*7.0)+0.65*exp(-max(0.0,ph-0.28)*7.0)*step(0.28,ph);
+ float d=len2((X-asp*0.68)*0.8,y-0.5);
+ float r=0.5+0.12*beat;
+ return 0.06+(1.0-smoothstep(0.0,r,d))*(0.7+0.9*beat)+exp(-abs(d-r*0.8)*18.0)*0.3*beat;
+}
+float lSmoke(float X,float y,float t,float k){
+ float w=fbm(X*2.4,y*2.4-t*0.12);
+ float n=fbm(X*1.8+w*(1.2+1.4*k),y*1.6-t*0.22);
+ return 0.1+1.05*smoothstep(0.38,0.78,n);
+}
+float lSpots(float X,float y,float t,float k,float asp){
+ float s=0.0,sp=0.5+1.2*k;
+ for(int i=0;i<5;i++){
+  float fi=float(i);
+  float an=t*sp*(0.35+0.08*fi)+fi*1.26;
+  float cx=asp*(0.62+0.3*cos(an)),cy=0.5+0.36*sin(an*1.3);
+  float d=len2(X-cx,y-cy);
+  s+=(1.0-smoothstep(0.12,0.17,d))+exp(-d*d*25.0)*0.3;
+ }
+ return 0.06+min(s,1.5);
+}
+float lGrid(float X,float y,float t,float k,float asp){
+ float hz=0.58;
+ if(y>hz){float sd=len2((X-asp*0.72)*0.9,y-hz-0.02);return 0.12+exp(-sd*4.5)*1.0+exp(-(y-hz)*6.0)*0.35;}
+ float z=1.0/(hz-y+0.04);
+ float gx=abs(fract((X-asp*0.72)*z*0.35)-0.5);
+ float gz=abs(fract(z*0.25+t*(0.4+0.8*k))-0.5);
+ float lines=exp(-gx*40.0)+exp(-gz*30.0);
+ return 0.05+min(lines,1.4)*smoothstep(0.0,0.5,y)+exp(-(hz-y)*10.0)*0.6;
+}
+float lClouds(float X,float y,float t,float k){
+ float n=fbm(X*1.4+t*0.04,y*1.7+t*0.01);
+ return 0.06+0.1*y+(0.35+0.4*k)*smoothstep(0.25,0.85,n)+(1.0-k)*0.06;
+}
+float motifLight(float m,float x,float y,float X,float t,float k,float asp){
+ if(m<0.5)return lRibbon(x,y,t,k);
+ if(m<1.5)return lWash(x,y,t,k);
+ if(m<2.5)return lDapple(X,y,t,k);
+ if(m<3.5)return lFlame(X,y,t,k);
+ if(m<4.5)return lCaustic(X,y,t,k);
+ if(m<5.5)return lCurtain(X,y,t,k);
+ if(m<6.5)return lBlobs(X,y,t,k,asp);
+ if(m<7.5)return lSky(X,y,t,k,asp);
+ if(m<8.5)return lSparkle(X,y,t,k);
+ if(m<9.5)return lBands(X,y,t,k);
+ if(m<10.5)return lRain(X,y,t,k);
+ if(m<11.5)return lBursts(X,y,t,k,asp);
+ if(m<12.5)return lPulse(X,y,t,k,asp);
+ if(m<13.5)return lSmoke(X,y,t,k);
+ if(m<14.5)return lSpots(X,y,t,k,asp);
+ if(m<15.5)return lGrid(X,y,t,k,asp);
+ return lClouds(X,y,t,k);
+}
+float motifHue(float m,float x,float y,float X,float t,float k,float asp){
+ if(m<0.5)return 0.5+0.5*sin(6.0*x+4.0*y-t);
+ if(m<1.5)return y;
+ if(m<2.5)return fbm(X*1.3+9.0,y*1.3);
+ if(m<3.5)return clamp(1.15-y*1.5,0.0,1.0);
+ if(m<4.5)return 0.5+0.5*sin(X*2.0+y*3.0-t*0.3);
+ if(m<5.5)return clamp(0.5+0.5*sin(X*1.7-t*0.2)+(y-0.6)*1.2,0.0,1.0);
+ if(m<6.5)return 0.5+0.5*sin(X*2.2+y*1.4+t*0.3);
+ if(m<7.5)return clamp(1.0-y*1.3,0.0,1.0);
+ if(m<8.5)return hash2(floor(X*9.0),floor((y+t*0.06*(0.4+k))*9.0));
+ if(m<9.5)return 0.5+0.5*sin(((X*0.9+y*1.6)*5.0-t*(1.0+1.5*k))*0.5);
+ if(m<10.5)return clamp(y,0.0,1.0);
+ if(m<11.5)return hash1(floor(t*0.22+(X+y)*0.3));
+ if(m<12.5)return clamp(len2(X-asp*0.68,y-0.5)*1.4,0.0,1.0);
+ if(m<13.5)return fbm(X*1.2,y*1.2-t*0.1);
+ if(m<14.5)return 0.5+0.5*sin(X*3.0+t*0.4);
+ if(m<15.5)return y>0.58?1.0-clamp((y-0.58)*2.5,0.0,1.0):0.15;
+ return y;
+}
+`;
+// Same lattice, palette and edge as FRAG. Only the light shape and the colour mix change.
+const FRAG_MOTIF=`
+ precision highp float;
+ uniform vec2 size;
+ uniform vec3 a,b;
+ uniform float time,gain,phase,bend,pitch,motif,amt;
+`+MOTIF_GLSL+`
+ void main(){
+   vec2 uv=gl_FragCoord.xy/size;
+   float x=uv.x,y=uv.y,asp=size.x/size.y,X=x*asp;
+   float t=time+phase;
+   float light=max(0.,motifLight(motif,x,y,X,t,amt,asp));
+   float mv=clamp(motifHue(motif,x,y,X,t,amt,asp),0.,1.);
+   vec2 q=gl_FragCoord.xy/pitch;
+   q+=vec2(2.6*sin(y*4.+x*2.+t),2.2*cos(x*5.-t+y))*bend*.3;
+   q=mat2(.92,.392,-.392,.92)*q;
+   q.x+=.5*mod(floor(q.y),2.);
+   float dotMask=1.-smoothstep(.19,.43,length(fract(q)-.5));
+   float channel=mod(floor(q.x)+floor(q.y),3.);
+   vec3 rgb=.62+.39*cos(2.0944*(channel+vec3(0.,1.,2.)));
+   vec3 hue=mix(a,b,mv);
+   float edge=smoothstep(.0,.64,x)*smoothstep(0.,.13,1.-x);
+   vec3 glow=hue*.34+dotMask*rgb*(hue*1.55+.62);
+   gl_FragColor=vec4(vec3(.024,.035,.047)+edge*light*gain*glow,1.);
+ }`;
+// One small program per shape: the dispatchers are cut down to that shape's own line, so the
+// GPU never evaluates the other sixteen shapes.
+function motifBranches(name){
+ const i=MOTIF_GLSL.indexOf('float '+name+'('),j=MOTIF_GLSL.indexOf('\n}\n',i);
+ return MOTIF_GLSL.slice(i,j).split('\n').slice(1).map(l=>l.match(/return (.*);$/)[1]);
+}
+function fragForMotif(i){
+ let src=FRAG_MOTIF;
+ for(const name of ['motifLight','motifHue']){
+  const a=src.indexOf('float '+name+'('),b=src.indexOf('\n}\n',a)+3,head=src.slice(a,src.indexOf('{',a)+1);
+  src=src.slice(0,a)+head+'\n return '+motifBranches(name)[i]+';\n}\n'+src.slice(b);
+ }
+ return src;
+}
+const MOTIF=(()=>{
+ const {sin,cos,exp,abs,floor,sqrt,pow,min,max}=Math;
+ const fract=x=>x-Math.floor(x),mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),step=(e,x)=>x<e?0:1;
+ const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},mod=(x,y)=>x-y*Math.floor(x/y),atan=(y,x)=>x===undefined?Math.atan(y):Math.atan2(y,x);
+/* motif-js:start */
+
+function hash1(n){return fract(sin(n*12.9898)*4375.85453);}
+function hash2(x,y){return hash1(x+y*57.0);}
+function vnoise(x,y){
+ let ix=floor(x),iy=floor(y),fx=fract(x),fy=fract(y);
+ let ux=fx*fx*(3.0-2.0*fx),uy=fy*fy*(3.0-2.0*fy);
+ let n00=hash2(ix,iy),n10=hash2(ix+1.0,iy),n01=hash2(ix,iy+1.0),n11=hash2(ix+1.0,iy+1.0);
+ return mix(mix(n00,n10,ux),mix(n01,n11,ux),uy);
+}
+function fbm(x,y){
+ let s=0.0,amp=0.5;
+ for(let i=0;i<4;i++){s+=amp*vnoise(x,y);let nx=x*1.9+y*0.6+3.1;y=y*1.9-x*0.6+1.7;x=nx;amp*=0.5;}
+ return s/0.9375;
+}
+function len2(x,y){return sqrt(x*x+y*y);}
+function lRibbon(x,y,t,k){
+ let crest=0.52+0.27*sin(4.6*x+t)+0.10*cos(8.0*x-t*0.8);
+ let d=y-crest+0.14*sin(4.0*y+3.0*x+t)*k;
+ return exp(-21.0*d*d)+0.46*exp(-95.0*(d-0.29)*(d-0.29));
+}
+function lWash(x,y,t,k){
+ let beam=x*0.55+y*0.85-0.78-0.06*sin(t*0.3);
+ let soft=exp(-5.0*beam*beam);
+ let sill=exp(-abs(y-0.08)*14.0)*0.25;
+ return 0.05+0.5*soft+0.06*y+sill*0.6+0.03*sin(t*0.5+y*2.0)-0.04*k*(1.0-y);
+}
+function lDapple(X,y,t,k){
+ let n=fbm(X*2.6+t*0.05+0.4*sin(t*0.21),y*2.6+0.3*sin(t*0.17));
+ let leaf=smoothstep(0.42,0.58,n);
+ return mix(0.95,0.18+0.95*leaf,0.35+0.6*(1.0-k*0.7));
+}
+function lFlame(X,y,t,k){
+ let n=fbm(X*3.2,y*2.4-t*1.4);
+ let tongue=0.5+0.5*sin(X*7.0+n*4.0-t*0.6);
+ let h=(1.0-y)*(0.55+0.9*n)*(0.65+0.55*tongue);
+ let flick=0.88+0.12*sin(t*9.0+X*3.0)*k;
+ return (smoothstep(0.18,0.85,h)*1.15+0.08*(1.0-y))*flick;
+}
+function lCaustic(X,y,t,k){
+ let sp=0.5+0.7*k;
+ let a1=sin(X*5.0+1.4*sin(y*4.3+t*sp));
+ let a2=sin(y*6.2+1.4*sin(X*3.7-t*0.8*sp));
+ let a3=sin((X-y)*4.4+1.2*sin(X*2.0+y*3.0+t*0.6*sp));
+ let web=exp(-6.0*abs(a1+a2))+exp(-6.0*abs(a2+a3))*0.8+exp(-6.0*abs(a1-a3))*0.6;
+ return 0.16+0.12*y+0.62*web;
+}
+function lCurtain(X,y,t,k){
+ let yb=0.34+0.1*sin(X*1.3+t*0.25)+0.06*sin(X*3.7-t*0.4);
+ let rays=0.5+0.5*sin(X*(16.0+10.0*k)+3.0*sin(X*2.1+t*0.35)+2.0*sin(X*0.7-t*0.2));
+ let hang=smoothstep(yb-0.03,yb+0.02,y)*exp(-max(0.0,y-yb)*(3.2-1.4*k));
+ let fold=0.6+0.4*sin(X*2.3+t*0.3);
+ return 0.04+hang*(0.25+0.95*rays*rays)*fold;
+}
+function lBlobs(X,y,t,k,asp){
+ let s=0.0,sp=0.35+0.6*k;
+ for(let i=0;i<5;i++){
+  let fi=(i);
+  let cx=asp*(0.5+0.42*sin(t*sp*(0.31+0.07*fi)+fi*1.7));
+  let cy=0.5+0.38*cos(t*sp*(0.23+0.05*fi)+fi*2.3);
+  let d=len2(X-cx,y-cy);
+  s+=0.035/(d*d+0.012);
+ }
+ return 0.06+smoothstep(0.7,1.6,s)*0.95+min(s,3.0)*0.07;
+}
+function lSky(X,y,t,k,asp){
+ let sy=0.1+0.72*k,sx=asp*0.78;
+ let d=len2(X-sx,y-sy);
+ let sun=exp(-d*d*140.0)*1.4+exp(-d*4.0)*0.55;
+ let horizon=exp(-abs(y-0.1)*6.0)*(0.25+0.45*(1.0-k));
+ return 0.08+0.28*y*k+sun+horizon;
+}
+function lSparkle(X,y,t,k){
+ let sc=9.0,fall=t*0.06*(0.4+k);
+ let gx=X*sc,gy=(y+fall)*sc;
+ let cx=floor(gx),cy=floor(gy);
+ let h=hash2(cx,cy);
+ let px=0.25+0.5*hash2(cx+7.0,cy+3.0),py=0.25+0.5*hash2(cx+2.0,cy+9.0);
+ let d=len2(fract(gx)-px,fract(gy)-py);
+ let tw=pow(0.5+0.5*sin(t*(1.5+2.0*h)+h*40.0),3.0);
+ let on=step(0.55-0.35*k,h);
+ return 0.13+on*tw*(exp(-d*d*60.0)*1.6+exp(-d*7.0)*0.35);
+}
+function lBands(X,y,t,k){
+ let u=(X*0.9+y*1.6)*5.0-t*(1.0+1.5*k);
+ let band=0.5+0.5*sin(u);
+ return 0.12+1.05*pow(band,4.0);
+}
+function lRain(X,y,t,k){
+ let cols=36.0,c=floor(X*cols);
+ let h=hash1(c+3.0),sp=0.6+0.8*h;
+ let f=fract(y*1.4+t*sp*(0.5+0.7*k)+h*9.0);
+ let streak=smoothstep(0.0,0.06,f)*exp(-f*7.0)*(1.0-smoothstep(0.0,0.5,abs(fract(X*cols)-0.5)));
+ let flash=pow(max(0.0,sin(t*0.7)*sin(t*2.3+1.0)),18.0)*k;
+ return 0.16+0.22*y+streak*1.1+flash*1.3;
+}
+function lBursts(X,y,t,k,asp){
+ let s=0.0;
+ for(let i=0;i<3;i++){
+  let fi=(i),ph=fract(t*0.22+fi/3.0),id=floor(t*0.22+fi/3.0)+fi*5.0;
+  let cx=asp*(0.62+0.3*hash1(id)),cy=0.45+0.35*hash1(id+11.0);
+  let d=len2(X-cx,y-cy),r=ph*(0.25+0.2*k);
+  let ang=atan(y-cy,X-cx);
+  let spokes=pow(0.5+0.5*sin(ang*14.0+id),6.0);
+  s+=(exp(-300.0*(d-r)*(d-r))*(0.4+1.2*spokes)+exp(-d*d*120.0)*step(ph,0.15))*(1.0-ph);
+ }
+ return 0.05+s*1.2;
+}
+function lPulse(X,y,t,k,asp){
+ let per=1.6-0.8*k,ph=mod(t*1.4,per);
+ let beat=exp(-ph*7.0)+0.65*exp(-max(0.0,ph-0.28)*7.0)*step(0.28,ph);
+ let d=len2((X-asp*0.68)*0.8,y-0.5);
+ let r=0.5+0.12*beat;
+ return 0.06+(1.0-smoothstep(0.0,r,d))*(0.7+0.9*beat)+exp(-abs(d-r*0.8)*18.0)*0.3*beat;
+}
+function lSmoke(X,y,t,k){
+ let w=fbm(X*2.4,y*2.4-t*0.12);
+ let n=fbm(X*1.8+w*(1.2+1.4*k),y*1.6-t*0.22);
+ return 0.1+1.05*smoothstep(0.38,0.78,n);
+}
+function lSpots(X,y,t,k,asp){
+ let s=0.0,sp=0.5+1.2*k;
+ for(let i=0;i<5;i++){
+  let fi=(i);
+  let an=t*sp*(0.35+0.08*fi)+fi*1.26;
+  let cx=asp*(0.62+0.3*cos(an)),cy=0.5+0.36*sin(an*1.3);
+  let d=len2(X-cx,y-cy);
+  s+=(1.0-smoothstep(0.12,0.17,d))+exp(-d*d*25.0)*0.3;
+ }
+ return 0.06+min(s,1.5);
+}
+function lGrid(X,y,t,k,asp){
+ let hz=0.58;
+ if(y>hz){let sd=len2((X-asp*0.72)*0.9,y-hz-0.02);return 0.12+exp(-sd*4.5)*1.0+exp(-(y-hz)*6.0)*0.35;}
+ let z=1.0/(hz-y+0.04);
+ let gx=abs(fract((X-asp*0.72)*z*0.35)-0.5);
+ let gz=abs(fract(z*0.25+t*(0.4+0.8*k))-0.5);
+ let lines=exp(-gx*40.0)+exp(-gz*30.0);
+ return 0.05+min(lines,1.4)*smoothstep(0.0,0.5,y)+exp(-(hz-y)*10.0)*0.6;
+}
+function lClouds(X,y,t,k){
+ let n=fbm(X*1.4+t*0.04,y*1.7+t*0.01);
+ return 0.06+0.1*y+(0.35+0.4*k)*smoothstep(0.25,0.85,n)+(1.0-k)*0.06;
+}
+function motifLight(m,x,y,X,t,k,asp){
+ if(m<0.5)return lRibbon(x,y,t,k);
+ if(m<1.5)return lWash(x,y,t,k);
+ if(m<2.5)return lDapple(X,y,t,k);
+ if(m<3.5)return lFlame(X,y,t,k);
+ if(m<4.5)return lCaustic(X,y,t,k);
+ if(m<5.5)return lCurtain(X,y,t,k);
+ if(m<6.5)return lBlobs(X,y,t,k,asp);
+ if(m<7.5)return lSky(X,y,t,k,asp);
+ if(m<8.5)return lSparkle(X,y,t,k);
+ if(m<9.5)return lBands(X,y,t,k);
+ if(m<10.5)return lRain(X,y,t,k);
+ if(m<11.5)return lBursts(X,y,t,k,asp);
+ if(m<12.5)return lPulse(X,y,t,k,asp);
+ if(m<13.5)return lSmoke(X,y,t,k);
+ if(m<14.5)return lSpots(X,y,t,k,asp);
+ if(m<15.5)return lGrid(X,y,t,k,asp);
+ return lClouds(X,y,t,k);
+}
+function motifHue(m,x,y,X,t,k,asp){
+ if(m<0.5)return 0.5+0.5*sin(6.0*x+4.0*y-t);
+ if(m<1.5)return y;
+ if(m<2.5)return fbm(X*1.3+9.0,y*1.3);
+ if(m<3.5)return clamp(1.15-y*1.5,0.0,1.0);
+ if(m<4.5)return 0.5+0.5*sin(X*2.0+y*3.0-t*0.3);
+ if(m<5.5)return clamp(0.5+0.5*sin(X*1.7-t*0.2)+(y-0.6)*1.2,0.0,1.0);
+ if(m<6.5)return 0.5+0.5*sin(X*2.2+y*1.4+t*0.3);
+ if(m<7.5)return clamp(1.0-y*1.3,0.0,1.0);
+ if(m<8.5)return hash2(floor(X*9.0),floor((y+t*0.06*(0.4+k))*9.0));
+ if(m<9.5)return 0.5+0.5*sin(((X*0.9+y*1.6)*5.0-t*(1.0+1.5*k))*0.5);
+ if(m<10.5)return clamp(y,0.0,1.0);
+ if(m<11.5)return hash1(floor(t*0.22+(X+y)*0.3));
+ if(m<12.5)return clamp(len2(X-asp*0.68,y-0.5)*1.4,0.0,1.0);
+ if(m<13.5)return fbm(X*1.2,y*1.2-t*0.1);
+ if(m<14.5)return 0.5+0.5*sin(X*3.0+t*0.4);
+ if(m<15.5)return y>0.58?1.0-clamp((y-0.58)*2.5,0.0,1.0):0.15;
+ return y;
+}
+/* motif-js:end */
+ return {motifLight,motifHue,smoothstep,mod};
+})();
+// CPU port of FRAG_MOTIF.
+function shadeMotif(motif,fx,fy,w,h,A,B,t,gain,bend,k,pitch,out=[0,0,0]){
+ const x=fx/w,y=fy/h,asp=w/h,X=x*asp;
+ const L=Math.max(0,MOTIF.motifLight(motif,x,y,X,t,k,asp));
+ const mv=Math.min(1,Math.max(0,MOTIF.motifHue(motif,x,y,X,t,k,asp)));
+ const qx=fx/pitch+2.6*Math.sin(y*4+x*2+t)*bend*.3, qy=fy/pitch+2.2*Math.cos(x*5-t+y)*bend*.3;
+ const rx=.92*qx-.392*qy, ry=.392*qx+.92*qy;
+ const ux=rx+.5*MOTIF.mod(Math.floor(ry),2), uy=ry;
+ const dotMask=1-MOTIF.smoothstep(.19,.43,Math.hypot(ux-Math.floor(ux)-.5,uy-Math.floor(uy)-.5));
+ const ch=MOTIF.mod(Math.floor(ux)+Math.floor(uy),3);
+ const edge=MOTIF.smoothstep(0,.64,x)*MOTIF.smoothstep(0,.13,1-x);
+ const base=[.024,.035,.047];
+ for(let k2=0;k2<3;k2++){
+  const hue=A[k2]+(B[k2]-A[k2])*mv, rgb=.62+.39*Math.cos(2.0944*(ch+k2));
+  out[k2]=Math.min(1,base[k2]+edge*L*gain*(hue*.34+dotMask*rgb*(hue*1.55+.62)));
+ }
+ return out;
+}
+/* shapes:end */
+for(const s of SCENES)s.motif=SCENE_SHAPES[s.art];
+for(const i of IDEAS)i.motif=SCENE_SHAPES[i.art];
+IDEAS.find(i=>i.name==='Golden hour').invert=true;
+
+const COLORS=spectra.concat(IDEAS.map(i=>i.stops)).map(pair=>pair.map(c=>OK.rgb(c)));
+
+// Mirrors the palette and bend logic in Cove's render(). The test runs both and compares.
+function lookUniforms(id,m,sky,colors=COLORS){
+ let palette=colors[id],bend=.6+.45*m;
+ if(id===6){
+  const match=sky?.alt>12?colors[0]:sky?.alt>-5?colors[1]:colors[6];
+  const cloud=sky?.cloud||0;
+  bend+=cloud*.45+(sky?.storm ? .35 : 0);
+  palette=match.map(color=>color.map((v,k)=>(1-m)*[1,.68,.35][k]+m*(v*(1-cloud*.76)+.64*cloud)));
+ }else if(id===0){
+  const tone=palette[0].map((v,k)=>v*(1-m)+palette[1][k]*m);
+  palette=[tone,palette[1]];
+ }
+ return {palette,bend};
+}
+const gainFor=level=>Math.sqrt(Math.max(0,level))*1.38;
+const kelvinAt=(m,[lo,hi])=>Math.round((lo+(hi-lo)*m)/100)*100;
+
+const lookOf=id=>id<7?SCENES.find(s=>s.art===id):IDEAS[id-7];
+function motifFor(id,sky){return id===6?skyShape(sky).motif:MOTIFS.indexOf(lookOf(id).motif)}
+function amtFor(id,m,sky){return id===6?skyShape(sky).amt:lookOf(id).invert?1-m:m}
+
+// CPU port of FRAG. Used for the no-WebGL fallback and the label contrast check.
+const smooth=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
+const gmod=(x,y)=>x-y*Math.floor(x/y);
+function shade(fx,fy,w,h,A,B,t,gain,bend,pitch,out=[0,0,0]){
+ const x=fx/w,y=fy/h;
+ const crest=.52+.27*Math.sin(4.6*x+t)+.10*Math.cos(8*x-t*.8);
+ const d=y-crest+.14*Math.sin(4*y+3*x+t)*bend;
+ const light=Math.exp(-21*d*d)+.46*Math.exp(-95*(d-.29)*(d-.29));
+ let qx=fx/pitch+2.6*Math.sin(y*4+x*2+t)*bend, qy=fy/pitch+2.2*Math.cos(x*5-t+y)*bend;
+ const rx=.92*qx-.392*qy, ry=.392*qx+.92*qy;
+ const ux=rx+.5*gmod(Math.floor(ry),2), uy=ry;
+ const dotMask=1-smooth(.19,.43,Math.hypot(ux-Math.floor(ux)-.5,uy-Math.floor(uy)-.5));
+ const ch=gmod(Math.floor(ux)+Math.floor(uy),3);
+ const mixv=.5+.5*Math.sin(6*x+4*y-t);
+ const edge=smooth(0,.64,x)*smooth(0,.13,1-x);
+ const base=[.024,.035,.047];
+ for(let k=0;k<3;k++){
+  const hue=A[k]+(B[k]-A[k])*mixv, rgb=.62+.39*Math.cos(2.0944*(ch+k));
+  const glow=hue*.34+dotMask*rgb*(hue*1.55+.62);
+  out[k]=Math.min(1,base[k]+edge*light*gain*glow);
+ }
+ return out;
+}
+const lin=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+const luminance=([r,g,b])=>.2126*lin(r)+.7152*lin(g)+.0722*lin(b);
+const contrast=(p,q)=>{const a=luminance(p),b=luminance(q);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+// Opacity of the tile scrim in Cove: linear-gradient(100deg,#04070bed,#04070b88 49%,transparent 95%).
+function scrimAlpha(p){
+ if(p<=.49)return .929+(.533-.929)*p/.49;
+ if(p<=.95)return .533*(1-(p-.49)/.46);
+ return 0;
+}
+// Worst white-label contrast on a static scene tile, as Cove's tile() draws it (mode 'cove') or with the scene's light shape (mode 'motif') (400 × 152, t=.3, gain 1.25, bend .8, pitch 5).
+// The label area is the left 62% and the middle 30% of the height, where a phone-width tile puts its name.
+function labelContrast(id,colors=COLORS,mode='cove'){
+ const W=400,H=152,t=.3+id*1.38,[A,B]=colors[id].map(c=>c),scrim=OK.rgb('oklch(12.61% 0.0122 248.87)'),px=[0,0,0];
+ const lums=[];let worst=Infinity;
+ for(let fy=Math.round(H*.35);fy<H*.65;fy++)for(let fx=Math.round(W*.075);fx<W*.62;fx++){
+  if(mode==='cove')shade(fx+.5,fy+.5,W,H,A,B,t,1.25,.8,5,px);
+  else shadeMotif(motifFor(id),fx+.5,fy+.5,W,H,A,B,t,1.25,.8,amtFor(id,.5),5,px);
+  const al=scrimAlpha(fx/W),c=px.map((v,k)=>scrim[k]*al+v*(1-al));
+  const r=contrast([1,1,1],c);lums.push(r);if(r<worst)worst=r;
+ }
+ lums.sort((a,b)=>a-b);
+ return {worst,p5:lums[Math.floor(lums.length*.05)]};
+}
+/* pure:end */
+const wideScreen=matchMedia('(color-gamut: p3)').matches;
+// Every swatch canvas uses one colour space for its 2D context, P3 on a wide-gamut screen.
+const ctx2d=c=>c.getContext('2d',{colorSpace:wideScreen?'display-p3':'srgb'});
+// Short OKLCH text for a colour label: lightness, chroma, hue.
+const okText=c=>{const o=OK.parse(c);return Math.round(o.L*100)+'% '+o.C.toFixed(2).replace(/^0/,'')+' '+Math.round(o.h)+'°'};
+
+const $=s=>document.querySelector(s);
+const el=(tag,attrs={},...kids)=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='class')n.className=v;else if(k==='text')n.textContent=v;else if(k.startsWith('on'))n.addEventListener(k.slice(2),v);else n.setAttribute(k,v)}n.append(...kids);return n};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scaleFor=()=>Math.min(1.5,devicePixelRatio||1);
+
+/* One WebGL context draws every swatch into its own 2D canvas, as DESIGN.md asks. */
+const GLW=1600,GLH=1200;
+function createRenderer(){
+ const canvas=document.createElement('canvas');canvas.width=GLW;canvas.height=GLH;
+ const gl=canvas.getContext('webgl',{antialias:false,alpha:false});
+ // On a wide-gamut screen the swatches draw in Display P3 with widened palettes, as in Cove.
+ const wide=!!gl&&wideScreen&&'drawingBufferColorSpace' in gl;
+ if(wide)gl.drawingBufferColorSpace='display-p3';
+ const toScreen=c=>wide?OK.rgb(OK.widen(OK.fromRgb(c)),'display-p3'):c;
+ if(!gl)return null;
+ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const build=frag=>{
+  const program=gl.createProgram();
+  const compile=(type,src)=>{const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh);gl.deleteShader(sh)};
+  compile(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}');
+  compile(gl.FRAGMENT_SHADER,frag);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  const u={};for(const k of ['size','time','phase','a','b','bend','gain','pitch','motif','amt'])u[k]=gl.getUniformLocation(program,k);
+  return {program,u,p:gl.getAttribLocation(program,'p')};
+ };
+ let lost=false,current=null;
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});
+ const use=pr=>{if(current===pr)return;current=pr;gl.useProgram(pr.program);gl.enableVertexAttribArray(pr.p);gl.vertexAttribPointer(pr.p,2,gl.FLOAT,false,0,0)};
+ const run=(pr,w,h,s)=>{
+  const u=pr.u;use(pr);
+  gl.viewport(0,0,w,h);gl.uniform2f(u.size,w,h);
+  gl.uniform3fv(u.a,toScreen(s.palette[0]));gl.uniform3fv(u.b,toScreen(s.palette[1]));
+  gl.uniform1f(u.time,s.t);gl.uniform1f(u.phase,s.phase);gl.uniform1f(u.gain,s.gain);gl.uniform1f(u.bend,s.bend);gl.uniform1f(u.pitch,s.pitch);
+  if(u.motif){gl.uniform1f(u.motif,s.motif);gl.uniform1f(u.amt,s.amt)}
+  gl.drawArrays(gl.TRIANGLES,0,3);
+ };
+ const cove=build(FRAG);
+ // Each light shape gets its own program, built the first time it is drawn. A probe frame is
+ // read back and compared with the CPU port, so a GPU that draws a shape wrong falls back to
+ // a still CPU frame for that shape instead of showing near black.
+ const shapes=new Map(),report=[];
+ const probe=(pr,i)=>{
+  const w=96,h=36,s={palette:[[1,1,1],[1,1,1]],t:1.7,phase:0,gain:1.25,bend:.8,pitch:3,motif:i,amt:.5};
+  run(pr,w,h,s);
+  const px=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+  if(!px.some(v=>v))return null; // readPixels gave nothing back, so this check can't run here
+  let gpu=0,cpu=0;const out=[0,0,0];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const o=(y*w+x)*4;gpu+=(px[o]+px[o+1]+px[o+2])/765;
+   shadeMotif(i,x+.5,y+.5,w,h,[1,1,1],[1,1,1],s.t,s.gain,s.bend,s.amt,s.pitch,out);cpu+=(out[0]+out[1]+out[2])/3;
+  }
+  return {gpu:gpu/(w*h),cpu:cpu/(w*h)};
+ };
+ const shape=i=>{
+  if(shapes.has(i))return shapes.get(i);
+  let pr=null;
+  try{
+   pr=build(fragForMotif(i));
+   const r=probe(pr,i);
+   // Hash noise differs a little between GPUs, so only a large gap counts: half as bright or twice as bright.
+   if(r&&(r.gpu<.5*r.cpu||r.gpu>2*r.cpu+.02)){
+    report.push(MOTIF_NAMES[MOTIFS[i]]);
+    console.warn('Light shape "'+MOTIFS[i]+'" draws differently on this GPU (mean '+r.gpu.toFixed(3)+' vs CPU '+r.cpu.toFixed(3)+'). Using a still CPU frame for it.');
+    pr=null;
+   }
+  }catch(e){report.push(MOTIF_NAMES[MOTIFS[i]]);console.warn('Light shape "'+MOTIFS[i]+'" did not compile on this GPU',e);pr=null}
+  shapes.set(i,pr);onShapeReport(report);
+  return pr;
+ };
+ // If the first shape fails to compile, the GPU likely rejects them all: offer the old wave only.
+ let shapesOk=true;try{build(fragForMotif(MOTIFS.indexOf('flame')))}catch(e){shapesOk=false;console.warn('Light-shape shaders failed, showing the old wave only',e)}
+ return {
+  get lost(){return lost||gl.isContextLost()},
+  shapes:shapesOk,
+  // Returns false when this shape can't be drawn on the GPU, so the caller uses the CPU port.
+  draw(target,w,h,s){
+   const pr=s.mode==='motif'?shape(s.motif):cove;
+   if(!pr)return false;
+   run(pr,w,h,s);
+   ctx2d(target).drawImage(canvas,0,GLH-h,w,h,0,0,w,h);
+   return true;
+  }
+ };
+}
+let shapeNote=[],syncTotal=null;
+function onShapeReport(list){shapeNote=list.slice();if(syncTotal)syncTotal()}
+let R=null;
+try{R=createRenderer()}catch(e){console.warn('No WebGL, using the static CPU fallback',e)}
+function cpuDraw(target,w,h,s){
+ // Quarter-resolution static render with the CPU port, scaled up.
+ const k=4,cw=Math.max(1,Math.ceil(w/k)),ch=Math.max(1,Math.ceil(h/k));
+ const small=document.createElement('canvas');small.width=cw;small.height=ch;
+ const ctx=small.getContext('2d',{colorSpace:'srgb'}),img=ctx.createImageData(cw,ch),px=[0,0,0];
+ for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
+  if(s.mode==='motif')shadeMotif(s.motif,x*k+k/2,(ch-1-y)*k+k/2,w,h,s.palette[0],s.palette[1],s.t+s.phase,s.gain,s.bend,s.amt,s.pitch,px);
+  else shade(x*k+k/2,(ch-1-y)*k+k/2,w,h,s.palette[0],s.palette[1],s.t+s.phase,s.gain,s.bend,s.pitch,px);
+  const i=(y*cw+x)*4;img.data[i]=px[0]*255;img.data[i+1]=px[1]*255;img.data[i+2]=px[2]*255;img.data[i+3]=255;
+ }
+ ctx.putImageData(img,0,0);ctx2d(target).drawImage(small,0,0,w,h);
+}
+
+/* Swatches. Each one reads its uniforms from a function so sliders and room state update it live. */
+const swatches=[];
+let motion=!reduced;
+function addSwatch(canvas,spec){
+ // spec: {id, m(), sky?, level()?, kind:'field'|'tile', animate:true}
+ const sw={canvas,spec,t:0,visible:false,dirty:true,w:0,h:0};
+ swatches.push(sw);io.observe(canvas);ro.observe(canvas);canvas.__sw=sw;
+ return sw;
+}
+const io=new IntersectionObserver(es=>{for(const e of es){const sw=e.target.__sw;sw.visible=e.isIntersecting;if(sw.visible)sw.dirty=true}kick()},{rootMargin:'200px'});
+const ro=new ResizeObserver(es=>{for(const e of es){const sw=e.target.__sw;sw.w=0;sw.dirty=true}kick()});
+let shaderMode='motif';
+function uniformsOf(sw){
+ const s=sw.spec,m=s.m(),sky=s.sky?.(),{palette,bend}=lookUniforms(s.id,m,sky);
+ const level=s.level?s.level():1,scale=scaleFor(),mode=shaderMode;
+ if(s.kind==='tile')return {palette:COLORS[s.id],bend:.8,gain:1.25,t:.3,phase:s.id*1.38,pitch:sw.w/80,mode,motif:motifFor(s.id),amt:amtFor(s.id,.5)};
+ return {palette,bend,gain:gainFor(level),t:sw.t,phase:s.id*1.38,pitch:3.6*scale,mode,motif:motifFor(s.id,sky),amt:amtFor(s.id,m,sky)};
+}
+function paint(sw){
+ // Measure the box the canvas sits in, not the canvas: a canvas sized by its own pixels would grow
+ // every time it is redrawn, and only its dark left corner would show.
+ if(!sw.w){const scale=scaleFor(),box=sw.canvas.parentElement||sw.canvas,bw=Math.min(sw.canvas.clientWidth,box.clientWidth||Infinity),bh=Math.min(sw.canvas.clientHeight,box.clientHeight||Infinity);sw.w=Math.min(GLW,Math.round(bw*scale));sw.h=Math.min(GLH,Math.round(bh*scale))}
+ if(!sw.w||!sw.h)return;
+ if(sw.canvas.width!==sw.w||sw.canvas.height!==sw.h){sw.canvas.width=sw.w;sw.canvas.height=sw.h}
+ const u=uniformsOf(sw);
+ sw.cpu=!(R&&!R.lost&&R.draw(sw.canvas,sw.w,sw.h,u));
+ if(sw.cpu)cpuDraw(sw.canvas,sw.w,sw.h,u);
+ sw.dirty=false;
+}
+let raf=0,last=0;
+// Cove's real UI shows about a dozen live shaders at once, so the page animates at most
+// LIVE_MAX swatches: the ones nearest the middle of the screen. The rest hold a still frame.
+const LIVE_MAX=12;
+let liveSet=new Set(),ranked=-1e9;
+function rankLive(now){
+ if(now-ranked<400)return;ranked=now;
+ const vh=typeof innerHeight==='number'?innerHeight:0,mid=vh/2,list=[];
+ for(const sw of swatches){
+  if(!sw.visible||sw.spec.kind==='tile'||sw.cpu)continue;
+  const r=sw.canvas.getBoundingClientRect?.();
+  if(r&&vh&&(r.bottom<0||r.top>vh))continue;
+  list.push([r&&vh?Math.abs((r.top+r.bottom)/2-mid):list.length,sw]);
+ }
+ list.sort((a,b)=>a[0]-b[0]);
+ liveSet=new Set(list.slice(0,LIVE_MAX).map(e=>e[1]));
+}
+function kick(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame)}
+function frame(now){
+ raf=0;
+ const live=motion&&R&&!R.lost;
+ if(live&&now-last<1000/30){kick();return}
+ const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(live)rankLive(now);
+ for(const sw of swatches){
+  if(!sw.visible)continue;
+  if(live&&liveSet.has(sw)){sw.t+=dt*(.24+.24*sw.spec.m());sw.dirty=true}
+  if(sw.dirty)paint(sw);
+ }
+ if(live)kick();
+}
+if(typeof addEventListener==='function')addEventListener('scroll',()=>{ranked=-1e9},{passive:true});
+document.addEventListener('visibilitychange',()=>{last=performance.now();kick()});
+function invalidate(...list){for(const sw of list)sw.dirty=true;kick()}
+
+const motionBtn=$('#motion');
+function syncMotion(){motionBtn.setAttribute('aria-pressed',String(motion));motionBtn.textContent=!R?'Static (no WebGL)':motion?'Motion on':'Motion paused';motionBtn.title=motion&&R?'Up to '+LIVE_MAX+' swatches move at once, the ones nearest the middle of the screen, as in Cove itself':'';motionBtn.disabled=!R}
+motionBtn.onclick=()=>{motion=!motion;syncMotion();last=performance.now();kick()};
+syncMotion();
+const shaderBtn=$('#shader'),shapeSync=[];
+function syncShader(){
+ const ok=!R||R.shapes;if(!ok)shaderMode='cove';
+ shaderBtn.setAttribute('aria-pressed',String(shaderMode==='motif'));
+ shaderBtn.textContent=shaderMode==='motif'?'Light shapes':'Old wave';
+ shaderBtn.title=shaderMode==='motif'?'Each scene has its own light shape. Switch to see the old single wave.':'Every scene uses the old single wave. Switch to see the light shapes Cove uses now.';
+ shaderBtn.disabled=!ok;
+ for(const f of shapeSync)f();
+}
+shaderBtn.onclick=()=>{shaderMode=shaderMode==='motif'?'cove':'motif';syncShader();invalidate(...swatches)};
+syncShader();
+
+/* Section builders */
+const sceneById=id=>SCENES.find(s=>s.art===id);
+function swatchFig(spec,cap,capRight,opt){
+ const c=el('canvas',{'aria-hidden':'true'});
+ const fig=el('figure',{class:'sw'+(opt?' opt':'')},el('div',{class:'glass',role:'img','aria-label':cap+(capRight?', '+capRight:'')},c),
+  el('figcaption',{},el('b',{text:cap}),el('span',{text:capRight||''})));
+ addSwatch(c,spec);return fig;
+}
+function valueText(s,m){return s.kelvin?kelvinAt(m,s.kelvin)+' K':Math.round(m*100)+'%'}
+const counts={};
+// A small note of the light shape, shown only while Light shapes is on.
+function shapeTag(name){const t=el('span',{class:'shape',text:' · '+name});const f=()=>{t.hidden=shaderMode!=='motif'};shapeSync.push(f);f();return t}
+
+// 1. Palette wall: 7 scenes × 5 slider positions
+(()=>{
+ const grid=$('#wallGrid');let n=0;
+ const steps=[0,.25,.5,.75,1];
+ for(const s of SCENES){
+  const sky=s.art===6?()=>({alt:30,cloud:.2,storm:false}):null;
+  grid.append(el('div',{class:'row-head'},el('b',{text:s.name}),el('span',{},s.label+': '+s.lo+' to '+s.hi,shapeTag(MOTIF_NAMES[s.motif]))));
+  const row=el('div',{class:'wall-row'});
+  steps.forEach((m,i)=>{row.append(swatchFig({id:s.art,m:()=>m,sky,kind:'field'},valueText(s,m),i===0?s.lo:i===4?s.hi:'',i===1||i===3));n++});
+  grid.append(row);
+ }
+ counts.wall=n;
+})();
+
+// 2. Brightness: 7 scenes × 3 levels
+(()=>{
+ const grid=$('#brightGrid');let n=0;
+ const row=el('div',{class:'wall-row',style:'--cols:3'});
+ const head=el('div',{class:'row-head'},el('b',{text:'10%, 40% and 100% brightness'}),el('span',{text:'Each scene at its default slider position'}));
+ grid.append(head);
+ for(const s of SCENES){
+  const sky=s.art===6?()=>({alt:30,cloud:.2,storm:false}):null;
+  const r=el('div',{class:'wall-row',style:'--cols:3'});
+  for(const lv of [.1,.4,1]){r.append(swatchFig({id:s.art,m:()=>s.value/100,sky,level:()=>lv,kind:'field'},s.name,Math.round(lv*100)+'%'));n++}
+  grid.append(r);
+ }
+ counts.bright=n;
+})();
+
+// 3. Outside: 8 sun heights × clear, overcast and storm
+(()=>{
+ const grid=$('#outsideGrid');let n=0;
+ const suns=[[-26,'Night'],[-8,'Blue hour'],[-3,'Dusk'],[1,'Dawn'],[8,'Early sun'],[14,'Morning'],[35,'Midday'],[60,'High sun']];
+ const weather=[['Clear',0,false],['Overcast',1,false],['Storm',1,true]];
+ for(const [alt,label] of suns){
+  grid.append(el('div',{class:'row-head'},el('b',{text:label}),el('span',{text:'Sun '+alt+'°'})));
+  const row=el('div',{class:'wall-row',style:'--cols:3'});
+  for(const [w,cloud,storm] of weather){row.append(swatchFig({id:6,m:()=>.88,sky:()=>({alt,cloud,storm}),kind:'field'},w,alt>12?'Daylight base':alt>-5?'Afternoon base':'Night base'));n++}
+  grid.append(row);
+ }
+ counts.outside=n;
+})();
+
+// 4. Candidate scenes with live sliders and a contrast badge
+(()=>{
+ const grid=$('#ideaGrid'),filters=$('#ideaFilters');
+ const groups=['All','Everyday','Company','Party','Other'];let on='All';
+ const cards=[];
+ for(const g of groups){
+  const b=el('button',{class:'pill',type:'button','aria-pressed':String(g===on),text:g});
+  b.onclick=()=>{on=g;for(const x of filters.children)x.setAttribute('aria-pressed',String(x===b));for(const c of cards)c.hidden=on!=='All'&&c.dataset.group!==on};
+  filters.append(b);
+ }
+ for(const idea of IDEAS){
+  const c=el('canvas',{'aria-hidden':'true'});
+  const val=el('output',{text:'50%'});
+  const range=el('input',{type:'range',min:'0',max:'100',value:'50','aria-label':idea.name+' '+idea.label});
+  const sw=addSwatch(c,{id:idea.art,m:()=>idea.value/100,kind:'field'});
+  const setFill=()=>{range.style.setProperty('--p',range.value+'%');range.style.setProperty('--fill',OK.css(idea.stops[1],wideScreen));val.textContent=range.value+'%';range.setAttribute('aria-valuetext',range.value+'%, '+(range.value<34?idea.lo:range.value>66?idea.hi:'between '+idea.lo+' and '+idea.hi))};
+  range.oninput=()=>{idea.value=+range.value;setFill();invalidate(sw)};setFill();
+  const badge=el('span',{class:'tag'});
+  const card=el('article',{class:'card','data-group':idea.group,'aria-label':idea.name},
+   el('div',{class:'glass'},c,el('span',{text:idea.name})),
+   el('div',{class:'ctl'},el('div',{class:'lab'},el('label',{text:idea.label}),val),range,el('div',{class:'ends'},el('span',{text:idea.lo}),el('span',{text:idea.hi}))),
+   el('div',{class:'meta'},
+    el('span',{class:'chipset'},el('i',{class:'dot',style:'background:'+OK.css(idea.stops[0],wideScreen)}),el('i',{class:'dot',style:'background:'+OK.css(idea.stops[1],wideScreen)}),el('span',{class:'ok',title:idea.stops.join(' → '),text:'oklch '+idea.stops.map(okText).join(' → ')})),
+    el('span',{},idea.group+' · '+idea.fx,shapeTag(MOTIF_NAMES[idea.motif])),badge));
+  cards.push(card);grid.append(card);
+  // Contrast is computed once, off the first paint, with the CPU port.
+  const p5={};
+  const showBadge=()=>{const v=p5[shaderMode];if(v==null)return;badge.textContent='Label '+v.toFixed(1)+':1';badge.className='tag '+(v>=4.5?'ok':'warn');badge.title='White label contrast on this scene\'s tile, '+(shaderMode==='motif'?'with its light shape':'with the old wave')};
+  shapeSync.push(showBadge);
+  setTimeout(()=>{p5.cove=labelContrast(idea.art).p5;p5.motif=labelContrast(idea.art,COLORS,'motif').p5;showBadge()},60);
+ }
+ counts.ideas=IDEAS.length;
+})();
+
+// 5. Control states
+(()=>{
+ const grid=$('#stateGrid');let n=0;
+ const power=(on,focus)=>`<button type="button" class="power${focus?' fakefocus':''}" aria-pressed="${on}" aria-label="Power"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/></svg></button>`;
+ const range=(cls,label,v,min,max,out,lo,hi)=>`<div class="ctl"><div class="lab"><label>${label}</label><output>${out}</output></div><input type="range" class="${cls}" min="${min}" max="${max}" value="${v}" style="--p:${(v-min)/(max-min)*100}%" aria-valuetext="${out}">${lo?`<div class="ends"><span>${lo}</span><span>${hi}</span></div>`:''}</div>`;
+ const look=(name,{art=3,sel=false,focus=false,sky=false,fallback=false}={})=>`<button type="button" class="look${focus?' fakefocus':''}${sky?' sky':''}" aria-pressed="${sel}" data-art="${art}" ${fallback?`style="background:linear-gradient(115deg,oklch(20.59% 0.0192 252.1),${OK.css(spectra[art][0],wideScreen)})" data-fallback`:''}>${name}</button>`;
+ const items=[
+  ['Power','on',`<div class="powerrow">${power(true)}<span class="note">Mint ring and glow</span></div>`],
+  ['Power','off',`<div class="powerrow">${power(false)}<span class="note">Grey, no glow</span></div>`],
+  ['Power','keyboard focus',`<div class="powerrow">${power(true,true)}<span class="note">Warm focus outline</span></div>`],
+  ['Brightness','lowest',range('bri','Brightness',1,1,255,'0%')],
+  ['Brightness','half',range('bri','Brightness',128,1,255,'50%')],
+  ['Brightness','full',range('bri','Brightness',255,1,255,'100%')],
+  ['Temperature','warm end',range('','Temperature',0,0,100,'2700 K','Warm','Cool')],
+  ['Temperature','middle',range('','Temperature',50,0,100,'4600 K','Warm','Cool')],
+  ['Temperature','cool end',range('','Temperature',100,0,100,'6500 K','Warm','Cool')],
+  ['Water','left end',range('','Water',0,0,100,'0%','Glass calm','Rolling swell')],
+  ['Water','right end',range('','Water',100,0,100,'100%','Glass calm','Rolling swell')],
+  ['Scene','default',`<div class="deck">${look('Low tide')}${look('Aurora',{art:4})}</div>`],
+  ['Scene','selected',`<div class="deck">${look('Low tide',{sel:true})}${look('Aurora',{art:4})}</div>`],
+  ['Scene','focused, not selected',`<div class="deck">${look('Low tide',{sel:true})}${look('Aurora',{art:4,focus:true})}</div>`],
+  ['Scene','selected and focused',`<div class="deck">${look('Low tide',{sel:true,focus:true})}${look('Aurora',{art:4})}</div>`],
+  ['Scene','long name',`<div class="deck">${look('Saturday slow coffee',{art:1,sel:true})}${look('Kids asleep, adults up',{art:5})}</div>`],
+  ['Scene','unbroken long name',`<div class="deck">${look('Supercalifragilistic',{art:2})}${look('After hours',{art:5})}</div>`],
+  ['Scene','Outside, full width',`<div class="deck">${look('Outside',{art:6,sky:true,sel:true})}${look('Daylight',{art:0})}${look('Hearth',{art:2})}</div>`],
+  ['Scene','no WebGL fallback',`<div class="deck">${look('Low tide',{fallback:true,sel:true})}${look('Hearth',{art:2,fallback:true})}</div>`],
+  ['Scene','power off, choice kept',`<div class="deck off">${look('Hearth',{art:2,sel:true})}${look('Aurora',{art:4})}</div>`],
+  ['Panel','reduced transparency',`<div class="panel solid"><div class="powerrow">${power(true)}${range('bri','Brightness',168,1,255,'66%')}</div></div>`]
+ ];
+ for(const [what,state,html] of items){
+  const box=el('div',{class:'panel'});box.innerHTML=html;
+  if(what==='Panel'){box.className='';}
+  grid.append(el('div',{class:'state'},el('div',{class:'cap'},el('b',{text:what}),document.createTextNode(state)),box));
+  n++;
+ }
+ grid.querySelectorAll('.look').forEach(b=>{
+  if(b.hasAttribute('data-fallback'))return;
+  const c=el('canvas',{'aria-hidden':'true'});b.prepend(c);addSwatch(c,{id:+b.dataset.art,m:()=>.5,kind:'tile'});
+ });
+ grid.querySelectorAll('input[type=range]').forEach(r=>r.oninput=()=>r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%'));
+ grid.querySelectorAll('.power').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')));
+ grid.querySelectorAll('.look').forEach(b=>b.onclick=()=>{const d=b.parentElement;d.querySelectorAll('.look').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+ counts.states=n;
+})();
+
+// 6. Room screens
+const ROOMS=[
+ {room:'Single coffer',w:320,scene:4,note:'Phone, 320 px'},
+ {room:'Single coffer',w:390,scene:0,note:'Phone, 390 px, Outside with its weather row'},
+ {room:'Single coffer',w:768,scene:5,note:'Tablet, 768 px'},
+ {room:'Single coffer',w:1024,scene:3,note:'Desktop, 1024 px, preview beside the controls'},
+ {room:'2 × 2 coffers',w:390,scene:6,note:'Four-coffer room, phone'},
+ {room:'Den',w:390,scene:2,note:'Example room, phone',scenes:[2,3,1,5,4]},
+ {room:'Bedroom',w:390,scene:1,note:'Example room, phone',scenes:[1,3,5,2],value:0},
+ {room:'Single coffer',w:390,scene:3,note:'Lights off, scene kept',power:false}
+];
+(()=>{
+ const grid=$('#roomGrid');
+ const fits=[];
+ for(const cfg of ROOMS){
+  const list=(cfg.scenes||[0,1,2,3,4,5,6]).map(i=>Object.assign({},SCENES[i]));
+  const st={power:cfg.power!==false,bri:168,pick:list.findIndex(s=>s===list.find(x=>x.art===SCENES[cfg.scene].art)),paused:false};
+  if(cfg.value!==undefined)list[st.pick].value=cfg.value;
+  const cur=()=>list[st.pick];
+  const field=el('canvas',{class:'field','aria-hidden':'true'});
+  const title=el('h3'),motionB=el('button',{class:'linkbtn',type:'button'}),
+   viewB=el('button',{class:'chipbtn',type:'button',text:'Show ceiling',title:'In Cove this switches to the room model'});
+  const powerB=el('button',{class:'power',type:'button','aria-label':'Power'});powerB.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/></svg>';
+  const briOut=el('output'),bri=el('input',{type:'range',class:'bri',min:'1',max:'255','aria-label':'Brightness'});
+  const ctx=el('div',{class:'ctx'},el('div',{},el('div',{text:'Outside now'}),el('div',{class:'muted',text:'Partly cloudy · sun 24° · sample'})),el('button',{class:'chipbtn',type:'button',text:'Refresh'}));
+  const mLab=el('label'),mOut=el('output'),macro=el('input',{type:'range',min:'0',max:'100'}),lo=el('span'),hi=el('span');
+  const deck=el('div',{class:'deck'});
+  const fsw=addSwatch(field,{id:0,m:()=>cur().value/100,sky:()=>({alt:24,cloud:.35,storm:false}),level:()=>st.power?st.bri/255:0,kind:'field'});
+  const tileSws=[];
+  const sync=()=>{
+   const s=cur();fsw.spec.id=s.art;
+   title.textContent=s.name;
+   room.classList.toggle('off',!st.power);
+   motionB.dataset.paused=String(st.paused);motionB.textContent=st.paused?'Play preview':'Pause preview';
+   powerB.setAttribute('aria-pressed',String(st.power));
+   bri.value=st.bri;bri.style.setProperty('--p',(st.bri-1)/254*100+'%');briOut.textContent=Math.round(st.bri/255*100)+'%';
+   ctx.hidden=s.art!==6;
+   mLab.textContent=s.label;macro.value=s.value;macro.style.setProperty('--p',s.value+'%');
+   mOut.textContent=valueText(s,s.value/100);macro.setAttribute('aria-valuetext',mOut.textContent);macro.setAttribute('aria-label',s.label);
+   lo.textContent=s.lo;hi.textContent=s.hi;
+   [...deck.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===st.pick)));
+   invalidate(fsw);
+  };
+  list.forEach((s,i)=>{
+   const c=el('canvas',{'aria-hidden':'true'});
+   const b=el('button',{class:'look'+(s.art===6?' sky':''),type:'button'},c,s.name);
+   b.onclick=()=>{st.pick=i;sync()};deck.append(b);tileSws.push(addSwatch(c,{id:s.art,m:()=>.5,kind:'tile'}));
+  });
+  powerB.onclick=()=>{st.power=!st.power;sync()};
+  bri.oninput=()=>{st.bri=+bri.value;sync()};
+  macro.oninput=()=>{cur().value=+macro.value;sync()};
+  motionB.onclick=()=>{st.paused=!st.paused;sync()};
+  const room=el('div',{class:'room'},el('div',{class:'roomwrap'},
+   el('section',{class:'stage','aria-label':'Light preview'},field,el('div',{class:'now'},el('div',{class:'rn',text:cfg.room}),title,el('div',{},motionB,viewB))),
+   el('section',{class:'panel','aria-label':'Controls'},
+    el('div',{class:'powerrow'},powerB,el('div',{class:'ctl'},el('div',{class:'lab'},el('label',{text:'Brightness'}),briOut),bri)),
+    ctx,
+    el('div',{class:'ctl',style:'margin-top:10px'},el('div',{class:'lab'},mLab,mOut),macro,el('div',{class:'ends'},lo,hi)),
+    el('div',{class:'listTop',text:'Scenes'}),deck)));
+  const screen=el('div',{class:'screen',style:'width:'+cfg.w+'px'},room);
+  const view=el('div',{class:'viewport'},screen);
+  const dev=el('div',{class:'device'},el('div',{class:'cap'},el('b',{text:cfg.room}),document.createTextNode(' · '+cfg.note)),view);
+  grid.append(dev);fits.push([view,screen,cfg.w]);
+  // A paused room keeps its swatch still even while page motion is on.
+  Object.defineProperty(fsw,'t',{get(){return this._t||0},set(v){if(!st.paused)this._t=v}});
+  sync();
+ }
+ const fit=()=>{for(const [view,screen,w] of fits){const k=Math.min(1,view.parentElement.clientWidth/w);screen.style.transform=k<1?`scale(${k})`:'';view.style.height=screen.offsetHeight*k+'px';view.style.width=w*k+'px'}};
+ const fitter=new ResizeObserver(fit);fitter.observe(grid);for(const [,screen] of fits)fitter.observe(screen);fit();
+ counts.rooms=ROOMS.length;
+})();
+
+for(const [id,n] of Object.entries(counts))$('#'+id+'-h small').textContent=n+' examples';
+const total=Object.values(counts).reduce((a,b)=>a+b,0);
+syncTotal=()=>{
+ const t=$('#total'),n=shapeNote.length;
+ t.textContent=total+' examples'+(R?'':' · static fallback')+(n?' · '+n+' shape'+(n>1?'s':'')+' still':'');
+ t.title=n?'This GPU drew '+shapeNote.join(', ')+' differently from the reference, so '+(n>1?'they show':'it shows')+' a still frame from the CPU copy instead. The browser console has the numbers.':'';
+};
+syncTotal();
+kick();
+</script>
+</body>
+</html>
