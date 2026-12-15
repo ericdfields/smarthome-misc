@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="684" viewBox="0 0 1140 684" role="img" aria-labelledby="title desc">
+<title id="title">At corner B · Three views of the same pixel</title>
+<desc id="desc">A clockwise chase crosses the gap at B. Position 45 receives bytes 201 through 205 on output 2. With the output order reversed in software, the light appears beside B instead of jumping to C.</desc>
+<style>text{font-family:Helvetica,Arial,sans-serif;fill:#302921}.label{font-size:13px;font-weight:bold;letter-spacing:1.1px}.title{font-size:24px;font-weight:bold}.body{font-size:16px}.small{font-size:14px}.bold{font-size:16px;font-weight:bold}.num{font-size:32px;font-weight:bold}</style>
+<rect x="0" y="0" width="1140" height="684" fill="#F8DEB9" stroke="none" stroke-width="1.6" rx="0"/>
+<text x="32" y="55" class="num" text-anchor="start" style="fill:#302921">At corner B</text>
+<text x="1106" y="51" class="label" text-anchor="end" style="fill:#302921">WALL TO PIXEL     /     INTERACTION STUDY     01</text>
+<g transform="translate(32 93)">
+<rect x="0" y="0" width="332" height="556" fill="#FFF6E4" stroke="#302921" stroke-width="1.6" rx="13"/>
+<text x="20" y="33" class="label" text-anchor="start" style="fill:#302921">01   /   OBSERVE</text>
+<text x="20" y="72" class="title" text-anchor="start" style="fill:#302921">Where does it go?</text>
+<polyline points="20,90 312,90" stroke="#302921" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="26,212 166,131 312,214 312,255 174,335 26,249 26,212" stroke="#89855C" stroke-width="1" fill="#89855C" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="20,203 166,119 312,203 166,287 20,203" stroke="#302921" stroke-width="2" fill="#B4B29A" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="20,203 166,287 166,313 20,229 20,203" stroke="#302921" stroke-width="2" fill="#D3C6A5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="166,287 312,203 312,229 166,313 166,287" stroke="#302921" stroke-width="2" fill="#CE662C" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="42,203 166,132 290,203 166,274 42,203" stroke="#302921" stroke-width="2" fill="#FFF6E4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="42,203 166,132 290,203 267,203 166,145 65,203 42,203" stroke="#302921" stroke-width="1.5" fill="#89855C" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="166,132 290,203 267,203 166,145 166,132" stroke="#302921" stroke-width="1.5" fill="#CE662C" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="65,203 166,145 267,203 166,261 65,203" stroke="#302921" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="24" y="185" class="bold" text-anchor="middle" style="fill:#302921">A</text>
+<text x="166" y="112" class="bold" text-anchor="middle" style="fill:#302921">B</text>
+<text x="306" y="185" class="bold" text-anchor="middle" style="fill:#302921">C</text>
+<text x="152" y="337" class="bold" text-anchor="middle" style="fill:#302921">D</text>
+<circle cx="155.0" cy="151.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="177.0" cy="151.0" r="9" fill="#F3B64C" stroke="#302921" stroke-width="1.6"/>
+<circle cx="177.0" cy="151.0" r="3" fill="#302921" stroke="#302921" stroke-width="1.6"/>
+<polyline points="181,143 207,117 229,117" stroke="#302921" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="235" y="122" class="bold" text-anchor="start" style="fill:#302921">45</text>
+<polyline points="101,204 137,183 134,192" stroke="#302921" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="137,183 127,182" stroke="#302921" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="20" y="372" class="bold" text-anchor="start" style="fill:#302921">Position 45 of 170</text>
+<text x="20" y="402" class="body" text-anchor="start" style="fill:#302921">One light crosses the corner.</text>
+<text x="20" y="424" class="body" text-anchor="start" style="fill:#302921">Two strips end here. No data wire</text>
+<text x="20" y="446" class="body" text-anchor="start" style="fill:#302921">runs between them.</text>
+<rect x="19" y="489" width="294" height="46" fill="#302921" stroke="#302921" stroke-width="1.6" rx="6"/>
+<text x="166" y="518" class="bold" text-anchor="middle" style="fill:#FFF6E4">Inspect position 45</text>
+</g>
+<g transform="translate(403 93)">
+<rect x="0" y="0" width="332" height="556" fill="#FFF6E4" stroke="#302921" stroke-width="1.6" rx="13"/>
+<text x="20" y="33" class="label" text-anchor="start" style="fill:#302921">02   /   INSPECT</text>
+<text x="20" y="72" class="title" text-anchor="start" style="fill:#302921">Which bytes light it?</text>
+<polyline points="20,90 312,90" stroke="#302921" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="20" y="122" class="label" text-anchor="start" style="fill:#302921">OUTPUT 2     /     C TO B</text>
+<rect x="20.0" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="27.15" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="34.3" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="41.45" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="48.6" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="55.75" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="62.900000000000006" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="70.05000000000001" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="77.2" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="84.35000000000001" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="91.5" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="98.65" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="105.80000000000001" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="112.95" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="120.10000000000001" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="127.25" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="134.4" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="141.55" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="148.70000000000002" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="155.85" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="163.0" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="170.15" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="177.3" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="184.45000000000002" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="191.60000000000002" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="198.75" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="205.9" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="213.05" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="220.20000000000002" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="227.35000000000002" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="234.5" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="241.65" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="248.8" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="255.95000000000002" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="263.1" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="270.25" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="277.40000000000003" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="284.55" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="291.7" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="298.85" y="142" width="5.4" height="26" fill="#B4B29A" stroke="none" stroke-width="1.6" rx="0"/>
+<rect x="306.0" y="142" width="5.4" height="26" fill="#F3B64C" stroke="#302921" stroke-width="1.6" rx="0"/>
+<text x="20" y="190" class="small" text-anchor="start" style="fill:#302921">1  ·  C</text>
+<text x="312" y="190" class="small" text-anchor="end" style="fill:#302921">41  ·  B</text>
+<polyline points="307,170 318,170 318,208 20,208 20,220" stroke="#302921" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="20" y="225" width="52" height="65" fill="#F3B64C" stroke="#302921" stroke-width="1.6" rx="4"/>
+<text x="46" y="248" class="label" text-anchor="middle" style="fill:#302921">R</text>
+<text x="46" y="275" class="bold" text-anchor="middle" style="fill:#302921">255</text>
+<rect x="80" y="225" width="52" height="65" fill="#FFF6E4" stroke="#302921" stroke-width="1.6" rx="4"/>
+<text x="106" y="248" class="label" text-anchor="middle" style="fill:#302921">G</text>
+<text x="106" y="275" class="bold" text-anchor="middle" style="fill:#302921">0</text>
+<rect x="140" y="225" width="52" height="65" fill="#FFF6E4" stroke="#302921" stroke-width="1.6" rx="4"/>
+<text x="166" y="248" class="label" text-anchor="middle" style="fill:#302921">B</text>
+<text x="166" y="275" class="bold" text-anchor="middle" style="fill:#302921">0</text>
+<rect x="200" y="225" width="52" height="65" fill="#FFF6E4" stroke="#302921" stroke-width="1.6" rx="4"/>
+<text x="226" y="248" class="label" text-anchor="middle" style="fill:#302921">WW</text>
+<text x="226" y="275" class="bold" text-anchor="middle" style="fill:#302921">0</text>
+<rect x="260" y="225" width="52" height="65" fill="#FFF6E4" stroke="#302921" stroke-width="1.6" rx="4"/>
+<text x="286" y="248" class="label" text-anchor="middle" style="fill:#302921">CW</text>
+<text x="286" y="275" class="bold" text-anchor="middle" style="fill:#302921">0</text>
+<text x="20" y="315" class="small" text-anchor="start" style="fill:#302921">Display order  /  five channel values</text>
+<text x="20" y="372" class="bold" text-anchor="start" style="fill:#302921">Driver 41   ·   Bytes 201–205</text>
+<text x="20" y="402" class="body" text-anchor="start" style="fill:#302921">At B, the first light you see on this</text>
+<text x="20" y="424" class="body" text-anchor="start" style="fill:#302921">side is the last driver to receive</text>
+<text x="20" y="446" class="body" text-anchor="start" style="fill:#302921">its values from C.</text>
+<rect x="19" y="489" width="294" height="46" fill="#302921" stroke="#302921" stroke-width="1.6" rx="6"/>
+<text x="166" y="518" class="bold" text-anchor="middle" style="fill:#FFF6E4">Check output order</text>
+</g>
+<g transform="translate(774 93)">
+<rect x="0" y="0" width="332" height="556" fill="#FFF6E4" stroke="#302921" stroke-width="1.6" rx="13"/>
+<text x="20" y="33" class="label" text-anchor="start" style="fill:#302921">03   /   CHECK</text>
+<text x="20" y="72" class="title" text-anchor="start" style="fill:#302921">Why did it jump?</text>
+<polyline points="20,90 312,90" stroke="#302921" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="20" y="123" class="bold" text-anchor="start" style="fill:#302921">Reversed off</text>
+<circle cx="34.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="58.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="82.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="106.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="130.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="154.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="178.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="202.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="226.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="250.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="274.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="298.0" cy="157.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="298.0" cy="157.0" r="10" fill="#F3B64C" stroke="#302921" stroke-width="1.6"/>
+<circle cx="298.0" cy="157.0" r="3" fill="#302921" stroke="#302921" stroke-width="1.6"/>
+<text x="24" y="190" class="bold" text-anchor="start" style="fill:#302921">B</text>
+<text x="305" y="190" class="bold" text-anchor="end" style="fill:#302921">C</text>
+<text x="166" y="190" class="small" text-anchor="middle" style="fill:#302921">Position 45</text>
+<text x="20" y="233" class="bold" text-anchor="start" style="fill:#302921">Reversed on</text>
+<circle cx="34.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="58.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="82.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="106.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="130.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="154.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="178.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="202.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="226.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="250.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="274.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="298.0" cy="267.0" r="5" fill="#FFF6E4" stroke="#302921" stroke-width="1.6"/>
+<circle cx="34.0" cy="267.0" r="10" fill="#F3B64C" stroke="#302921" stroke-width="1.6"/>
+<circle cx="34.0" cy="267.0" r="3" fill="#302921" stroke="#302921" stroke-width="1.6"/>
+<text x="24" y="300" class="bold" text-anchor="start" style="fill:#302921">B</text>
+<text x="305" y="300" class="bold" text-anchor="end" style="fill:#302921">C</text>
+<text x="166" y="300" class="small" text-anchor="middle" style="fill:#302921">Position 45</text>
+<text x="20" y="336" class="small" text-anchor="start" style="fill:#302921">Detail of side BC  /  dots simplified</text>
+<text x="20" y="372" class="bold" text-anchor="start" style="fill:#302921">In WLED   ·   Output 2</text>
+<text x="20" y="402" class="body" text-anchor="start" style="fill:#302921">For a strip fed from C, check that</text>
+<text x="20" y="424" class="body" text-anchor="start" style="fill:#302921">Reversed is on. Replay the chase.</text>
+<text x="20" y="446" class="body" text-anchor="start" style="fill:#302921">The next light should appear at B.</text>
+<rect x="19" y="489" width="294" height="46" fill="#302921" stroke="#302921" stroke-width="1.6" rx="6"/>
+<text x="166" y="518" class="bold" text-anchor="middle" style="fill:#FFF6E4">Replay crossing in model</text>
+</g>
+</svg>
