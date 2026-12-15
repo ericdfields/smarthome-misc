@@ -29,6 +29,15 @@ Phase 0 and 1 can overlap; plan control compatibility early. Later phases are a 
 - [Room backlog](room-backlog.md): candidate approaches and prerequisites.
 - [Installation records and decisions](templates.md): reusable project, prototype, component and as-built templates.
 
+### Tools
+
+Two local pages that open straight from the folder in any browser. They make no network requests and do not talk to WLED or any controller.
+
+- [Cove sightline checker](sightline-checker.html): enter ceiling height, cove depth, lip height, strip setback and strip angle; it shows whether the strip is hidden when standing (eye at 1.6 m), seated (1.2 m) and on the stairs, the lowest lip that hides it, and where the light lands on the ceiling. Metric with an inch toggle.
+- [Trial log](trial-log.html): fills in the prototype template field for field, saves to this browser only, and exports Markdown (copy or download) to paste into a record. No photos or uploads.
+
+Run the tests for both with Node 18 or later: `sh architectural-lighting/test/run.sh` (on Node 21+ also `node --test 'architectural-lighting/test/*.test.js'`).
+
 ## Working model
 
 Owner + design collaborator: geometry, requirements, mockups, component research and decisions. Handyman: approved mockup fabrication, millwork, mounting, drywall and paint. Qualified electrician: assess existing wiring, verify applicable code/permit requirements, approve electrical design, perform line-voltage modifications and verify completed installations. Coordinate before covering any work.

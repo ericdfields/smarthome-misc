@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Cove sightline checker</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fbfaf7, #17181a);
+    --surface: light-dark(#ffffff, #212326);
+    --text: light-dark(#1d1d1f, #ececec);
+    --muted: light-dark(#575757, #b4b4b4);
+    --border: light-dark(#767676, #8a8a8a);
+    --line: light-dark(#d6d3cc, #3a3d42);
+    --accent: light-dark(#7a4b00, #f2b84b);
+    --ok: light-dark(#1d6b35, #7fd49a);
+    --bad: light-dark(#a1261b, #ff8f80);
+    --focus: light-dark(#0b57d0, #8ab4f8);
+    --structure: light-dark(#5d5a55, #c9c5bd);
+    --light: light-dark(#c98a00, #f2b84b);
+    accent-color: var(--accent);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header, main, footer { max-inline-size: 72rem; margin-inline: auto; padding-inline: 1rem; }
+  header { padding-block: 1.5rem 0.5rem; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin-block: 0 0.5rem; text-wrap: balance; }
+  h2 { font-size: 1.2rem; margin-block: 1.5rem 0.5rem; }
+  p { margin-block: 0 0.75rem; }
+  a { color: var(--focus); }
+  .lede { color: var(--muted); max-inline-size: 60ch; }
+  .layout {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    align-items: start;
+  }
+  fieldset {
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem 0.25rem;
+    margin: 0 0 1rem;
+    min-inline-size: 0;
+    background: var(--surface);
+  }
+  legend { font-weight: 600; padding-inline: 0.25rem; }
+  details { margin-block-end: 1rem; }
+  summary { cursor: pointer; font-weight: 600; padding-block: 0.5rem; }
+  summary:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible, .scroll:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .field { display: flex; flex-direction: column; gap: 0.25rem; margin-block-end: 1rem; }
+  .field label { font-weight: 500; }
+  .hint { color: var(--muted); font-size: 0.875rem; }
+  .error { color: var(--bad); font-size: 0.875rem; font-weight: 600; }
+  .error:empty { display: none; }
+  input[type="number"] {
+    font: inherit;
+    font-size: max(1rem, 1em);
+    padding: 0.5rem 0.75rem;
+    min-block-size: 48px;
+    inline-size: 100%;
+    max-inline-size: 14rem;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    background: var(--bg);
+    color: var(--text);
+  }
+  input[aria-invalid="true"] { border-color: var(--bad); border-width: 2px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; padding-block-end: 0.75rem; }
+  .choices label { display: inline-flex; align-items: center; gap: 0.5rem; min-block-size: 48px; }
+  .choices input { inline-size: 1.25rem; block-size: 1.25rem; margin: 0; }
+  .summary {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-inline-start: 6px solid var(--muted);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+  }
+  .summary[data-state="ok"] { border-inline-start-color: var(--ok); }
+  .summary[data-state="bad"] { border-inline-start-color: var(--bad); }
+  .scroll { overflow-x: auto; max-inline-size: 100%; }
+  table { border-collapse: collapse; inline-size: 100%; background: var(--surface); }
+  caption { text-align: start; font-weight: 600; padding-block: 0.25rem; }
+  th, td { text-align: start; padding: 0.5rem; border-block-end: 1px solid var(--line); vertical-align: top; }
+  thead th { font-size: 0.875rem; color: var(--muted); font-weight: 600; }
+  .verdict-ok { color: var(--ok); font-weight: 600; }
+  .verdict-bad { color: var(--bad); font-weight: 600; }
+  .sub { display: block; color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+  figure { margin: 0; }
+  figure svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    max-inline-size: 48rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+  figcaption { color: var(--muted); font-size: 0.875rem; margin-block-start: 0.5rem; }
+  .s-structure { fill: none; stroke: var(--structure); stroke-width: 2; }
+  .s-solid { fill: var(--line); stroke: var(--structure); stroke-width: 1.5; }
+  .s-strip { fill: var(--light); stroke: var(--structure); stroke-width: 1; }
+  .s-ray { stroke: var(--light); stroke-width: 2; fill: none; }
+  .s-ray-edge { stroke: var(--light); stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+  .s-cutoff { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 3; fill: none; }
+  .s-sight-ok { stroke: var(--ok); stroke-width: 1.5; stroke-dasharray: 8 4; fill: none; }
+  .s-sight-bad { stroke: var(--bad); stroke-width: 2; fill: none; }
+  .s-minlip { stroke: var(--bad); stroke-width: 2; }
+  .s-text { fill: var(--text); }
+  .s-muted { fill: var(--muted); }
+  .s-hit { fill: var(--light); stroke: var(--structure); stroke-width: 1; }
+  .legend { list-style: none; padding: 0; margin: 0.5rem 0 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; color: var(--muted); }
+  .legend span { display: inline-block; inline-size: 1.5rem; block-size: 0; border-block-start: 3px solid; vertical-align: middle; margin-inline-end: 0.35rem; }
+  .assumptions li { margin-block-end: 0.4rem; }
+  .visually-hidden { position: absolute; clip-path: inset(50%); overflow: hidden; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; border: 0; white-space: nowrap; }
+  footer { padding-block: 1rem 2rem; color: var(--muted); font-size: 0.875rem; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cove sightline checker</h1>
+  <p class="lede">Enter a cove cross-section and see whether the LED strip stays hidden from standing, seated and stair viewpoints, the lowest lip that hides it, and where the light lands on the ceiling. Everything runs in this page; nothing is sent anywhere.</p>
+</header>
+
+<main>
+  <div class="layout">
+    <form id="inputs" aria-labelledby="inputs-heading" novalidate>
+      <h2 id="inputs-heading">Cove section</h2>
+
+      <fieldset>
+        <legend>Units</legend>
+        <div class="choices">
+          <label><input type="radio" name="units" value="metric" checked> Metric (m, mm)</label>
+          <label><input type="radio" name="units" value="inches"> Inches</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cove</legend>
+        <div class="field">
+          <label for="ceilingHeight">Ceiling height <span data-unit="room"></span></label>
+          <input type="number" id="ceilingHeight" name="ceilingHeight" step="any" min="0" inputmode="decimal" aria-describedby="ceilingHeight-hint ceilingHeight-error" required>
+          <span class="hint" id="ceilingHeight-hint">Floor to the ceiling the light washes. Eye heights are measured from the same floor.</span>
+          <span class="error" id="ceilingHeight-error"></span>
+        </div>
+        <div class="field">
+          <label for="coveDepth">Cove depth <span data-unit="cove"></span></label>
+          <input type="number" id="coveDepth" name="coveDepth" step="any" min="0" inputmode="decimal" aria-describedby="coveDepth-hint coveDepth-error" required>
+          <span class="hint" id="coveDepth-hint">Cove floor (where the strip sits) up to the ceiling.</span>
+          <span class="error" id="coveDepth-error"></span>
+        </div>
+        <div class="field">
+          <label for="lipHeight">Lip height <span data-unit="cove"></span></label>
+          <input type="number" id="lipHeight" name="lipHeight" step="any" min="0" inputmode="decimal" aria-describedby="lipHeight-hint lipHeight-error" required>
+          <span class="hint" id="lipHeight-hint">Top of the lip above the cove floor.</span>
+          <span class="error" id="lipHeight-error"></span>
+        </div>
+        <div class="field">
+          <label for="setback">Strip setback <span data-unit="cove"></span></label>
+          <input type="number" id="setback" name="setback" step="any" min="0" inputmode="decimal" aria-describedby="setback-hint setback-error" required>
+          <span class="hint" id="setback-hint">Inside face of the lip back to the nearest edge of the strip.</span>
+          <span class="error" id="setback-error"></span>
+        </div>
+        <div class="field">
+          <label for="stripAngle">Strip angle (degrees)</label>
+          <input type="number" id="stripAngle" name="stripAngle" step="any" min="-89" max="89" inputmode="decimal" aria-describedby="stripAngle-hint stripAngle-error" required>
+          <span class="hint" id="stripAngle-hint">Tilt of the beam from straight up. Positive tilts toward the room, negative toward the wall.</span>
+          <span class="error" id="stripAngle-error"></span>
+        </div>
+      </fieldset>
+
+      <details>
+        <summary>Strip, channel and beam details</summary>
+        <fieldset>
+          <legend>Strip and beam</legend>
+          <div class="field">
+            <label for="stripHeight">Emitter height above cove floor <span data-unit="cove"></span></label>
+            <input type="number" id="stripHeight" name="stripHeight" step="any" min="0" inputmode="decimal" aria-describedby="stripHeight-hint stripHeight-error" required>
+            <span class="hint" id="stripHeight-hint">Top of the LEDs or diffuser, including any channel or wedge.</span>
+            <span class="error" id="stripHeight-error"></span>
+          </div>
+          <div class="field">
+            <label for="stripWidth">Strip or channel width <span data-unit="cove"></span></label>
+            <input type="number" id="stripWidth" name="stripWidth" step="any" min="0" inputmode="decimal" aria-describedby="stripWidth-error" required>
+            <span class="error" id="stripWidth-error"></span>
+          </div>
+          <div class="field">
+            <label for="coveWidth">Cove width <span data-unit="cove"></span></label>
+            <input type="number" id="coveWidth" name="coveWidth" step="any" min="0" inputmode="decimal" aria-describedby="coveWidth-hint coveWidth-error" required>
+            <span class="hint" id="coveWidth-hint">Inside face of the lip to the back wall.</span>
+            <span class="error" id="coveWidth-error"></span>
+          </div>
+          <div class="field">
+            <label for="beamAngle">Beam angle (degrees)</label>
+            <input type="number" id="beamAngle" name="beamAngle" step="any" min="1" max="180" inputmode="decimal" aria-describedby="beamAngle-hint beamAngle-error" required>
+            <span class="hint" id="beamAngle-hint">Full width of the beam. Bare strips are often around 120°; check the datasheet.</span>
+            <span class="error" id="beamAngle-error"></span>
+          </div>
+        </fieldset>
+      </details>
+
+      <fieldset>
+        <legend>Viewers</legend>
+        <div class="field">
+          <label for="eyeStanding">Standing eye height <span data-unit="room"></span></label>
+          <input type="number" id="eyeStanding" name="eyeStanding" step="any" min="0" inputmode="decimal" aria-describedby="eyeStanding-error" required>
+          <span class="error" id="eyeStanding-error"></span>
+        </div>
+        <div class="field">
+          <label for="eyeSeated">Seated eye height <span data-unit="room"></span></label>
+          <input type="number" id="eyeSeated" name="eyeSeated" step="any" min="0" inputmode="decimal" aria-describedby="eyeSeated-error" required>
+          <span class="error" id="eyeSeated-error"></span>
+        </div>
+        <div class="field">
+          <label for="eyeStairs">Stair eye height <span data-unit="room"></span></label>
+          <input type="number" id="eyeStairs" name="eyeStairs" step="any" min="0" inputmode="decimal" aria-describedby="eyeStairs-hint eyeStairs-error" required>
+          <span class="hint" id="eyeStairs-hint">Highest eye on a stair or landing that can see this cove, from the same floor. The default 2.4 m is a standing eye (1.6 m) on a step about 0.8 m up; set it from your stair.</span>
+          <span class="error" id="eyeStairs-error"></span>
+        </div>
+        <div class="field">
+          <label for="distMin">Nearest viewer distance <span data-unit="room"></span></label>
+          <input type="number" id="distMin" name="distMin" step="any" min="0" inputmode="decimal" aria-describedby="dist-hint distMin-error" required>
+          <span class="error" id="distMin-error"></span>
+        </div>
+        <div class="field">
+          <label for="distMax">Farthest viewer distance <span data-unit="room"></span></label>
+          <input type="number" id="distMax" name="distMax" step="any" min="0" inputmode="decimal" aria-describedby="dist-hint distMax-error" required>
+          <span class="hint" id="dist-hint">Horizontal distance from the lip to the viewer's eye. Every distance in this range is checked.</span>
+          <span class="error" id="distMax-error"></span>
+        </div>
+      </fieldset>
+      <button type="reset" id="reset">Reset to defaults</button>
+    </form>
+
+    <section aria-labelledby="results-heading">
+      <h2 id="results-heading">Results</h2>
+      <p id="summary" class="summary"></p>
+      <p id="announcer" class="visually-hidden" role="status" aria-live="polite"></p>
+
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="viewer-caption">
+        <table>
+          <caption id="viewer-caption">Is the strip hidden?</caption>
+          <thead>
+            <tr><th scope="col">Viewer</th><th scope="col">Strip</th><th scope="col">Lowest lip that hides it</th></tr>
+          </thead>
+          <tbody id="viewer-rows"></tbody>
+        </table>
+      </div>
+
+      <h3>Where the light hits the ceiling</h3>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="beam-caption">
+        <table>
+          <caption id="beam-caption">Where each ray of the beam lands</caption>
+          <thead>
+            <tr><th scope="col">Ray</th><th scope="col">Lands</th></tr>
+          </thead>
+          <tbody id="beam-rows"></tbody>
+        </table>
+      </div>
+      <p id="beam-note" class="hint"></p>
+
+      <h3>Cross-section</h3>
+      <figure>
+        <svg id="section" role="img" aria-labelledby="section-title section-desc" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet">
+          <title id="section-title">Cove cross-section</title>
+          <desc id="section-desc"></desc>
+          <g id="section-content"></g>
+        </svg>
+        <figcaption>Section through the cove, to scale, with the room to the right. Sight lines run from the strip toward each viewer at their worst-case distance.</figcaption>
+        <ul class="legend">
+          <li><span style="border-color: var(--ok); border-block-start-style: dashed"></span>Sight line, hidden</li>
+          <li><span style="border-color: var(--bad)"></span>Sight line, strip visible</li>
+          <li><span style="border-color: var(--light)"></span>Beam centre (dashed: beam edges)</li>
+          <li><span style="border-color: var(--accent); border-block-start-style: dotted"></span>Last ray that clears the lip</li>
+          <li><span style="border-color: var(--bad)"></span>Short mark on the lip: lowest lip that hides the strip from every viewer</li>
+        </ul>
+      </figure>
+    </section>
+  </div>
+
+  <section aria-labelledby="assumptions-heading">
+    <h2 id="assumptions-heading">How it works and what it assumes</h2>
+    <ul class="assumptions">
+      <li>It is a two-dimensional cross-section taken square to the cove. Someone looking along the cove at a slant sees a longer path; check corners and long runs in the mockup.</li>
+      <li>The cove floor sits at ceiling height minus cove depth. The strip lies on the cove floor, its nearest edge set back behind the inside face of the lip, its emitting surface at the emitter height you enter.</li>
+      <li>The lip is treated as a thin edge at its inside face. A thicker lip, a return or a diffuser only hides more, so the result errs on the safe side.</li>
+      <li>"Hidden" means the straight line from the eye to both top edges of the strip passes below the top of the lip for every viewer distance in the range. The strip angle is ignored for this test: a tilted bare strip can still show its LEDs or a bright edge.</li>
+      <li>"Lowest lip that hides it" is the lip height, above the cove floor, at which the worst sight line just grazes the lip. Add a margin for build tolerance, a sagging strip and taller people.</li>
+      <li>Beam rays start at the middle of the strip. The centre ray follows the strip angle; the edges are half the beam angle either side. A ray that meets the inside of the lip, the back wall or never rises is reported instead of a ceiling position. Light that reflects inside the cove is not modelled.</li>
+      <li>This checks geometry only. It says nothing about brightness, glare from the lit ceiling, colour or electrical safety; confirm with a mockup and the <a href="cove-experiment.md">cove experiment</a>.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Part of the <a href="README.md">architectural lighting retrofit</a> notes. Works offline; no data leaves this page.</p>
+</footer>
+
+<script id="sightline-math">
+// Pure geometry for the cove sightline checker. No DOM access: tests load this block on its own.
+// All lengths are millimetres. x is horizontal, 0 at the inside face of the lip, positive into the room.
+// y is height above the floor the ceiling height is measured from.
+var SightlineMath = (function () {
+  'use strict';
+
+  var MM_PER_INCH = 25.4;
+  var EPSILON = 1e-9;
+
+  // Two display scales: room-sized lengths (m) and cove-sized lengths (mm). Inches for both in imperial.
+  var SCALES = {
+    room: { metric: { unit: 'm', mmPerUnit: 1000, decimals: 2, inputDecimals: 3 },
+            inches: { unit: 'in', mmPerUnit: MM_PER_INCH, decimals: 1, inputDecimals: 2 } },
+    cove: { metric: { unit: 'mm', mmPerUnit: 1, decimals: 1, inputDecimals: 1 },
+            inches: { unit: 'in', mmPerUnit: MM_PER_INCH, decimals: 2, inputDecimals: 2 } }
+  };
+
+  var DEFAULT_GEOMETRY = {
+    ceilingHeight: 2440, // mm
+    coveDepth: 150,
+    lipHeight: 75,
+    setback: 40,
+    stripAngle: 15, // degrees from vertical, positive toward the room
+    stripHeight: 8,
+    stripWidth: 12,
+    coveWidth: 150,
+    beamAngle: 120 // degrees, full width
+  };
+
+  var DEFAULT_VIEWERS = [
+    { id: 'standing', name: 'Standing', eyeHeight: 1600 },
+    { id: 'seated', name: 'Seated', eyeHeight: 1200 },
+    { id: 'stairs', name: 'On the stairs', eyeHeight: 2400 }
+  ];
+
+  var DEFAULT_RANGE = { min: 500, max: 6000 };
+
+  function scaleInfo(scale, units) {
+    var s = SCALES[scale];
+    if (!s || !s[units]) throw new Error('Unknown scale or units: ' + scale + ', ' + units);
+    return s[units];
+  }
+  function toMm(value, scale, units) { return value * scaleInfo(scale, units).mmPerUnit; }
+  function fromMm(mm, scale, units) { return mm / scaleInfo(scale, units).mmPerUnit; }
+  function roundTo(value, decimals) {
+    var f = Math.pow(10, decimals);
+    var r = Math.round(value * f) / f;
+    return Object.is(r, -0) ? 0 : r;
+  }
+  function unitLabel(scale, units) { return scaleInfo(scale, units).unit; }
+  function formatLength(mm, scale, units) {
+    var info = scaleInfo(scale, units);
+    return roundTo(mm / info.mmPerUnit, info.decimals).toFixed(info.decimals) + ' ' + info.unit;
+  }
+  // Value to show in an input after a unit switch.
+  function inputValue(mm, scale, units) {
+    return roundTo(fromMm(mm, scale, units), scaleInfo(scale, units).inputDecimals);
+  }
+
+  function coveFloor(g) { return g.ceilingHeight - g.coveDepth; }
+  function lipTop(g) { return coveFloor(g) + g.lipHeight; }
+
+  // The two top edges of the strip: the one nearest the lip and the one nearest the wall.
+  function emitterEdges(g) {
+    var y = coveFloor(g) + g.stripHeight;
+    return [
+      { edge: 'front', x: -g.setback, y: y },
+      { edge: 'back', x: -(g.setback + g.stripWidth), y: y }
+    ];
+  }
+
+  // Height at which the line from an eye (distance d in front of the lip) to point p crosses the lip plane x = 0.
+  function heightAtLip(eyeHeight, distance, p) {
+    var t = distance / (distance - p.x);
+    return eyeHeight + (p.y - eyeHeight) * t;
+  }
+
+  // Viewer distances to test: both ends plus an even sweep between them.
+  function sampleDistances(range, steps) {
+    var n = steps || 200;
+    var out = [];
+    if (range.max <= range.min) return [range.min];
+    for (var i = 0; i <= n; i++) out.push(range.min + (range.max - range.min) * i / n);
+    return out;
+  }
+
+  function checkViewer(g, viewer, range) {
+    var edges = emitterEdges(g);
+    var ds = sampleDistances(range);
+    var worst = -Infinity, worstDistance = null, worstEdge = null;
+    edges.forEach(function (p) {
+      ds.forEach(function (d) {
+        var h = heightAtLip(viewer.eyeHeight, d, p);
+        if (h > worst) { worst = h; worstDistance = d; worstEdge = p; }
+      });
+    });
+    var top = lipTop(g);
+    var requiredLip = worst - coveFloor(g); // lip height above cove floor that just grazes the worst sight line
+    return {
+      id: viewer.id,
+      name: viewer.name,
+      eyeHeight: viewer.eyeHeight,
+      hidden: worst < top - EPSILON,
+      minLip: Math.max(0, requiredLip),
+      noLipNeeded: requiredLip <= 0,
+      achievable: requiredLip < g.coveDepth - EPSILON, // a lip lower than the ceiling can hide it
+      margin: top - worst, // positive: lip is this much higher than needed
+      worstDistance: worstDistance,
+      worstEdge: worstEdge,
+      sightlineHeightAtLip: worst
+    };
+  }
+
+  function analyse(g, viewers, range) {
+    var results = (viewers || DEFAULT_VIEWERS).map(function (v) { return checkViewer(g, v, range || DEFAULT_RANGE); });
+    var allHidden = results.every(function (r) { return r.hidden; });
+    var minLipForAll = results.reduce(function (m, r) { return Math.max(m, r.minLip); }, 0);
+    return { viewers: results, allHidden: allHidden, minLipForAll: minLipForAll, beam: beam(g) };
+  }
+
+  function beamSource(g) {
+    return { x: -(g.setback + g.stripWidth / 2), y: coveFloor(g) + g.stripHeight };
+  }
+
+  // Follow one ray from the middle of the strip. angleDeg is from vertical, positive toward the room.
+  function traceRay(g, angleDeg) {
+    var src = beamSource(g);
+    if (Math.abs(angleDeg) >= 90 - EPSILON) return { angle: angleDeg, hits: 'none' };
+    var rad = angleDeg * Math.PI / 180;
+    var dx = Math.sin(rad), dy = Math.cos(rad);
+    var top = lipTop(g), ceiling = g.ceilingHeight;
+    if (dx > EPSILON) {
+      var tLip = (0 - src.x) / dx;
+      var yLip = src.y + tLip * dy;
+      if (yLip < top) return { angle: angleDeg, hits: 'lip', x: 0, y: yLip };
+    } else if (dx < -EPSILON) {
+      var wallX = -g.coveWidth;
+      var tWall = (wallX - src.x) / dx;
+      var yWall = src.y + tWall * dy;
+      if (yWall < ceiling) return { angle: angleDeg, hits: 'wall', x: wallX, y: yWall };
+    }
+    var tCeil = (ceiling - src.y) / dy;
+    return { angle: angleDeg, hits: 'ceiling', x: src.x + tCeil * dx, y: ceiling };
+  }
+
+  // The steepest-toward-the-room ray that still clears the lip top.
+  function cutoffAngle(g) {
+    var src = beamSource(g);
+    var rise = lipTop(g) - src.y;
+    if (rise <= 0) return 90; // lip no higher than the strip: nothing toward the room is blocked
+    return Math.atan2(-src.x, rise) * 180 / Math.PI;
+  }
+
+  function beam(g) {
+    var half = g.beamAngle / 2;
+    var center = traceRay(g, g.stripAngle);
+    var roomEdge = traceRay(g, g.stripAngle + half);
+    var wallEdge = traceRay(g, g.stripAngle - half);
+    var cutAngle = cutoffAngle(g);
+    var cutoff = cutAngle < 90 ? traceRay(g, cutAngle - 1e-6) : { angle: 90, hits: 'none' };
+    cutoff.angle = cutAngle;
+
+    // Direct light on the ceiling: from the wall-side limit to the room-side limit.
+    var lowAngle = Math.max(g.stripAngle - half, -90);
+    var highAngle = Math.min(g.stripAngle + half, cutAngle, 90);
+    var band = null;
+    if (highAngle > lowAngle) {
+      var from = wallEdge.hits === 'ceiling' ? wallEdge.x : -g.coveWidth;
+      var high = highAngle >= 90 - EPSILON ? null : traceRay(g, highAngle - 1e-6);
+      var to = high && high.hits === 'ceiling' ? high.x : Infinity;
+      band = { from: from, to: to };
+    }
+    return { source: beamSource(g), center: center, roomEdge: roomEdge, wallEdge: wallEdge, cutoff: cutoff, ceilingBand: band };
+  }
+
+  function validate(g, viewers, range) {
+    var errors = [];
+    function add(field, message) { errors.push({ field: field, message: message }); }
+    function finite(v) { return typeof v === 'number' && isFinite(v); }
+    ['ceilingHeight', 'coveDepth', 'lipHeight', 'setback', 'stripAngle', 'stripHeight', 'stripWidth', 'coveWidth', 'beamAngle'].forEach(function (k) {
+      if (!finite(g[k])) add(k, 'Enter a number.');
+    });
+    (viewers || []).forEach(function (v) { if (!finite(v.eyeHeight)) add(v.field || v.id, 'Enter a number.'); });
+    if (!finite(range.min)) add('distMin', 'Enter a number.');
+    if (!finite(range.max)) add('distMax', 'Enter a number.');
+    if (errors.length) return errors;
+
+    if (g.ceilingHeight <= 0) add('ceilingHeight', 'Must be more than zero.');
+    if (g.coveDepth <= 0) add('coveDepth', 'Must be more than zero.');
+    else if (g.coveDepth >= g.ceilingHeight) add('coveDepth', 'Must be less than the ceiling height.');
+    if (g.lipHeight < 0) add('lipHeight', 'Cannot be negative.');
+    else if (g.lipHeight >= g.coveDepth) add('lipHeight', 'Must be lower than the cove depth, or no light gets out.');
+    if (g.setback < 0) add('setback', 'Cannot be negative.');
+    if (g.stripHeight < 0) add('stripHeight', 'Cannot be negative.');
+    else if (g.stripHeight >= g.coveDepth) add('stripHeight', 'Must be lower than the cove depth.');
+    if (g.stripWidth < 0) add('stripWidth', 'Cannot be negative.');
+    if (g.coveWidth <= 0) add('coveWidth', 'Must be more than zero.');
+    else if (g.setback + g.stripWidth > g.coveWidth) add('coveWidth', 'Must fit the setback plus the strip width.');
+    if (g.stripAngle <= -90 || g.stripAngle >= 90) add('stripAngle', 'Use an angle between -89 and 89 degrees.');
+    if (g.beamAngle <= 0 || g.beamAngle > 180) add('beamAngle', 'Use a beam angle from 1 to 180 degrees.');
+    (viewers || []).forEach(function (v) {
+      if (v.eyeHeight <= 0) add(v.field || v.id, 'Must be more than zero.');
+      else if (v.eyeHeight >= g.ceilingHeight) add(v.field || v.id, 'Must be below the ceiling height.');
+    });
+    if (range.min <= 0) add('distMin', 'Must be more than zero.');
+    if (range.max < range.min) add('distMax', 'Must be at least the nearest distance.');
+    return errors;
+  }
+
+  return {
+    MM_PER_INCH: MM_PER_INCH,
+    DEFAULT_GEOMETRY: DEFAULT_GEOMETRY,
+    DEFAULT_VIEWERS: DEFAULT_VIEWERS,
+    DEFAULT_RANGE: DEFAULT_RANGE,
+    toMm: toMm,
+    fromMm: fromMm,
+    roundTo: roundTo,
+    unitLabel: unitLabel,
+    formatLength: formatLength,
+    inputValue: inputValue,
+    coveFloor: coveFloor,
+    lipTop: lipTop,
+    emitterEdges: emitterEdges,
+    heightAtLip: heightAtLip,
+    sampleDistances: sampleDistances,
+    checkViewer: checkViewer,
+    analyse: analyse,
+    traceRay: traceRay,
+    cutoffAngle: cutoffAngle,
+    beam: beam,
+    validate: validate
+  };
+})();
+</script>
+
+<script id="sightline-ui">
+(function () {
+  'use strict';
+  var M = SightlineMath;
+  var form = document.getElementById('inputs');
+  var FIELDS = [
+    { id: 'ceilingHeight', scale: 'room', mm: M.DEFAULT_GEOMETRY.ceilingHeight },
+    { id: 'coveDepth', scale: 'cove', mm: M.DEFAULT_GEOMETRY.coveDepth },
+    { id: 'lipHeight', scale: 'cove', mm: M.DEFAULT_GEOMETRY.lipHeight },
+    { id: 'setback', scale: 'cove', mm: M.DEFAULT_GEOMETRY.setback },
+    { id: 'stripAngle', scale: null, value: M.DEFAULT_GEOMETRY.stripAngle },
+    { id: 'stripHeight', scale: 'cove', mm: M.DEFAULT_GEOMETRY.stripHeight },
+    { id: 'stripWidth', scale: 'cove', mm: M.DEFAULT_GEOMETRY.stripWidth },
+    { id: 'coveWidth', scale: 'cove', mm: M.DEFAULT_GEOMETRY.coveWidth },
+    { id: 'beamAngle', scale: null, value: M.DEFAULT_GEOMETRY.beamAngle },
+    { id: 'eyeStanding', scale: 'room', mm: M.DEFAULT_VIEWERS[0].eyeHeight },
+    { id: 'eyeSeated', scale: 'room', mm: M.DEFAULT_VIEWERS[1].eyeHeight },
+    { id: 'eyeStairs', scale: 'room', mm: M.DEFAULT_VIEWERS[2].eyeHeight },
+    { id: 'distMin', scale: 'room', mm: M.DEFAULT_RANGE.min },
+    { id: 'distMax', scale: 'room', mm: M.DEFAULT_RANGE.max }
+  ];
+  var units = 'metric';
+  var touched = new Set();
+  var exact = {}; // last value of each field in mm (or degrees), as typed, so unit switches do not drift
+
+  function el(id) { return document.getElementById(id); }
+
+  function readMm(field) {
+    var raw = el(field.id).value.trim();
+    if (raw === '') return NaN;
+    var v = Number(raw);
+    if (!isFinite(v)) return NaN;
+    return field.scale ? M.toMm(v, field.scale, units) : v;
+  }
+
+  function writeField(field, mmOrValue) {
+    var input = el(field.id);
+    if (!isFinite(mmOrValue)) { input.value = ''; return; }
+    input.value = field.scale ? String(M.inputValue(mmOrValue, field.scale, units)) : String(mmOrValue);
+  }
+
+  function updateUnitLabels() {
+    document.querySelectorAll('[data-unit]').forEach(function (span) {
+      span.textContent = '(' + M.unitLabel(span.dataset.unit, units) + ')';
+    });
+  }
+
+  function setDefaults() {
+    FIELDS.forEach(function (f) {
+      exact[f.id] = f.scale ? f.mm : f.value;
+      writeField(f, exact[f.id]);
+    });
+    touched.clear();
+  }
+
+  function readState() {
+    var v = {};
+    FIELDS.forEach(function (f) { v[f.id] = readMm(f); });
+    var g = {
+      ceilingHeight: v.ceilingHeight, coveDepth: v.coveDepth, lipHeight: v.lipHeight, setback: v.setback,
+      stripAngle: v.stripAngle, stripHeight: v.stripHeight, stripWidth: v.stripWidth, coveWidth: v.coveWidth,
+      beamAngle: v.beamAngle
+    };
+    var viewers = [
+      { id: 'standing', field: 'eyeStanding', name: 'Standing', eyeHeight: v.eyeStanding },
+      { id: 'seated', field: 'eyeSeated', name: 'Seated', eyeHeight: v.eyeSeated },
+      { id: 'stairs', field: 'eyeStairs', name: 'On the stairs', eyeHeight: v.eyeStairs }
+    ];
+    return { g: g, viewers: viewers, range: { min: v.distMin, max: v.distMax } };
+  }
+
+  function len(mm, scale) { return M.formatLength(mm, scale || 'cove', units); }
+
+  function showErrors(errors, all) {
+    var byField = {};
+    errors.forEach(function (e) { if (!byField[e.field]) byField[e.field] = e.message; });
+    FIELDS.forEach(function (f) {
+      var shown = (all || touched.has(f.id)) ? byField[f.id] : null;
+      el(f.id + '-error').textContent = shown || '';
+      if (shown) el(f.id).setAttribute('aria-invalid', 'true');
+      else el(f.id).removeAttribute('aria-invalid');
+    });
+  }
+
+  // A ceiling position in words, relative to the lip.
+  function where(x) {
+    if (x <= -currentCoveWidth + 1e-6) return 'the back wall';
+    if (Math.abs(x) < 0.05) return 'directly above the lip';
+    return x < 0 ? len(-x) + ' behind the lip' : len(x) + ' in front of the lip';
+  }
+
+  function describeRay(r) {
+    if (r.hits === 'ceiling') return where(r.x) + ' (' + len(r.x + currentCoveWidth) + ' from the back wall)';
+    if (r.hits === 'lip') return 'Blocked by the lip, ' + len(r.y - currentCoveFloor) + ' above the cove floor';
+    if (r.hits === 'wall') return 'Hits the back wall, ' + len(r.y - currentCoveFloor) + ' above the cove floor';
+    return 'Does not rise toward the ceiling';
+  }
+  var currentCoveWidth = 0, currentCoveFloor = 0;
+
+  // mode: 'input' while typing (no announcement), 'change' after a field is left, 'all' on load, reset or Enter.
+  function render(mode) {
+    var announce = mode !== 'input';
+    var s = readState();
+    var errors = M.validate(s.g, s.viewers, s.range);
+    showErrors(errors, mode === 'all');
+    var summary = el('summary');
+    if (errors.length) {
+      summary.dataset.state = 'neutral';
+      summary.textContent = 'Check the inputs: ' + errors.length + (errors.length === 1 ? ' problem.' : ' problems.');
+      if (announce) el('announcer').textContent = summary.textContent;
+      return;
+    }
+    currentCoveWidth = s.g.coveWidth;
+    currentCoveFloor = M.coveFloor(s.g);
+    var result = M.analyse(s.g, s.viewers, s.range);
+
+    // Viewer table
+    var rows = el('viewer-rows');
+    rows.textContent = '';
+    result.viewers.forEach(function (r) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th');
+      th.scope = 'row';
+      th.textContent = r.name;
+      var sub = document.createElement('span');
+      sub.className = 'sub';
+      sub.textContent = 'Eye ' + len(r.eyeHeight, 'room');
+      th.appendChild(sub);
+      var verdict = document.createElement('td');
+      verdict.className = r.hidden ? 'verdict-ok' : 'verdict-bad';
+      verdict.textContent = r.hidden ? '✓ Hidden' : '✗ Visible';
+      var vsub = document.createElement('span');
+      vsub.className = 'sub';
+      vsub.textContent = r.hidden
+        ? 'Lip clears it by ' + len(r.margin)
+        : 'Seen over the lip from ' + len(r.worstDistance, 'room') + ' away';
+      verdict.appendChild(vsub);
+      var lip = document.createElement('td');
+      if (!r.achievable) lip.textContent = 'No lip below the ceiling hides it';
+      else if (r.noLipNeeded) lip.textContent = 'No lip needed';
+      else lip.textContent = len(r.minLip);
+      var lsub = document.createElement('span');
+      lsub.className = 'sub';
+      lsub.textContent = 'Worst case at ' + len(r.worstDistance, 'room');
+      lip.appendChild(lsub);
+      tr.append(th, verdict, lip);
+      rows.appendChild(tr);
+    });
+
+    // Beam table
+    var b = result.beam;
+    var brows = el('beam-rows');
+    brows.textContent = '';
+    [
+      ['Beam centre (' + fmtAngle(b.center.angle) + ')', describeRay(b.center)],
+      ['Room-side edge (' + fmtAngle(b.roomEdge.angle) + ')', describeRay(b.roomEdge)],
+      ['Wall-side edge (' + fmtAngle(b.wallEdge.angle) + ')', describeRay(b.wallEdge)],
+      ['Last ray clearing the lip (' + fmtAngle(b.cutoff.angle) + ')', b.cutoff.hits === 'none' ? 'Lip does not limit the beam' : describeRay(b.cutoff)]
+    ].forEach(function (pair) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th');
+      th.scope = 'row';
+      th.textContent = pair[0];
+      var td = document.createElement('td');
+      td.textContent = pair[1];
+      tr.append(th, td);
+      brows.appendChild(tr);
+    });
+    var note = '';
+    if (!b.ceilingBand) note = 'No direct light reaches the ceiling: the whole beam is blocked. Lower the lip or tilt the strip.';
+    else {
+      note = 'Direct light lands on the ceiling from ' + where(b.ceilingBand.from) + ' to ' +
+        (isFinite(b.ceilingBand.to) ? where(b.ceilingBand.to) : 'well into the room, and some spills below ceiling level') + '.';
+      if (b.center.hits === 'lip') note += ' The beam centre hits the lip, so much of the output lights the lip instead of the ceiling.';
+    }
+    el('beam-note').textContent = note;
+
+    // Summary
+    var hiddenAll = result.allHidden;
+    summary.dataset.state = hiddenAll ? 'ok' : 'bad';
+    var visibleNames = result.viewers.filter(function (r) { return !r.hidden; }).map(function (r) { return r.name.toLowerCase(); });
+    var text = hiddenAll
+      ? 'Hidden from all three viewpoints. A lip of ' + len(result.minLipForAll) + ' would just hide it; yours is ' + len(s.g.lipHeight) + '.'
+      : 'Visible ' + listJoin(visibleNames) + '. Lowest lip that hides it from every viewpoint: ' +
+        (result.viewers.every(function (r) { return r.achievable; }) ? len(result.minLipForAll) : 'none below the ceiling') + '.';
+    summary.textContent = text;
+    if (announce) el('announcer').textContent = text;
+
+    drawSection(s.g, result);
+    el('section-desc').textContent = text + ' ' + note;
+  }
+
+  function listJoin(names) {
+    var phrases = names.map(function (n) { return n === 'on the stairs' ? 'on the stairs' : 'when ' + n; });
+    if (phrases.length <= 1) return phrases.join('');
+    return phrases.slice(0, -1).join(', ') + ' and ' + phrases[phrases.length - 1];
+  }
+
+  function fmtAngle(a) { return M.roundTo(a, 1) + '°'; }
+
+  // ---- SVG cross-section ----
+  var NS = 'http://www.w3.org/2000/svg';
+  function svgEl(name, attrs, text) {
+    var n = document.createElementNS(NS, name);
+    Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function drawSection(g, result) {
+    var b = result.beam;
+    var floorY = M.coveFloor(g), top = M.lipTop(g), ceil = g.ceilingHeight;
+    var hits = [b.center, b.roomEdge, b.cutoff].filter(function (r) { return r.hits === 'ceiling'; }).map(function (r) { return r.x; });
+    var reach = Math.max.apply(null, [g.coveDepth * 2, 250].concat(hits.map(function (x) { return x + 80; })));
+    var xMin = -g.coveWidth - 60;
+    var xMax = Math.min(reach, Math.max(g.coveDepth * 8, 600));
+    var yTop = ceil + 30;
+    var yBottom = floorY - Math.max(140, g.coveDepth * 0.9);
+    var width = xMax - xMin, height = yTop - yBottom;
+    var fs = width * 0.026;
+    var svg = el('section');
+    svg.setAttribute('viewBox', '0 0 ' + width.toFixed(1) + ' ' + height.toFixed(1));
+    var X = function (x) { return (x - xMin).toFixed(2); };
+    var Y = function (y) { return (yTop - y).toFixed(2); };
+    var root = el('section-content');
+    root.textContent = '';
+    var nse = { 'vector-effect': 'non-scaling-stroke' };
+    function line(x1, y1, x2, y2, cls) {
+      root.appendChild(svgEl('line', Object.assign({ x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), class: cls }, nse)));
+    }
+    function text(x, y, str, cls, anchor) {
+      root.appendChild(svgEl('text', { x: X(x), y: Y(y), class: cls || 's-text', 'font-size': fs.toFixed(1), 'text-anchor': anchor || 'start' }, str));
+    }
+
+    // Wall, ceiling, cove box and lip
+    var lipThick = Math.max(12, g.coveWidth * 0.1);
+    var boxBottom = floorY - Math.max(18, g.coveDepth * 0.15);
+    root.appendChild(svgEl('rect', Object.assign({ x: X(-g.coveWidth - 60), y: Y(yTop), width: 60, height: height, class: 's-solid' }, nse)));
+    line(-g.coveWidth, ceil, xMax, ceil, 's-structure');
+    root.appendChild(svgEl('path', Object.assign({
+      d: 'M' + X(-g.coveWidth) + ' ' + Y(floorY) + ' L' + X(0) + ' ' + Y(floorY) + ' L' + X(0) + ' ' + Y(top) +
+         ' L' + X(lipThick) + ' ' + Y(top) + ' L' + X(lipThick) + ' ' + Y(boxBottom) + ' L' + X(-g.coveWidth) + ' ' + Y(boxBottom) + ' Z',
+      class: 's-solid'
+    }, nse)));
+    var stripH = Math.max(g.stripHeight, 2);
+    root.appendChild(svgEl('rect', Object.assign({
+      x: X(-(g.setback + g.stripWidth)), y: Y(floorY + stripH), width: Math.max(g.stripWidth, 2).toFixed(2), height: stripH.toFixed(2), class: 's-strip'
+    }, nse)));
+
+    // Beam rays
+    function ray(r, cls) {
+      if (r.hits === 'none') {
+        var rad = r.angle * Math.PI / 180;
+        line(b.source.x, b.source.y, b.source.x + Math.sin(rad) * 60, b.source.y + Math.cos(rad) * 60, cls);
+        return;
+      }
+      line(b.source.x, b.source.y, r.x, r.y, cls);
+    }
+    ray(b.wallEdge, 's-ray-edge');
+    ray(b.roomEdge, 's-ray-edge');
+    if (b.cutoff.hits !== 'none') ray(b.cutoff, 's-cutoff');
+    ray(b.center, 's-ray');
+    [b.center].forEach(function (r) {
+      if (r.hits === 'ceiling') root.appendChild(svgEl('circle', Object.assign({ cx: X(r.x), cy: Y(r.y), r: (fs * 0.3).toFixed(1), class: 's-hit' }, nse)));
+    });
+
+    // Sight lines toward each viewer at the worst-case distance, clipped to the frame
+    var labelYs = [];
+    result.viewers.forEach(function (r) {
+      var p = r.worstEdge;
+      var eyeX = r.worstDistance, eyeY = r.eyeHeight;
+      var exit = clipToFrame(p.x, p.y, eyeX, eyeY, xMin, xMax, yBottom, yTop);
+      line(p.x, p.y, exit.x, exit.y, r.hidden ? 's-sight-ok' : 's-sight-bad');
+      var ly = Math.min(Math.max(exit.y, yBottom + fs * 1.2), yTop - fs * 0.6);
+      labelYs.forEach(function (prev) { if (Math.abs(prev - ly) < fs * 1.1) ly = prev - fs * 1.2; });
+      labelYs.push(ly);
+      text(xMax - fs * 0.3, ly + fs * 0.3, r.name + (r.hidden ? ' ✓' : ' ✗'), 's-text', 'end');
+    });
+
+    // Lowest lip that hides the strip from everyone
+    if (result.viewers.every(function (r) { return r.achievable; })) {
+      var need = floorY + result.minLipForAll;
+      line(-lipThick, need, lipThick * 2, need, 's-minlip');
+    }
+
+    text(-g.coveWidth + fs * 0.3, ceil - fs * 1.1, 'Ceiling', 's-muted');
+    // Scale bar
+    var bar = units === 'metric' ? 100 : 101.6;
+    var barX = xMin + fs * 0.6, barY = yBottom + fs * 0.8;
+    line(barX, barY, barX + bar, barY, 's-structure');
+    text(barX + bar + fs * 0.3, barY - fs * 0.3, units === 'metric' ? '100 mm' : '4 in', 's-muted');
+  }
+
+  // Where the segment from (x1,y1) toward (x2,y2) leaves the frame (or the far point if inside).
+  function clipToFrame(x1, y1, x2, y2, xMin, xMax, yMin, yMax) {
+    var t = 1;
+    var dx = x2 - x1, dy = y2 - y1;
+    if (dx > 0) t = Math.min(t, (xMax - x1) / dx);
+    if (dx < 0) t = Math.min(t, (xMin - x1) / dx);
+    if (dy > 0) t = Math.min(t, (yMax - y1) / dy);
+    if (dy < 0) t = Math.min(t, (yMin - y1) / dy);
+    return { x: x1 + dx * t, y: y1 + dy * t };
+  }
+
+  // ---- Events ----
+  form.addEventListener('submit', function (e) { e.preventDefault(); render('all'); });
+  form.addEventListener('input', function (e) {
+    if (e.target.name === 'units') return;
+    var field = FIELDS.find(function (f) { return f.id === e.target.id; });
+    if (field) exact[field.id] = readMm(field);
+    render('input');
+  });
+  form.addEventListener('change', function (e) {
+    if (e.target.name === 'units') {
+      units = e.target.value;
+      FIELDS.forEach(function (f) { writeField(f, exact[f.id]); });
+      updateUnitLabels();
+      render('change');
+      return;
+    }
+    var field = FIELDS.find(function (f) { return f.id === e.target.id; });
+    if (field) { exact[field.id] = readMm(field); touched.add(field.id); }
+    render('change');
+  });
+  form.addEventListener('reset', function (e) {
+    e.preventDefault();
+    setDefaults();
+    render('all');
+  });
+
+  var checked = form.querySelector('input[name="units"]:checked');
+  units = checked ? checked.value : 'metric';
+  updateUnitLabels();
+  setDefaults();
+  render('input');
+})();
+</script>
+</body>
+</html>
