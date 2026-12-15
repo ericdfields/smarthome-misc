@@ -562,9 +562,15 @@ const PALS = {
   gallery: { name: 'Gallery',  stops: ['#fff4e0','#f2f0ea','#dfe8ff','#f2f0ea','#fff4e0'] },
   holiday: { name: 'Holiday',  stops: ['#e63946','#ffe8c8','#2a9d8f','#ffe8c8','#e63946'] },
   halloween:{ name: 'Halloween', stops: ['#ff7518','#ffb000','#8f3fd9','#ff7518'] },
+  snow:    { name: 'Snow',     stops: ['#cfe3ff','#ffffff','#9ec8ff','#ffffff','#cfe3ff'] },
+  coffee:  { name: 'Coffee',   stops: ['#5a3418','#a8662e','#e6b882','#a8662e','#5a3418'] },
+  lantern: { name: 'Lantern',  stops: ['#ffb347','#ffd27a','#6fd48a','#ffb347'] },
+  jazz:    { name: 'Jazz',     stops: ['#3a1a7a','#6a2cff','#ffb347','#6a2cff','#3a1a7a'] },
+  birthday:{ name: 'Birthday', stops: ['#ff4fa0','#ffd23d','#4fd6ff','#9b5cff','#ff4fa0'] },
+  usa:     { name: 'Stars & stripes', stops: ['#e0123a','#ffffff','#1f4dff','#ffffff','#e0123a'] },
   heat:    { name: 'Heat',    stops: ['#000000','#330000','#990000','#ff3300','#ff8000','#ffcc33','#fff2c0'] },
 };
-const PAL_ORDER = ['default','color1','rainbow','party','ocean','aurora','sunset','lava','forest','candle','heat','lagoon','gallery','holiday','halloween'];
+const PAL_ORDER = ['default','color1','rainbow','party','ocean','aurora','sunset','lava','forest','candle','heat','lagoon','gallery','holiday','halloween','snow','coffee','lantern','jazz','birthday','usa'];
 function buildLut(stops) {
   const c = stops.map(hexToRgb), L = new Float32Array(256 * 3), m = c.length - 1;
   for (let i = 0; i < 256; i++) {
@@ -2141,15 +2147,33 @@ const ideaLooks=[
  [7,'Candlelight','Everyday','Flicker','Still','Guttering',{speed:[25,215]},{fx:'fire',pal:'candle',intensity:140},'each','oklch(88.32% 0.1023 76.77)'],
  [8,'Sunrise','Everyday','Pace','Slow dawn','Quick dawn',{speed:[90,250]},{fx:'sunrise'},'sync','oklch(88.54% 0.1134 81.73)'],
  [9,'Reading nook','Everyday','Warmth','Paper white','Lamp glow',{cct:[4000,2700]},{fx:'solid',hex:'#000000',white:220},'sync','oklch(97.05% 0.0288 82.6)'],
+ [10,'North light','Everyday','Clouds','Clear','Overcast',{intensity:[10,230]},{fx:'clouds',speed:60,sat:30},'sync','oklch(97.81% 0.0103 261.79)'],
+ [11,'Snowfall','Everyday','Snow','Flurries','Squall',{speed:[30,200],intensity:[40,230]},{fx:'twinkle',pal:'snow'},'run','oklch(100% 0 0)'],
+ [12,'Rainy window','Everyday','Rain','Drizzle','Downpour',{intensity:[15,230],speed:[60,200]},{fx:'ripples2d',pal:'ocean',sat:55},'sync','oklch(81.33% 0.0411 234.35)'],
+ [13,'Forest floor','Everyday','Canopy','Sparse','Dense',{intensity:[180,40],speed:[90,40]},{fx:'kelp'},'sync','oklch(86.54% 0.1314 120.95)'],
+ [14,'Moonrise','Everyday','Moon','Crescent','Full',{intensity:[20,200]},{fx:'moon',speed:60},'sync','oklch(91.89% 0.0387 267.96)'],
+ [15,'Morning coffee','Everyday','Steam','Still','Swirling',{speed:[30,170],intensity:[10,200]},{fx:'smoke',pal:'coffee'},'sync','oklch(90.58% 0.0762 73.67)'],
  [16,'Dinner party','Company','Glow','Hushed','Lively',{speed:[35,175],intensity:[90,210]},{fx:'fireplace',pal:'candle'},'sync','oklch(88.48% 0.0835 66.98)'],
  [17,'Gallery white','Company','Wash','Even','Raking',{intensity:[10,230],speed:[8,60]},{fx:'gradient',pal:'gallery'},'run','oklch(95.5% 0.0083 91.48)'],
  [18,'Wine cellar','Company','Depth','Shallow','Deep',{speed:[70,18],sat:[80,130]},{fx:'breathe',hex:'#8a2142'},'sync','oklch(80% 0.1009 65.71)'],
+ [19,'Lantern garden','Company','Breeze','Still','Breezy',{speed:[15,160]},{fx:'twinkle',pal:'lantern',intensity:110},'run','oklch(82.93% 0.1283 156.13)'],
+ [20,'Jazz club','Company','Haze','Clear','Smoky',{intensity:[20,220],speed:[30,110]},{fx:'smoke',pal:'jazz'},'sync','oklch(76.49% 0.1399 72.95)'],
+ [21,'Golden hour','Company','Sun','High','Setting',{intensity:[80,230],sat:[90,140]},{fx:'sunbeam',speed:40},'sync','oklch(88.51% 0.1291 86.06)'],
+ [22,'Tea house','Company','Steam','Calm','Rising',{speed:[20,140],intensity:[10,160]},{fx:'ink',pair:5},'sync','oklch(91.74% 0.0622 91.15)'],
  [23,'Neon nights','Party','Pulse','Slow','Fast',{speed:[30,225]},{fx:'colorloop',pal:'lagoon'},'run','oklch(87.28% 0.1429 203.25)'],
  [24,'Disco','Party','Spin','Lazy','Spinning',{speed:[50,235]},{fx:'theater',pal:'party',intensity:70},'run','oklch(90.96% 0.1616 97.35)'],
  [25,'Dance floor','Party','Beat','Groove','Drop',{intensity:[60,235]},{fx:'beat',pal:'party'},'run','oklch(80% 0.1141 12.65)'],
+ [26,'Synthwave','Party','Drive','Cruise','Overdrive',{speed:[50,240]},{fx:'scanner',hex:'#ff2e88',intensity:90},'run','oklch(68.28% 0.2464 350.78)'],
+ [27,'Tropical','Party','Heat','Breeze','Sultry',{speed:[60,200],intensity:[60,220]},{fx:'caustics',sat:120},'sync','oklch(81.63% 0.1401 179.81)'],
+ [28,'Birthday','Party','Confetti','Sparse','Shower',{intensity:[40,240],speed:[60,200]},{fx:'twinkle',pal:'birthday'},'run','oklch(88.03% 0.1348 86.06)'],
+ [29,'Fireworks','Party','Bursts','Few','Finale',{intensity:[30,250],speed:[90,220]},{fx:'ripple',pal:'rainbow'},'run','oklch(90.97% 0.144 95.11)'],
  [30,'Holiday','Other','Twinkle','Steady','Sparkling',{speed:[20,150],intensity:[60,220]},{fx:'twinkle',pal:'holiday'},'run','oklch(80% 0.1013 183.03)'],
  [31,'Halloween','Other','Spook','Glow','Flicker',{speed:[20,210],intensity:[70,200]},{fx:'fire',pal:'halloween'},'each','oklch(80% 0.1216 47.14)'],
- [32,'Valentine','Other','Heartbeat','Resting','Racing',{speed:[30,200]},{fx:'breathe',hex:'#ff4d6d'},'sync','oklch(84.36% 0.0913 2.81)']
+ [32,'Valentine','Other','Heartbeat','Resting','Racing',{speed:[30,200]},{fx:'breathe',hex:'#ff4d6d'},'sync','oklch(84.36% 0.0913 2.81)'],
+ [33,'Fourth of July','Other','Bursts','Sparse','Finale',{speed:[40,220],intensity:[60,220]},{fx:'chase',pal:'usa'},'run','oklch(65.41% 0.1842 261.6)'],
+ [34,'Deep sea','Other','Depth','Surface','Abyss',{intensity:[200,40],speed:[70,30]},{fx:'swell'},'sync','oklch(74.23% 0.1214 185.36)'],
+ [35,'Volcano','Other','Flow','Crust','Eruption',{speed:[20,220],intensity:[60,240]},{fx:'fireplace',pal:'lava'},'sync','oklch(70.09% 0.2012 44.77)'],
+ [36,'Night storm','Other','Storm','Distant','Overhead',{intensity:[30,240],speed:[60,200]},{fx:'storm'},'sync','oklch(78.25% 0.1099 271.69)']
 ].map(([art,name,group,label,lo,hi,ranges,seg,mode,tint])=>({name,group,label,lo,hi,ranges,value:50,tint,art,mode,segs:[{speed:110,intensity:120,white:0,...seg}],curve:'line',fmode:'shared',zone:0}));
 const limits={sat:[0,150,1],contrast:[0,180,1],speed:[0,255,1],intensity:[0,255,1],size:[0,255,1],count:[1,5,1],white:[0,255,1],cct:[2700,6500,100]};
 const slot='cove-concept-v1';
@@ -2162,11 +2186,13 @@ let looks=kept.length?kept:baseLooks.concat(ideaLooks);
 let chosen=kept.length&&kept.length===saved.looks.length&&looks[saved.index]?saved.index:0;
 if(kept.length&&!saved.skyVersion&&!looks.some(l=>l.segs.some(s=>s.fx==='outside'))){looks.unshift(outsideLook);chosen++}
 // Saves from before the built-in ideas gain the ones they lack, at the end, so the chosen scene stays chosen.
-if(kept.length&&!saved.ideasVersion)for(const l of ideaLooks)if(!looks.some(k=>k.name===l.name))looks.push(structuredClone(l));
+// ideasVersion 1 had the first three ideas of each group; 2 has all 30. A version 1 save gains only the new ones, so a first-twelve scene you removed stays removed.
+const ideasV1=new Set(['Candlelight','Sunrise','Reading nook','Dinner party','Gallery white','Wine cellar','Neon nights','Disco','Dance floor','Holiday','Halloween','Valentine']);
+if(kept.length&&(saved.ideasVersion||0)<2)for(const l of ideaLooks)if(!(saved.ideasVersion===1&&ideasV1.has(l.name))&&!looks.some(k=>k.name===l.name))looks.push(structuredClone(l));
 S.bri=saved.bri||168;S.briLv=S.bri/255;S.power=saved.power??true; S.level=S.power?1:0;
 if(saved.room==='grid')S.room=ROOMS.grid;
 function keep(){
- try{localStorage.setItem(slot,JSON.stringify({skyVersion:1,ideasVersion:1,looks,index:chosen,bri:S.bri,power:S.power,room:S.room.key}))}catch{}
+ try{localStorage.setItem(slot,JSON.stringify({skyVersion:1,ideasVersion:2,looks,index:chosen,bri:S.bri,power:S.power,room:S.room.key}))}catch{}
 }
 // Art IDs are persisted with saved looks. Keep palette order stable.
 const spectra=[

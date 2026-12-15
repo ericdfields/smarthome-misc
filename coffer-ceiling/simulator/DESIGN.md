@@ -64,7 +64,7 @@ The shapes live between `/* shapes:start` and `/* shapes:end */`, word for word 
 
 ### Built-in scene ideas
 
-Cove builds in the first three ideas of each group from examples.html: Candlelight, Sunrise and Reading nook (Everyday); Dinner party, Gallery white and Wine cellar (Company); Neon nights, Disco and Dance floor (Party); Holiday, Halloween and Valentine (Other). They live in `ideaLooks`, keep the art IDs and slider words from the examples page, and show under group headings below the main scenes. `spectra` holds all 30 idea palettes (art IDs 7 to 36), and `SCENE_SHAPES` holds a shape for each, so moving another idea into Cove is one row in `ideaLooks`. A save from before the ideas gains them once, at the end (`ideasVersion`). Gallery, Holiday and Halloween are new Studio palettes for three of them.
+Cove builds in all 30 ideas from examples.html, under the Everyday, Company, Party and Other headings below the main scenes. They live in `ideaLooks`, in art ID order (7 to 36), and keep the slider words from the examples page. `spectra` holds each idea's palette and `SCENE_SHAPES` its light shape. A save from before the ideas gains them once, at the end. A save from the first release of ideas (`ideasVersion` 1, the first three of each group) gains only the 18 new ones, so a scene you removed stays removed. Gallery, Holiday, Halloween, Snow, Coffee, Lantern, Jazz, Birthday and Stars & stripes are Studio palettes made for these scenes. The water, cloud, sun and storm effects keep their own colors.
 
 ### Room switcher
 

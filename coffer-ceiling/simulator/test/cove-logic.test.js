@@ -70,13 +70,13 @@ async function weatherRun(body, opts = {}) {
   const idea = { name: 'Idea', group: 'Party', ranges: { speed: [0, 255] }, segs: [{ fx: 'aurora' }] };
   const load = (saved) => new Function('FX', 'localStorage', 'baseLooks', 'outsideLook', 'ideaLooks', looksSrc + 'return {looks,chosen};')(FX, { getItem: () => JSON.stringify(saved) }, [{ name: 'Base' }], { name: 'Outside', segs: [{ fx: 'outside' }] }, [idea]);
   const ok = { name: 'Mine', ranges: { speed: [0, 255] }, segs: [{ fx: 'aurora' }], value: 40, mode: 'sync', fmode: 'shared', curve: 'line', zone: 0 };
-  r = load({ skyVersion: 1, ideasVersion: 1, looks: [ok, { ...ok, name: 'Ghost', segs: [{ fx: 'gone' }] }], index: 1 });
+  r = load({ skyVersion: 1, ideasVersion: 2, looks: [ok, { ...ok, name: 'Ghost', segs: [{ fx: 'gone' }] }], index: 1 });
   check(r.looks.length === 1 && r.looks[0].name === 'Mine' && r.chosen === 0, 'scene with an unknown effect is dropped and the index resets');
-  r = load({ skyVersion: 1, ideasVersion: 1, looks: [{ name: 'Old', ranges: { sat: [0, 150] }, segs: [{ fx: 'blob' }] }], index: 0 });
+  r = load({ skyVersion: 1, ideasVersion: 2, looks: [{ name: 'Old', ranges: { sat: [0, 150] }, segs: [{ fx: 'blob' }] }], index: 0 });
   check(r.looks[0].fmode === 'shared' && r.looks[0].curve === 'line' && r.looks[0].value === 50, 'older scene gets default field, curve and value');
-  r = load({ ideasVersion: 1, looks: [ok, { ...ok, name: 'Sky', segs: [{ fx: 'outside' }] }], index: 1 });
+  r = load({ ideasVersion: 2, looks: [ok, { ...ok, name: 'Sky', segs: [{ fx: 'outside' }] }], index: 1 });
   check(r.looks.length === 2 && r.chosen === 1, 'pre-Outside save that already has a sky scene gets no second one');
-  r = load({ ideasVersion: 1, looks: [ok], index: 0 });
+  r = load({ ideasVersion: 2, looks: [ok], index: 0 });
   check(r.looks[0].name === 'Outside' && r.chosen === 1, 'pre-Outside save gains the Outside scene');
   r = load({ looks: 'junk' });
   check(r.looks.length === 2 && r.looks[0].name === 'Base' && r.looks[1].name === 'Idea', 'corrupt storage falls back to the built-in scenes and ideas');
@@ -86,9 +86,16 @@ async function weatherRun(body, opts = {}) {
   check(r.looks[2] !== idea, 'the added idea is a copy, so editing it leaves the built-in one alone');
   r = load({ skyVersion: 1, looks: [ok, { ...ok, name: 'Idea' }], index: 0 });
   check(r.looks.length === 2, 'a save that already has a scene with the idea\'s name gets no second one');
+  r = load({ skyVersion: 1, ideasVersion: 1, looks: [ok, { ...ok, name: 'Idea' }], index: 0 });
+  check(r.looks.length === 2, 'a save with the first twelve ideas gains only the missing ones');
   r = load({ skyVersion: 1, ideasVersion: 1, looks: [ok], index: 0 });
+  check(r.looks.length === 2 && r.looks[1].name === 'Idea', 'a save with the first twelve ideas gains the new ones once');
+  const loadWith = (saved, ideas) => new Function('FX', 'localStorage', 'baseLooks', 'outsideLook', 'ideaLooks', looksSrc + 'return {looks,chosen};')(FX, { getItem: () => JSON.stringify(saved) }, [{ name: 'Base' }], { name: 'Outside', segs: [{ fx: 'outside' }] }, ideas);
+  r = loadWith({ skyVersion: 1, ideasVersion: 1, looks: [ok], index: 0 }, [{ ...idea, name: 'Candlelight' }, idea]);
+  check(r.looks.map(l => l.name).join() === 'Mine,Idea', 'a version 1 save where you removed one of the first twelve does not get it back');
+  r = load({ skyVersion: 1, ideasVersion: 2, looks: [ok], index: 0 });
   check(r.looks.length === 1, 'a save from after the ideas, where you removed them, stays as you left it');
-  check(/JSON\.stringify\(\{skyVersion:1,ideasVersion:1,looks,/.test(html), 'saving marks the save as having the ideas');
+  check(/JSON\.stringify\(\{skyVersion:1,ideasVersion:2,looks,/.test(html), 'saving marks the save as having the ideas');
 
   console.log('bad', bad); process.exit(bad ? 1 : 0);
 })();

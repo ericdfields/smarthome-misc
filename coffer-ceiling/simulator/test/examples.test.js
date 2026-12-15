@@ -37,7 +37,7 @@ ok('palettes match Cove.html, scenes and ideas alike', () => {
 
 ok('Cove builds in the first three ideas of each group, with the same names, sliders and art IDs', () => {
   const ideaLooks = new Function(cove.slice(cove.indexOf('const IDEA_GROUPS='), cove.indexOf('const limits=')) + ';return ideaLooks')();
-  const picked = ['Everyday', 'Company', 'Party', 'Other'].flatMap(g => api.IDEAS.filter(i => i.group === g).slice(0, 3));
+  const picked = api.IDEAS; // all 30 ideas, in art order
   assert.deepEqual(ideaLooks.map(l => l.name), picked.map(i => i.name));
   ideaLooks.forEach((l, n) => {
     const i = picked[n];
