@@ -96,11 +96,11 @@ Two [QuinLED Dig-Quads](https://quinled.info/quinled-dig-quad) running WLED driv
 | Layer | What you get | How to set it up |
 | --- | --- | --- |
 | Effects | 100+ built-in effects and palettes, per coffer or across the room | One segment per coffer, spanning its 2 outputs. For room-wide chases, sync the two controllers or drive both from xLights. |
-| Sync | All 4 coffers stay in step across both controllers | Turn on WLED UDP sync on both controllers: one sends, one receives. For frame-exact room-wide shows, send xLights to both over DDP. |
+| Sync | All 4 coffers stay in step across both controllers | Turn on WLED UDP sync on both controllers: one sends, one receives. For frame-exact room-wide shows, send xLights to both over DDP. That needs the Mac on while the show plays, so keep it for occasional shows ([animation plan](../animation-plan.md#6-extend-to-the-four-coffer-room)). |
 | Presets and playlists | Saved scenes and timed scene loops | Save warm white, task white and color scenes. Chain them in a playlist. |
 | Schedules | Lights change on time or at sunset | WLED **Time & Macros**: set your location, then sunset warm white and a midnight off. |
 | Home Assistant | Each coffer as a light, presets as a list, automations | The WLED integration finds both controllers on its own. Group them as one room light. Test that warm and cool white respond before you build automations. |
-| Custom shows | Frame-by-frame sequences, music-timed shows | Design in [xLights](https://learn.adafruit.com/lighting-led-nets-with-wled-and-xlights). Send to WLED over DDP or E1.31. Map each coffer as one prop. |
+| Custom shows | Frame-by-frame sequences, music-timed shows | Design in [xLights](https://learn.adafruit.com/lighting-led-nets-with-wled-and-xlights). Send to WLED over DDP or E1.31. Map each coffer as one prop. The Mac stays on while a show plays. |
 | Audio-reactive | Lights move to music in the room | Fit the on-board mic option on one Dig-Quad. Turn on Audio Reactive in WLED, and use its audio sync to share the sound with the other controller. |
 | Wall control | A physical button where the old dimmer was | Option 1: a momentary button wired to a Dig-Quad input, mapped to presets (tap = on/off, hold = next preset). Option 2: a Zigbee scene button through Home Assistant. |
 | Network | Steady streaming for xLights shows | Add an Ethernet board to each Dig-Quad. Wi-Fi is fine for everyday use. |

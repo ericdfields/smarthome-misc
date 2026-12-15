@@ -1,4 +1,5 @@
 <title>Coffer Cove Simulator</title>
+<meta name="claude:search" content="A browser simulator for addressable LED strips in a coffered ceiling cove, drawn as a plan view of one or four recessed coffers. Pick effects and presets, change speed, color and white temperature, and watch the cove light move, including wave-simulated water, a stable-fluids ink and smoke simulation, and music-reactive looks. Similar to a WLED effects preview or an LED mapping tool.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -124,7 +125,13 @@ legend{padding:0;margin-bottom:6px;font-size:12px;font-weight:500;letter-spacing
 .beatviz{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}
 .beatviz canvas{width:120px;height:34px;flex:none}
 .beatviz span{font-size:12.5px;color:var(--muted)}
+.beatviz{flex-wrap:wrap}
+#music{margin-left:auto}
 
+.whenbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:4px;background:var(--surface-2);border-radius:10px;padding:4px}
+.whenbar button{border:0;background:transparent;min-height:36px;border-radius:7px;font-size:13px;color:var(--muted);cursor:pointer;padding:0 4px}
+.whenbar button[aria-pressed="true"]{background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1px var(--accent)}
+.fxgroup{display:grid;gap:12px}
 .note{max-width:1180px;margin:22px auto 0;color:var(--muted);font-size:13px;display:grid;gap:6px}
 .note p{margin:0;max-width:75ch}
 </style>
@@ -147,7 +154,7 @@ legend{padding:0;margin-bottom:6px;font-size:12px;font-weight:500;letter-spacing
       <canvas id="ceiling" role="img" aria-label="Simulated ceiling"></canvas>
     </div>
     <div class="viewbar">
-      <button type="button" class="chip" id="play" aria-pressed="false">Pause</button>
+      <button type="button" class="chip" id="play">Pause</button>
       <label class="chip"><input type="checkbox" id="xray"> LED x-ray</label>
       <label class="chip" id="cansChip"><input type="checkbox" id="cans"> Can lights</label>
       <label class="chip" id="fieldChip" hidden><input type="checkbox" id="field"> Show field</label>
@@ -196,17 +203,37 @@ legend{padding:0;margin-bottom:6px;font-size:12px;font-weight:500;letter-spacing
         <p class="hint" id="pairHint"></p>
         <div class="grid" id="pairList"></div>
       </div>
-      <h3>Effects</h3>
-      <div class="grid" id="fxList"></div>
-      <h3>2D field</h3>
-      <p class="hint">A pattern moves across the ceiling, and each cove pixel shows the color at its own spot. Turn on Show field to see the pattern.</p>
-      <div class="grid" id="fx2d"></div>
-      <h3>Sound reactive</h3>
-      <p class="hint">WLED can listen through a small mic on the controller. Here a made-up 124 BPM track stands in for it.</p>
-      <div class="grid" id="fxAudio"></div>
+      <h3 id="whenLab">When you'd use it</h3>
+      <div class="whenbar" role="group" aria-labelledby="whenLab" id="fxWhen"></div>
+      <p class="hint" id="whenHint"></p>
+      <div class="fxgroup" data-group="fxList">
+        <h3>Effects</h3>
+        <div class="grid" id="fxList"></div>
+      </div>
+      <div class="fxgroup" data-group="fx2d">
+        <h3>2D field</h3>
+        <p class="hint">A pattern moves across the ceiling, and each cove pixel shows the color at its own spot. Turn on Show field to see the pattern.</p>
+        <div class="grid" id="fx2d"></div>
+      </div>
+      <div class="fxgroup" data-group="fxWater">
+        <h3>Underwater light</h3>
+        <p class="hint">Light thrown up by moving water, like the ceiling of a lit pool. Each runs a small wave simulation: ripples spread, bounce off the coffer walls and cross. Tap the ceiling to drop a ripple. These are 2D field effects too, so the cove shows the water pattern where each pixel sits. Turn on Show field to see the water.</p>
+        <div class="grid" id="fxWater"></div>
+      </div>
+      <div class="fxgroup" data-group="fxFluid">
+        <h3>Fluid motion</h3>
+        <p class="hint">A small fluid simulation: the flow carries colored dye, stays incompressible, turns along the coffer walls and rolls up into swirls. Tap the ceiling to stir. These are 2D field effects too. Turn on Show field to see the fluid.</p>
+        <div class="grid" id="fxFluid"></div>
+      </div>
+      <div class="fxgroup" data-group="fxAudio">
+        <h3>Sound reactive</h3>
+        <p class="hint">WLED can listen through a small mic on the controller. Here a made-up 124 BPM track stands in for it.</p>
+        <div class="grid" id="fxAudio"></div>
+      </div>
       <div class="beatviz" id="beatViz" hidden>
         <canvas id="bands" width="240" height="68" aria-hidden="true"></canvas>
-        <span>Simulated mic input, 124 BPM</span>
+        <span id="musicLab">Simulated mic input, 124 BPM</span>
+        <button type="button" class="chip" id="music">Stop the music</button>
       </div>
     </div>
 
@@ -261,7 +288,7 @@ legend{padding:0;margin-bottom:6px;font-size:12px;font-weight:500;letter-spacing
 
     <div class="pane" role="tabpanel" id="pane-pre" aria-labelledby="tab-pre" hidden>
       <p class="hint">WLED stores presets on the controller. A wall button, a schedule or Home Assistant can call them.</p>
-      <div class="grid" id="preList" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
+      <div class="fxgroup" id="preGroups"></div>
     </div>
   </section>
 </main>
@@ -269,6 +296,9 @@ legend{padding:0;margin-bottom:6px;font-size:12px;font-weight:500;letter-spacing
 <footer class="note">
   <p>This page simulates the look. Sizes come from your phone scans, which are good to about ±2–5 cm, so tape-measure each side before you cut strip. The 2×2 room uses your latest rescan of all four coffers. Its 0.40 m beams and 0.30 m border to the walls are assumed. Pixel counts and power use the planned 24 V WS2805 COB strip: 14 pixels per meter, 26 W/m at most.</p>
   <p>The 2D field effects (Color blob, Ripples, Aurora, Sunbeam, Two-body orbit and Spanning field) need a 2D map. You give the controller a ledmap.json that places each cove pixel on a 2D grid, with -1 for the empty cells. WLED's 2D effects, such as Metaballs, Noise2D, Soap and Plasma Ball, then run on the cove. Metaballs is the closest to Color blob. A playlist of presets, each with a different two-color palette, gives the pairing changes. WLED's docs show grid maps with gaps, but not a map that is only a ring around the edge, so test this on the first reel.</p>
+  <p>The underwater effects (Pool caustics, Sunlit shallows, Slow swell, Moonlit deep, Kelp forest and Neon lagoon) run a small wave model here: ripples spread, bounce off the coffer walls and cross, and the bright lines come from tracing light through the moving surface. Tap the ceiling to drop a ripple. WLED has no exact match, and a wave model this size is more than its built-in effects do. For the slow moves, try its built-in Pacifica (gentle ocean waves) and Lake. For the light webs, try 2D effects such as Noise2D, Soap or Distortion Waves with a blue-green palette on the same ledmap.json. Then tune speed, palette and the white channel on the first reel until it reads as water.</p>
+  <p>Overlapping waves, Breathing white, Fireplace, Afternoon sun, Three-body orbit, Storm and Smoothed bands are the looks listed in the animation plan, built here to audition them. Each one's first implementation to try on the controller is in the plan: a stock WLED effect where one fits, otherwise a small custom effect that samples only the pixel positions. Storm keeps every glow soft, with half a second up and about two seconds down, and well under three per second. Smoothed bands needs the audio-reactive WLED build and a mic on the controller. Stop the music to see it settle.</p>
+  <p>Ink swirl and Smoke drift run a small fluid simulation (stable fluids) on a grid of about 7 cm cells: about 36 × 39 cells in the single coffer, with a pressure solve and dye carried by the flow every step. Like the underwater effects, it is a browser reference for the look. The plan's route for the controller is a much coarser grid or a loop computed ahead of time.</p>
   <p>Every other effect here has a counterpart built into WLED, which ships with over a hundred more. You can run it from the WLED app, any browser or Home Assistant, and script it through WLED's JSON API.</p>
 </footer>
 
@@ -290,9 +320,10 @@ const PALS = {
   lava:    { name: 'Lava',    stops: ['#000000','#800000','#000000','#800000','#8b0000','#ff0000','#ffa500','#ffffff','#ffa500','#ff0000','#8b0000','#000000'] },
   forest:  { name: 'Forest',  stops: ['#004000','#006400','#556b2f','#228b22','#6b8e23','#2e8b57','#66cdaa','#9acd32','#228b22','#004000'] },
   candle:  { name: 'Candle',  stops: ['#ff5a00','#ff8c1a','#ffb34d','#ff7a10','#ff5a00'] },
+  lagoon:  { name: 'Lagoon',  stops: ['#ff2bd6','#7a2cff','#00e5ff','#2bff9e','#00e5ff','#7a2cff','#ff2bd6'] },
   heat:    { name: 'Heat',    stops: ['#000000','#330000','#990000','#ff3300','#ff8000','#ffcc33','#fff2c0'] },
 };
-const PAL_ORDER = ['default','color1','rainbow','party','ocean','aurora','sunset','lava','forest','candle','heat'];
+const PAL_ORDER = ['default','color1','rainbow','party','ocean','aurora','sunset','lava','forest','candle','heat','lagoon'];
 function buildLut(stops) {
   const c = stops.map(hexToRgb), L = new Float32Array(256 * 3), m = c.length - 1;
   for (let i = 0; i < 256; i++) {
@@ -319,11 +350,12 @@ function vnoise(x, y) {
 }
 
 /* ---------- Simulated audio ---------- */
-const AU = { bpm: 124, bands: new Float32Array(16), kick: 0, onset: false, beat: 0, last: -1 };
+const AU = { bpm: 124, bands: new Float32Array(16), kick: 0, onset: false, beat: 0, last: -1, on: true };
 function stepAudio(time, dt) {
   const b = time * AU.bpm / 60, beat = Math.floor(b), ph = b - beat;
-  AU.onset = beat !== AU.last && dt > 0; AU.last = beat; AU.beat = beat;
-  AU.kick = Math.exp(-ph * 6);
+  const on = AU.on ? 1 : 0;
+  AU.onset = !!on && beat !== AU.last && dt > 0; AU.last = beat; AU.beat = beat;
+  AU.kick = on * Math.exp(-ph * 6);
   const snare = beat % 2 === 1 ? Math.exp(-ph * 9) : 0;
   const hat = Math.exp(-frac(b * 2) * 16) * 0.7;
   for (let k = 0; k < 16; k++) {
@@ -333,7 +365,7 @@ function stepAudio(time, dt) {
     else if (k < 7) t = 0.22 + n * 0.45 + snare * 0.3 + AU.kick * 0.2 * (7 - k) / 4;
     else if (k < 12) t = 0.12 + n * 0.5 + snare * 0.6;
     else t = 0.04 + hat * (0.6 + 0.4 * n) + n * 0.15;
-    AU.bands[k] = Math.max(clamp(t), AU.bands[k] - dt * 2.8);
+    AU.bands[k] = Math.max(clamp(t * on), AU.bands[k] - dt * 2.8);
   }
 }
 
@@ -454,9 +486,11 @@ const FX = {
   beatripple:{ name: 'Beat ripple', sx: 'Speed', ix: null, uses: 'palette', dp: 'party', audio: true,
               r(s, n, o, env) { rippleFx(s, n, o, env.dt * s.sf, AU.onset ? 2 : 0); } },
 };
-const FX_MAIN = ['solid','breathe','rainbow','wipe','chase','theater','comet','twinkle','fire','scanner','colorloop','gradient','ripple','sunrise'];
-const FX_AUDIO = ['beat','spectrum','beatripple'];
-const FX_2D = ['blob','ripples2d','aurora','sunbeam','orbit','span'];
+const FX_MAIN = ['solid','breathe','breathewhite','rainbow','wipe','chase','theater','comet','twinkle','fire','scanner','colorloop','gradient','waves','ripple','sunrise'];
+const FX_AUDIO = ['beat','spectrum','beatripple','bands'];
+const FX_2D = ['blob','ripples2d','aurora','sunbeam','clouds','fireplace','orbit','orbit3','span','storm'];
+const FX_WATER = ['caustics','shallows','swell','moon','kelp','neon'];
+const FX_FLUID = ['ink','smoke'];
 const is2D = (s) => !!FX[s.fx].f2d;
 
 /* ---------- 2D field: metaball blob in two-color gradients ---------- */
@@ -567,12 +601,448 @@ Object.assign(FX, {
     at: metaAt },
 });
 
+/* ---------- Underwater light: a wave simulation and the light it throws on the ceiling ---------- */
+// Each water effect runs a small height-field wave model over its frame (about 5 cm cells).
+// Ripples spread, reflect off the coffer walls and interfere. The bright webs (caustics) come from
+// tracing light through the surface: each cell's light is bent by the local slope and lands where it lands.
+const WAVE_N = 56;
+function waveBump(w, x, y, r, a) {
+  const R = Math.ceil(r * 2), x0 = Math.max(1, Math.floor(x - R)), x1 = Math.min(w.nx - 2, Math.ceil(x + R));
+  const y0 = Math.max(1, Math.floor(y - R)), y1 = Math.min(w.ny - 2, Math.ceil(y + R)), r2 = r * r;
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const d2 = (i - x) ** 2 + (j - y) ** 2; w.h[j * w.nx + i] += a * Math.exp(-d2 / r2); }
+}
+function waveStep(w, damp) {
+  const { nx, ny, h, p } = w;
+  for (let j = 0; j < ny; j++) {
+    const ju = j > 0 ? j - 1 : 1, jd = j < ny - 1 ? j + 1 : ny - 2;
+    for (let i = 0; i < nx; i++) {
+      const il = i > 0 ? i - 1 : 1, ir = i < nx - 1 ? i + 1 : nx - 2, k = j * nx + i;
+      p[k] = ((h[j * nx + il] + h[j * nx + ir] + h[ju * nx + i] + h[jd * nx + i]) * 0.5 - p[k]) * damp;
+    }
+  }
+  w.h = p; w.p = h;
+}
+// Trace light through the surface into w.I (1 = flat water), then soften by one cell.
+function waveLight(w, focus) {
+  const { nx, ny, h, I, T } = w; let g2 = 0, h2s = 0;
+  for (let k = 0; k < h.length; k++) h2s += h[k] * h[k];
+  for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i, gx = h[k + 1] - h[k - 1], gy = h[k + nx] - h[k - nx]; g2 += gx * gx + gy * gy; }
+  const n = h.length, gr = Math.sqrt(g2 / n), hr = Math.sqrt(h2s / n);
+  w.gr = w.gr ? w.gr + (gr - w.gr) * 0.05 : gr; w.hr = w.hr ? w.hr + (hr - w.hr) * 0.05 : hr;
+  const D = Math.min(focus * 60, focus / (w.gr + 1e-6));
+  I.fill(0);
+  for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const k = j * nx + i, x = clamp(i + D * (h[k + 1] - h[k - 1]), 0, nx - 1.001), y = clamp(j + D * (h[k + nx] - h[k - nx]), 0, ny - 1.001);
+    const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, q = yi * nx + xi;
+    I[q] += (1 - fx) * (1 - fy); I[q + 1] += fx * (1 - fy); I[q + nx] += (1 - fx) * fy; I[q + nx + 1] += fx * fy;
+  }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; T[k] = (I[i > 0 ? k - 1 : k] + 2 * I[k] + I[i < nx - 1 ? k + 1 : k]) * 0.25; }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; I[k] = (T[j > 0 ? k - nx : k] + 2 * T[k] + T[j < ny - 1 ? k + nx : k]) * 0.25; }
+  // Edge cells get less light in, so lift them back toward 1.
+  for (let i = 0; i < nx; i++) { I[i] *= 1.6; I[(ny - 1) * nx + i] *= 1.6; }
+  for (let j = 0; j < ny; j++) { I[j * nx] *= 1.6; I[j * nx + nx - 1] *= 1.6; }
+}
+// Run the model for this frame. cfg: rate (steps per second), damp, focus, drive(w, s, I) called every step.
+function waveRun(s, env, sx, sy, cfg) {
+  const nx = Math.max(16, Math.round(WAVE_N * sx)), ny = Math.max(16, Math.round(WAVE_N * sy)), key = nx + 'x' + ny;
+  let w = s.wv, warm = 0;
+  if (!w || w.key !== key) {
+    const z = () => new Float32Array(nx * ny);
+    w = s.wv = { key, nx, ny, h: z(), p: z(), I: z(), T: z(), acc: 0, n: 0, gr: 0, hr: 0 };
+    w.I.fill(1); warm = 260;
+  }
+  const dt = env.dt * s.sf;
+  w.acc = Math.min(8, w.acc + Math.max(0, dt) * cfg.rate);
+  let steps = Math.floor(w.acc); w.acc -= steps; steps += warm;
+  if (w.drop) { waveBump(w, w.drop[0] * (nx - 1), w.drop[1] * (ny - 1), 2.6, 1.6); w.drop = null; steps = Math.max(steps, 1); }
+  for (let q = 0; q < steps; q++) { w.n++; cfg.drive(w, s); waveStep(w, cfg.damp); }
+  if (steps) waveLight(w, cfg.focus);
+  return w;
+}
+// Bilinear read of a wave grid at frame position (u, v).
+function waveAt(w, a, u, v) {
+  const x = clamp(u, 0, 1) * (w.nx - 1.001), y = clamp(v, 0, 1) * (w.ny - 1.001), xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, k = yi * w.nx + xi;
+  return (a[k] * (1 - fx) + a[k + 1] * fx) * (1 - fy) + (a[k + w.nx] * (1 - fx) + a[k + w.nx + 1] * fx) * fy;
+}
+const R01 = Math.random;
+// Disturbances
+const chop = (w, n, a) => { for (let q = 0; q < n; q++) waveBump(w, 1 + R01() * (w.nx - 2), 1 + R01() * (w.ny - 2), 1.8 + R01() * 1.6, (R01() - 0.5) * a); };
+const drop = (w, p, a, r = 2.4) => { if (R01() < p) waveBump(w, 2 + R01() * (w.nx - 4), 2 + R01() * (w.ny - 4), r, a * (0.6 + 0.8 * R01())); };
+// A swell: waves fed in along one wall, with a slowly wandering phase so the pattern never repeats.
+function feedWall(w, side, period, a, phase) {
+  const om = 2 * Math.PI / period, t = w.n;
+  if (side === 'left' || side === 'right') {
+    const i = side === 'left' ? 1 : w.nx - 2;
+    for (let j = 1; j < w.ny - 1; j++) w.h[j * w.nx + i] += a * Math.sin(om * t + phase + 0.6 * Math.sin(j * 0.11 + t * 0.004));
+  } else {
+    const j = side === 'top' ? 1 : w.ny - 2;
+    for (let i = 1; i < w.nx - 1; i++) w.h[j * w.nx + i] += a * Math.sin(om * t + phase + 0.6 * Math.sin(i * 0.13 - t * 0.003));
+  }
+}
+// Swimmers: points that move through the water and push it, leaving wakes.
+function swim(w, s, k, a) {
+  const t = w.n * 0.004;
+  for (let q = 0; q < k; q++) {
+    const ph = s.seed + q * 2.1;
+    const x = (0.5 + 0.38 * Math.sin(t * (0.9 + 0.23 * q) + ph)) * (w.nx - 1), y = (0.5 + 0.38 * Math.sin(t * (0.7 + 0.31 * q) * 1.3 + ph * 1.7)) * (w.ny - 1);
+    waveBump(w, x, y, 2.2, a * Math.sin(w.n * 0.35 + q));
+  }
+}
+const mix3 = (a, b, m, o, k, g = 1) => { o[k] = Math.min(1, (a[0] + (b[0] - a[0]) * m) * g); o[k + 1] = Math.min(1, (a[1] + (b[1] - a[1]) * m) * g); o[k + 2] = Math.min(1, (a[2] + (b[2] - a[2]) * m) * g); };
+const UW = {
+  poolDeep: hexToRgb('#03334a'), poolMid: hexToRgb('#0b93b5'), poolHi: hexToRgb('#dcfcff'),
+  shoal: hexToRgb('#0f9e93'), sand: hexToRgb('#ffd48a'),
+  swellLo: hexToRgb('#03154a'), swellHi: hexToRgb('#13aac2'),
+  night: hexToRgb('#020a1f'), moon: hexToRgb('#a8c8ff'),
+  kelpLo: hexToRgb('#06261a'), kelpHi: hexToRgb('#b6e05c'),
+};
+// Light (1 = flat water) and height (about -1..1) at (u, v).
+const wLight = (s, u, v) => (s.wv ? waveAt(s.wv, s.wv.I, u, v) : 1);
+const wHeight = (s, u, v) => (s.wv ? clamp(waveAt(s.wv, s.wv.h, u, v) / (2.5 * s.wv.hr + 1e-6), -1, 1) : 0);
+const WAVES = {
+  // Busy pool: two swimmers, wind chop and the odd splash.
+  caustics: { rate: 46, damp: 0.986, focus: 1.5, drive(w, s) { swim(w, s, 2, 0.5); chop(w, 1 + Math.round(s.I * 4), 0.5); drop(w, 0.01, 2); } },
+  // Shallow, sunny water: fine wind chop, strong focusing.
+  shallows: { rate: 40, damp: 0.975, focus: 2.1, drive(w, s) { chop(w, 2 + Math.round(s.I * 6), 0.45); } },
+  // Long swells fed from two walls; they reflect and cross into a slow sloshing pattern.
+  swell: { rate: 26, damp: 0.995, focus: 0.9, drive(w, s) { const a = 0.05 + s.I * 0.12; feedWall(w, 'left', 46, a, 0); feedWall(w, 'top', 61, a * 0.7, 1.3); } },
+  // Still night water: a rare drop, rings that travel far.
+  moon: { rate: 32, damp: 0.996, focus: 1.6, drive(w, s) { drop(w, 0.006 + s.I * 0.02, 1.3, 3); chop(w, 1, 0.12); } },
+  // Gentle swell from one side bends the light shafts.
+  kelp: { rate: 24, damp: 0.994, focus: 1.1, drive(w, s) { feedWall(w, 'left', 52, 0.06 + s.I * 0.08, 0); chop(w, 1, 0.15); } },
+  // Lots of drops, quick to settle.
+  neon: { rate: 50, damp: 0.982, focus: 1.6, drive(w, s) { drop(w, 0.05 + s.I * 0.12, 2.2, 2.2); chop(w, 1, 0.3); } },
+};
+const waterStep = (s, env, sx, sy) => { waveRun(s, env, sx, sy, WAVES[s.fx]); };
+const tmp3 = [0, 0, 0];
+Object.assign(FX, {
+  caustics: { name: 'Pool caustics', sx: 'Wave speed', ix: 'Activity', uses: 'water', f2d: true, water: true, step: waterStep,
+    at(s, u, v, sx, sy, o, k) {
+      const L = wLight(s, u, v), c = clamp((L - 0.8) * 0.85), hh = wHeight(s, u, v);
+      mix3(UW.poolDeep, UW.poolMid, 0.5 + 0.35 * hh, tmp3, 0, 0.5);
+      o[k] = Math.min(1, tmp3[0] + UW.poolHi[0] * c); o[k + 1] = Math.min(1, tmp3[1] + UW.poolHi[1] * c); o[k + 2] = Math.min(1, tmp3[2] + UW.poolHi[2] * c);
+    } },
+  shallows: { name: 'Sunlit shallows', sx: 'Wave speed', ix: 'Wind chop', uses: 'water', f2d: true, water: true, step: waterStep,
+    at(s, u, v, sx, sy, o, k) {
+      const L = wLight(s, u, v), c = clamp((L - 0.75) * 0.75);
+      const sun = smooth(0.25, 0.85, vnoise(u * sx * 1.1 - s.t * 0.03 + s.seed, v * sy * 1.1 + 2)), g = 0.3 + 0.35 * sun;
+      o[k] = Math.min(1, UW.shoal[0] * g + UW.sand[0] * c * (0.5 + 0.5 * sun));
+      o[k + 1] = Math.min(1, UW.shoal[1] * g + UW.sand[1] * c * (0.5 + 0.5 * sun));
+      o[k + 2] = Math.min(1, UW.shoal[2] * g + UW.sand[2] * c * (0.5 + 0.5 * sun));
+    } },
+  swell: { name: 'Slow swell', sx: 'Wave speed', ix: 'Swell height', uses: 'water', f2d: true, water: true, step: waterStep,
+    at(s, u, v, sx, sy, o, k) {
+      const hh = wHeight(s, u, v), m = 0.5 + 0.5 * hh, c = clamp((wLight(s, u, v) - 0.9) * 0.5) * 0.5;
+      mix3(UW.swellLo, UW.swellHi, m, o, k, 0.25 + 0.6 * m * m);
+      o[k] = Math.min(1, o[k] + 0.6 * c); o[k + 1] = Math.min(1, o[k + 1] + 0.9 * c); o[k + 2] = Math.min(1, o[k + 2] + c);
+    } },
+  moon: { name: 'Moonlit deep', sx: 'Wave speed', ix: 'Drops', uses: 'water', f2d: true, water: true, step: waterStep,
+    at(s, u, v, sx, sy, o, k) {
+      // A soft moon path drifts across; ripples passing through it catch the light.
+      const mp = 0.5 + 0.42 * Math.sin(s.t * 0.13 + s.seed), dp = (u - mp) * sx, path = Math.exp(-dp * dp / 0.06);
+      const L = wLight(s, u, v), c = clamp((L - 0.85) * 0.9) * (0.25 + 0.75 * path), g = 0.8 + 0.5 * wHeight(s, u, v) + 1.8 * path;
+      o[k] = Math.min(1, UW.night[0] * g + UW.moon[0] * c * 0.8); o[k + 1] = Math.min(1, UW.night[1] * g + UW.moon[1] * c * 0.8); o[k + 2] = Math.min(1, UW.night[2] * g * 1.6 + UW.moon[2] * c * 0.8);
+    } },
+  kelp: { name: 'Kelp forest', sx: 'Wave speed', ix: 'Swell height', uses: 'water', f2d: true, water: true, step: waterStep,
+    at(s, u, v, sx, sy, o, k) {
+      // Light shafts, bent sideways by the slope of the surface above them.
+      const w = s.wv, e = 0.02, bend = w ? (waveAt(w, w.h, u + e, v) - waveAt(w, w.h, u - e, v)) / (w.hr * 2 + 1e-6) : 0;
+      const x = u * sx * 3 + bend * 0.25, y = v * sy * 3;
+      const d = x * 0.85 + y * 0.5 + 0.5 * vnoise(x * 0.3 + s.seed, y * 0.3 + s.t * 0.05);
+      const shaft = Math.pow(0.5 + 0.5 * Math.sin(d * 2.1 - s.t * 0.2), 7);
+      const c = clamp((wLight(s, u, v) - 0.9) * 0.6) * 0.5;
+      mix3(UW.kelpLo, UW.kelpHi, shaft, o, k, 0.45 + 0.55 * shaft);
+      o[k] = Math.min(1, o[k] + 0.7 * c); o[k + 1] = Math.min(1, o[k + 1] + 0.9 * c); o[k + 2] = Math.min(1, o[k + 2] + 0.4 * c);
+    } },
+  neon: { name: 'Neon lagoon', sx: 'Wave speed', ix: 'Drops', uses: 'palette', dp: 'lagoon', f2d: true, water: true, step: waterStep,
+    at(s, u, v, sx, sy, o, k) {
+      const L = wLight(s, u, v), c = clamp((L - 0.7) * 0.8), hh = wHeight(s, u, v);
+      P(s, 0.5 + hh * 0.35 + s.t * 0.05 + c * 0.1, o, k, 0.08 + 0.92 * c);
+    } },
+});
+
+/* ---------- More looks from the animation plan ---------- */
+// The frame's size in meters (set by step2D), so radii are real distances and circles stay round.
+const fm = (s) => s.frm || { w: 3.2, h: 2.96 };
+const SUN_HI = hexToRgb('#ffb35c'), SUN_BASE = hexToRgb('#5a4a3a');
+const STORM_BASE = hexToRgb('#2a3a5e'), STORM_GLOW = hexToRgb('#c9c4ff');
+Object.assign(FX, {
+  waves: { name: 'Overlapping waves', sx: 'Drift', ix: 'Wave depth', uses: 'palette', dp: 'ocean',
+    // A traveling gradient with two brightness waves on top, moving opposite ways at different speeds.
+    // Each wave fits a whole number of times into the strip, so a full ring joins with no seam at A.
+    r(s, n, o) {
+      const t = s.t, dep = 0.15 + s.I * 0.7;
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n;
+        const w1 = Math.sin(2 * Math.PI * (2 * u - 0.07 * t)), w2 = Math.sin(2 * Math.PI * (3 * u + 0.045 * t) + 1.3);
+        P(s, u + t * 0.02, o, i * 3, 1 - dep + dep * (0.5 + 0.25 * w1 + 0.25 * w2));
+      }
+    } },
+  breathewhite: { name: 'Breathing white', sx: 'Breath speed', ix: 'Warmth swing', uses: 'white',
+    r(s, n, o) { o.fill(0, 0, n * 3); },
+    // One white level and one color temperature for the whole segment, as WLED drives the WS2805 whites.
+    // The temperature swings from the White temperature setting toward cooler white and back.
+    wcct(s) {
+      const lvl = s.white > 0 ? s.white : 180, lo = s.cct, hi = Math.min(6500, lo + 300 + s.I * 2700);
+      const m = 0.5 - 0.5 * Math.cos(s.t * 2 * Math.PI / 24), k = lo + (hi - lo) * m;
+      // Hold brightness steady: in this simulator cool white reads brighter per unit, so scale it to match.
+      const x = (k - 2700) / 3800, norm = 0.697 / (0.697 * (1 - x) + 0.851 * x);
+      return [lvl * norm, k];
+    } },
+  fireplace: { name: 'Fireplace', sx: 'Flicker', ix: 'Glow size', uses: 'palette', dp: 'candle', f2d: true,
+    // A pool of firelight on the bottom wall. Neighboring pixels share one slow noise source, so the pool
+    // brightens, dims and shifts as a whole, with gentle local variation on a 0.6 m scale on top.
+    step(s) {
+      const t = s.t * 0.5;
+      s.fp = s.fp || {};
+      s.fp.x = 0.5 + 0.12 * (vnoise(s.seed, t * 0.3) * 2 - 1);
+      s.fp.lv = 0.72 + 0.28 * vnoise(s.seed + 7, t * 0.9);
+      s.fp.r = (0.9 + s.I * 1.4) * (0.9 + 0.1 * vnoise(s.seed + 3, t * 0.6));
+    },
+    at(s, u, v, sx, sy, o, k) {
+      const f = fm(s), p = s.fp, t = s.t * 0.5;
+      const dx = (u - p.x) * f.w, dy = (v - 1.02) * f.h, d2 = (dx * dx + dy * dy) / (p.r * p.r);
+      const loc = 0.82 + 0.36 * vnoise(u * f.w * 1.6 + s.seed, v * f.h * 1.6 + t * 1.4);
+      const h = clamp(Math.exp(-d2 * 1.6) * p.lv * loc);
+      P(s, 0.1 + h * 0.8, o, k, 0.05 + 0.95 * Math.pow(h, 1.2));
+    } },
+  clouds: { name: 'Afternoon sun', sx: 'Sun speed', ix: 'Cloud cover', uses: 'own', f2d: true,
+    // The plan's sun sweep: a 1.2 m patch eases from one side wall to the other and back (about two minutes
+    // at the middle speed), a quarter of the way down from the top wall, so the top wall stays lit.
+    // A broad cloud mask drifts left to right, so its shadows cross neighboring walls the same way.
+    step(s) {
+      const f = fm(s);
+      s.sp = [0.5 - 0.5 * Math.cos(2 * Math.PI * s.t / 120), 0.25];
+      s.sr = 1.2 * Math.min(1, Math.min(f.w, f.h) / 2.96);
+    },
+    at(s, u, v, sx, sy, o, k) {
+      const f = fm(s), dx = (u - s.sp[0]) * f.w, dy = (v - s.sp[1]) * f.h;
+      const w = Math.max(0, 1 - (dx * dx + dy * dy) / (s.sr * s.sr));
+      const cx = u * f.w / 1.5 - s.t * 0.035, cy = v * f.h / 1.5 + 3;
+      const cl = smooth(0.35, 0.75, 0.65 * vnoise(cx + s.seed, cy) + 0.35 * vnoise(cx * 2.1 + 9, cy * 2.1 + s.t * 0.01));
+      const hl = w * w * (1 - 0.85 * s.I * cl), bs = 0.3 * (1 - 0.3 * s.I * cl);
+      for (let c = 0; c < 3; c++) o[k + c] = SUN_BASE[c] * bs * (1 - hl) + SUN_HI[c] * hl;
+    } },
+  orbit3: { name: 'Three-body orbit', sx: 'Orbit speed', ix: 'Glow size', uses: 'palette', dp: 'lagoon', f2d: true,
+    // Three lights chase each other around a figure eight, the shape of a known stable three-body orbit.
+    // Their glows add, and a soft curve keeps the overlap from clipping to a flat white plateau.
+    step(s, env, sx, sy) {
+      const th = s.t * 0.45, rot = s.t * 0.05 + s.seed, cr = Math.cos(rot), sr = Math.sin(rot);
+      if (!s.p3) { s.p3 = [[0, 0], [0, 0], [0, 0]]; s.c3 = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; }
+      for (let i = 0; i < 3; i++) {
+        const a = th + i * 2 * Math.PI / 3, x = 0.36 * Math.sin(a), y = 0.2 * Math.sin(2 * a);
+        s.p3[i][0] = 0.5 + (x * cr - y * sr) / sx; s.p3[i][1] = 0.5 + (x * sr + y * cr) / sy;
+        P(s, i / 3 + s.t * 0.01, s.c3[i], 0);
+      }
+    },
+    at(s, u, v, sx, sy, o, k) {
+      const sig2 = (0.12 + s.I * 0.3) ** 2; let r = 0, g = 0, b = 0, e = 0;
+      for (let i = 0; i < 3; i++) {
+        const p = s.p3[i], c = s.c3[i], d2 = ((u - p[0]) * sx) ** 2 + ((v - p[1]) * sy) ** 2, gi = Math.exp(-d2 / sig2);
+        r += c[0] * gi; g += c[1] * gi; b += c[2] * gi; e += gi;
+      }
+      // Color: the glow-weighted mix. Level: 1 - e^(-1.6 e), which keeps rising smoothly and never flat-tops.
+      const m = e > 1e-5 ? (1 - Math.exp(-1.6 * e)) / e : 1.6;
+      o[k] = r * m; o[k + 1] = g * m; o[k + 2] = b * m;
+    } },
+  storm: { name: 'Storm', sx: 'Wind', ix: 'Storm depth', uses: 'own', f2d: true,
+    // Dark clouds roll over slate blue. Every few seconds a soft, distant glow swells and fades somewhere under them:
+    // half a second up and about two seconds down, never a sharp flash. Glows run on real time, so the Wind
+    // setting moves the clouds but never speeds a glow up. The seed fixes the sequence, so a storm can replay.
+    step(s) {
+      const gap = 6 - s.I * 3, t = s.raw, idx = Math.floor(t / gap), sd = Math.floor(s.seed * 1000);
+      s.gl = s.gl || []; s.gl.length = 0;
+      for (let q = idx - 1; q <= idx; q++) {
+        const age = t - (q + 0.15 + 0.6 * h2(q, sd)) * gap;
+        if (age < 0 || age > 4.5) continue;
+        const env = age < 0.5 ? smooth(0, 0.5, age) : Math.exp(-(age - 0.5) * 1.4);
+        s.gl.push({ x: 0.15 + 0.7 * h2(q, sd + 1), y: 0.15 + 0.7 * h2(q, sd + 2), r: 0.8 + 0.6 * h2(q, sd + 3), a: env * (0.3 + 0.25 * s.I) });
+      }
+    },
+    at(s, u, v, sx, sy, o, k) {
+      const f = fm(s), cx = u * f.w / 1.8 - s.t * 0.06, cy = v * f.h / 1.8 + s.t * 0.015;
+      const c = 0.6 * vnoise(cx + s.seed, cy) + 0.4 * vnoise(cx * 2.3 + 5, cy * 2.3 - s.t * 0.02);
+      const dark = 0.45 * (1 - (0.3 + 0.35 * s.I) * smooth(0.3, 0.8, c));
+      let g = 0;
+      for (const e of s.gl) { const dx = (u - e.x) * f.w, dy = (v - e.y) * f.h; g += e.a * Math.exp(-(dx * dx + dy * dy) / (e.r * e.r)); }
+      g *= 0.5 + 0.5 * c;
+      for (let q = 0; q < 3; q++) o[k + q] = Math.min(1, STORM_BASE[q] * dark + STORM_GLOW[q] * g);
+    } },
+  bands: { name: 'Smoothed bands', sx: 'Smoothing', ix: 'Gain', uses: 'palette', dp: 'sunset', audio: true,
+    // Four broad bands (bass, low mids, high mids, treble), each eased in and out, each owning a quarter of the
+    // strip with soft joins. With no sound they settle to a steady glow at the rest level and stop moving.
+    r(s, n, o, env) {
+      const G = [[0, 3], [3, 7], [7, 12], [12, 16]], dt = env.dt, rel = 0.3 + (1 - s.speed / 255) * 1.5;
+      if (!s.bs) { s.bs = new Float32Array(4); s.bh = 0; }
+      let e = 0;
+      for (let b = 0; b < 4; b++) {
+        let m = 0; for (let q = G[b][0]; q < G[b][1]; q++) m += AU.bands[q]; m /= G[b][1] - G[b][0];
+        const tau = m > s.bs[b] ? 0.1 : rel;
+        if (dt > 0) s.bs[b] += (m - s.bs[b]) * (1 - Math.exp(-dt / tau));
+        e += s.bs[b];
+      }
+      if (e > 0.01) s.bh += dt * 0.02 * e;
+      const gain = 0.5 + s.I * 1.2, rest = 0.3;
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n, x = u * 4 - 0.5, b0 = Math.floor(x), fr = smooth(0, 1, x - b0);
+        const lvl = s.bs[(b0 + 4) % 4] * (1 - fr) + s.bs[(b0 + 5) % 4] * fr;
+        P(s, u + s.bh, o, i * 3, rest + (1 - rest) * clamp(lvl * gain));
+      }
+    } },
+});
+
+/* ---------- Fluid: a coarse stable-fluids solver ---------- */
+// A velocity field on a grid of about 7 cm cells, with colored dye carried along by it. Each step moves the flow
+// along itself (semi-Lagrangian advection), removes any squeeze or stretch with a pressure solve so the fluid
+// stays incompressible, and adds vorticity confinement so swirls survive on a coarse grid. The walls are solid:
+// flow turns along them. Unlike the underwater effects, which model a surface wave, this is the body of a fluid.
+const FL_N = 36;
+function flMake(nx, ny, key) {
+  const z = () => new Float32Array(nx * ny);
+  return { key, nx, ny, u: z(), v: z(), u0: z(), v0: z(), p: z(), dv: z(), cu: z(), r: z(), g: z(), b: z(), r0: z(), g0: z(), b0: z(), acc: 0, n: 0 };
+}
+// Walls: no flow through them, free slip along them.
+function flWalls(f, u, v) {
+  const { nx, ny } = f;
+  for (let j = 0; j < ny; j++) { const a = j * nx, z = a + nx - 1; u[a] = -u[a + 1]; u[z] = -u[z - 1]; v[a] = v[a + 1]; v[z] = v[z - 1]; }
+  for (let i = 0; i < nx; i++) { const a = i, z = (ny - 1) * nx + i; v[a] = -v[a + nx]; v[z] = -v[z - nx]; u[a] = u[a + nx]; u[z] = u[z - nx]; }
+}
+function flCopyEdge(f, a) {
+  const { nx, ny } = f;
+  for (let j = 0; j < ny; j++) { a[j * nx] = a[j * nx + 1]; a[j * nx + nx - 1] = a[j * nx + nx - 2]; }
+  for (let i = 0; i < nx; i++) { a[i] = a[i + nx]; a[(ny - 1) * nx + i] = a[(ny - 2) * nx + i]; }
+}
+function flRead(f, a, x, y) {
+  x = clamp(x, 1, f.nx - 2.001); y = clamp(y, 1, f.ny - 2.001);
+  const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, k = yi * f.nx + xi;
+  return (a[k] * (1 - fx) + a[k + 1] * fx) * (1 - fy) + (a[k + f.nx] * (1 - fx) + a[k + f.nx + 1] * fx) * fy;
+}
+function flAdvect(f, dst, src, fade) {
+  const { nx, ny, u, v } = f;
+  for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; dst[k] = flRead(f, src, i - u[k], j - v[k]) * fade; }
+}
+// Divergence of the flow; the pressure solve drives it toward zero.
+function flDiv(f) {
+  const { nx, ny, u, v, dv } = f; let sum = 0;
+  for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; dv[k] = 0.5 * (u[k + 1] - u[k - 1] + v[k + nx] - v[k - nx]); sum += Math.abs(dv[k]); }
+  return sum / ((nx - 2) * (ny - 2));
+}
+// Pressure: over-relaxed Gauss-Seidel, starting from the last step's pressure so a few sweeps are enough.
+function flProject(f, iters) {
+  const { nx, ny, u, v, p, dv } = f;
+  flDiv(f);
+  for (let it = 0; it < iters; it++) {
+    for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; p[k] += 1.7 * ((p[k - 1] + p[k + 1] + p[k - nx] + p[k + nx] - dv[k]) * 0.25 - p[k]); }
+    flCopyEdge(f, p);
+  }
+  for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; u[k] -= 0.5 * (p[k + 1] - p[k - 1]); v[k] -= 0.5 * (p[k + nx] - p[k - nx]); }
+  flWalls(f, u, v);
+}
+function flVorticity(f, eps) {
+  const { nx, ny, u, v, cu } = f;
+  for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; cu[k] = 0.5 * (v[k + 1] - v[k - 1] - (u[k + nx] - u[k - nx])); }
+  for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) {
+    const k = j * nx + i, gx = 0.5 * (Math.abs(cu[k + 1]) - Math.abs(cu[k - 1])), gy = 0.5 * (Math.abs(cu[k + nx]) - Math.abs(cu[k - nx]));
+    const L = Math.hypot(gx, gy) + 1e-5;
+    u[k] += eps * (gy / L) * cu[k]; v[k] -= eps * (gx / L) * cu[k];
+  }
+}
+// Push the fluid at (x, y) in cells, in direction (dx, dy), and pour dye of color c.
+function flPush(f, x, y, rad, dx, dy, c, amt) {
+  const { nx, ny } = f, R = Math.ceil(rad * 2), r2 = rad * rad;
+  for (let j = Math.max(1, Math.floor(y - R)); j <= Math.min(ny - 2, Math.ceil(y + R)); j++)
+    for (let i = Math.max(1, Math.floor(x - R)); i <= Math.min(nx - 2, Math.ceil(x + R)); i++) {
+      const k = j * nx + i, w = Math.exp(-((i - x) ** 2 + (j - y) ** 2) / r2);
+      f.u[k] += dx * w; f.v[k] += dy * w;
+      if (c) { f.r[k] += c[0] * amt * w; f.g[k] += c[1] * amt * w; f.b[k] += c[2] * amt * w; }
+    }
+}
+function flStep(f, cfg, s) {
+  cfg.drive(f, s);
+  if (f.stir) { const [a, b] = f.stir; flPush(f, a * (f.nx - 1), b * (f.ny - 1), 3, 0, -1.2, cfg.stirColor(s), 0.6); f.stir = null; }
+  flVorticity(f, cfg.swirl(s));
+  flProject(f, 20);
+  f.u0.set(f.u); f.v0.set(f.v);
+  flAdvect(f, f.u, f.u0, cfg.drag); flAdvect(f, f.v, f.v0, cfg.drag); flWalls(f, f.u, f.v);
+  flProject(f, 20);
+  f.r0.set(f.r); f.g0.set(f.g); f.b0.set(f.b);
+  flAdvect(f, f.r, f.r0, cfg.fade); flAdvect(f, f.g, f.g0, cfg.fade); flAdvect(f, f.b, f.b0, cfg.fade);
+  flCopyEdge(f, f.r); flCopyEdge(f, f.g); flCopyEdge(f, f.b);
+  // Keep speeds under about one cell per step so advection stays stable.
+  for (let k = 0; k < f.u.length; k++) { const sp = Math.hypot(f.u[k], f.v[k]); if (sp > 1.2) { f.u[k] *= 1.2 / sp; f.v[k] *= 1.2 / sp; } }
+  f.n++;
+}
+const FLUIDS = {
+  // Two jets on opposite sides of a slowly turning circle pour the two colors of the pair, aimed mostly along
+  // the walls and a little inward, so the ink circles the coffer, rolls up into swirls and winds together.
+  ink: { rate: 30, drag: 0.999, fade: 0.996, swirl: (s) => 0.04 + s.I * 0.22, stirColor: (s) => s.ca,
+    drive(f, s) {
+      const th = f.n * 0.004 + s.seed, cx = (f.nx - 1) / 2, cy = (f.ny - 1) / 2, R = 0.4 * Math.min(f.nx, f.ny);
+      for (let q = 0; q < 2; q++) {
+        const a = th + q * Math.PI, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a), d = a + Math.PI / 2 + 0.45 + 0.3 * Math.sin(f.n * 0.011 + q * 2);
+        const pulse = 0.5 + 0.5 * vnoise(s.seed + q * 11, f.n * 0.01);
+        flPush(f, x, y, 2.2, Math.cos(d) * 0.09 * pulse, Math.sin(d) * 0.09 * pulse, q ? s.cb : s.ca, 0.07 * pulse);
+      }
+    } },
+  // A soft source near the bottom wall lets out a slow plume along it. A gentle draft turns around the room
+  // (a uniform push would just be cancelled by the walls), so the smoke drifts around the coffer and curls as it goes.
+  smoke: { rate: 26, drag: 0.998, fade: 0.996, swirl: (s) => 0.02 + s.I * 0.14, stirColor: (s) => s.c3s,
+    drive(f, s) {
+      const w = f.n * 0.006, a = -0.35 + 0.5 * (vnoise(s.seed, w) - 0.5);
+      s.c3s = s.c3s || [0, 0, 0]; P(s, 0.2 + 0.6 * vnoise(s.seed + 4, w * 0.5), s.c3s, 0);
+      flPush(f, f.nx * 0.2, f.ny * 0.85, 2.4, Math.cos(a) * 0.06, Math.sin(a) * 0.06, s.c3s, 0.07);
+      const cx = (f.nx - 1) / 2, cy = (f.ny - 1) / 2, c = 0.00012;
+      for (let j = 1; j < f.ny - 1; j++) for (let i = 1; i < f.nx - 1; i++) { const k = j * f.nx + i; f.u[k] += c * (j - cy); f.v[k] -= c * (i - cx); }
+    } },
+};
+function fluidStep(s, env, sx, sy) {
+  const cfg = FLUIDS[s.fx], nx = Math.max(16, Math.round(FL_N * sx)), ny = Math.max(16, Math.round(FL_N * sy)), key = s.fx + nx + 'x' + ny;
+  if (s.fx === 'ink') pairColors(s, 12);
+  let f = s.fl, warm = 0;
+  if (!f || f.key !== key) { f = s.fl = flMake(nx, ny, key); warm = 200; }
+  f.acc = Math.min(4, f.acc + Math.max(0, env.dt * s.sf) * cfg.rate);
+  let steps = Math.floor(f.acc); f.acc -= steps; steps += warm;
+  if (f.stir) steps = Math.max(steps, 1);
+  for (let q = 0; q < steps; q++) flStep(f, cfg, s);
+}
+const flDye = (s, a, u, v) => (s.fl ? flRead(s.fl, a, u * (s.fl.nx - 1), v * (s.fl.ny - 1)) : 0);
+const INK_BG = hexToRgb('#0a0f24');
+Object.assign(FX, {
+  ink: { name: 'Ink swirl', sx: 'Flow speed', ix: 'Swirl', uses: 'pairs', f2d: true, fluid: true, pairs: true, step: fluidStep,
+    at(s, u, v, sx, sy, o, k) {
+      const d = [flDye(s, s.fl && s.fl.r, u, v), flDye(s, s.fl && s.fl.g, u, v), flDye(s, s.fl && s.fl.b, u, v)];
+      for (let c = 0; c < 3; c++) o[k + c] = INK_BG[c] * 0.5 + (1 - Math.exp(-1.5 * d[c]));
+    } },
+  smoke: { name: 'Smoke drift', sx: 'Flow speed', ix: 'Swirl', uses: 'palette', dp: 'candle', f2d: true, fluid: true, step: fluidStep,
+    at(s, u, v, sx, sy, o, k) {
+      const d = [flDye(s, s.fl && s.fl.r, u, v), flDye(s, s.fl && s.fl.g, u, v), flDye(s, s.fl && s.fl.b, u, v)];
+      for (let c = 0; c < 3; c++) o[k + c] = 0.03 + 0.97 * (1 - Math.exp(-1.2 * d[c]));
+    } },
+});
+
+// When each effect suits: everyday, company (guests over), party, other (wake-up and setup checks).
+const WHEN = [
+  ['everyday', 'Everyday', 'Calm light for ordinary evenings at home.'],
+  ['company', 'Company', 'Guests over: more color and motion, still easy to talk under.'],
+  ['party', 'Party', 'Bright, fast, or keyed to the music.'],
+  ['other', 'Other', 'Wake-up light, and checking the strip after you install it.'],
+];
+const FX_WHEN = {
+  solid: 'everyday', breathe: 'everyday', gradient: 'everyday', aurora: 'everyday', sunbeam: 'everyday', swell: 'everyday', moon: 'everyday', kelp: 'everyday',
+  blob: 'company', comet: 'company', twinkle: 'company', fire: 'company', ripple: 'company', ripples2d: 'company', orbit: 'company', span: 'company', caustics: 'company', shallows: 'company',
+  rainbow: 'party', chase: 'party', theater: 'party', colorloop: 'party', scanner: 'party', beat: 'party', spectrum: 'party', beatripple: 'party', neon: 'party',
+  wipe: 'other', sunrise: 'other',
+  waves: 'everyday', breathewhite: 'everyday', fireplace: 'everyday', clouds: 'everyday', smoke: 'everyday',
+  orbit3: 'company', storm: 'company', bands: 'company', ink: 'company',
+};
+for (const id in FX) FX[id].when = FX_WHEN[id] || 'other';
+
 function step2D(s, env, fr) {
   if (s.stepAt === S.time && env.dt > 0) return;
   s.stepAt = S.time;
   refreshLut(s);
   s.I = s.intensity / 255; s.sf = 0.08 + Math.pow(s.speed / 255, 1.6) * 3;
-  s.t += env.dt * s.sf; s.raw += env.dt;
+  s.t += env.dt * s.sf; s.raw += env.dt; s.frm = fr;
   const [sx, sy] = frameScale(fr);
   FX[s.fx].step(s, env, sx, sy);
   s.ready = s.fx;
@@ -626,7 +1096,7 @@ function newSeg() {
            size: 150, count: 3, pair: 'cycle', bl: null, ca: null, cb: null, stepAt: -1 };
 }
 function cloneSeg(s, k) {
-  const c = Object.assign(newSeg(), s); c.c1 = s.c1.slice(); c.st = null; c.lutKey = ''; c.bl = null; c.ca = null; c.cb = null; c.drops = null; c.ready = null; c.stepAt = -1;
+  const c = Object.assign(newSeg(), s); c.c1 = s.c1.slice(); c.st = null; c.lutKey = ''; c.bl = null; c.ca = null; c.cb = null; c.drops = null; c.wv = null; c.fl = null; c.bs = null; c.fp = null; c.gl = null; c.p3 = null; c.c3 = null; c.c3s = null; c.frm = null; c.ready = null; c.stepAt = -1;
   c.t = s.t + k * 0.7; c.raw = s.raw; c.seed = Math.random() * 100; return c;
 }
 const S = {
@@ -763,7 +1233,9 @@ function compute(dt) {
     const { s, o, map } = src[oi], n = ns[oi], Pn = out.P, d = disp[oi];
     s.onLv += ((s.on ? 1 : 0) - s.onLv) * kk;
     const lev = S.level * S.briLv * (S.mode === 'each' ? s.onLv : 1);
-    const w = s.white / 255, mix = (s.cct - 2700) / 3800, ww = w * (1 - mix), cw = w * mix;
+    // An effect that drives the white channel itself (Breathing white) returns its own level and temperature.
+    const wc = FX[s.fx].wcct ? FX[s.fx].wcct(s) : null;
+    const w = (wc ? wc[0] : s.white) / 255, mix = ((wc ? wc[1] : s.cct) - 2700) / 3800, ww = w * (1 - mix), cw = w * mix;
     let duty = 0;
     for (let j = 0; j < Pn; j++) {
       const li = map(Math.min(n - 1, Math.floor(j * n / Pn)));
@@ -977,12 +1449,27 @@ function gradCss(name, s) {
   return `linear-gradient(90deg, ${PALS[name].stops.join(',')})`;
 }
 
-const fxList = $('#fxList'), fxAudio = $('#fxAudio'), fx2d = $('#fx2d'), palList = $('#palList');
-for (const id of [...FX_MAIN, ...FX_AUDIO, ...FX_2D]) {
+const fxList = $('#fxList'), fxAudio = $('#fxAudio'), fx2d = $('#fx2d'), fxWater = $('#fxWater'), fxFluid = $('#fxFluid'), palList = $('#palList');
+for (const id of [...FX_MAIN, ...FX_AUDIO, ...FX_2D, ...FX_WATER, ...FX_FLUID]) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.dataset.fx = id; b.textContent = FX[id].name; b.setAttribute('aria-pressed', 'false');
   b.addEventListener('click', () => { const s = editSeg(); s.fx = id; s.st = null; s.raw = 0; refreshLut(s); activePreset = null; syncUI(); });
-  (FX[id].audio ? fxAudio : FX[id].f2d ? fx2d : fxList).appendChild(b);
+  (FX[id].audio ? fxAudio : FX[id].water ? fxWater : FX[id].fluid ? fxFluid : FX[id].f2d ? fx2d : fxList).appendChild(b);
 }
+// Filter the effect buttons by when you'd use them.
+let fxWhen = 'all';
+for (const [id, label] of [['all', 'All'], ...WHEN]) {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.when = id; b.textContent = label;
+  b.addEventListener('click', () => { fxWhen = id; syncWhen(); });
+  $('#fxWhen').appendChild(b);
+}
+function syncWhen() {
+  document.querySelectorAll('#fxWhen [data-when]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.when === fxWhen)));
+  document.querySelectorAll('[data-fx]').forEach((b) => { b.hidden = fxWhen !== 'all' && FX[b.dataset.fx].when !== fxWhen; });
+  document.querySelectorAll('.fxgroup[data-group]').forEach((g) => { g.hidden = !g.querySelector('[data-fx]:not([hidden])'); });
+  const w = WHEN.find((x) => x[0] === fxWhen);
+  $('#whenHint').textContent = w ? w[2] : 'Every effect. Pick an occasion to see the ones that suit it.';
+}
+syncWhen();
 for (const id of ['cycle', ...PAIRS.keys()]) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.dataset.pair = String(id); b.setAttribute('aria-pressed', 'false');
   const sw = id === 'cycle' ? `linear-gradient(90deg,${CYCLE.map((i) => PAIRS[i].ha).join(',')})` : PAIRS[id].css;
@@ -1005,28 +1492,63 @@ function setColor(hex) { const s = editSeg(); s.hex = hex; s.c1 = hexToRgb(hex);
 $('#color').addEventListener('input', (e) => setColor(e.target.value));
 
 const PRESETS = [
-  { name: 'Color blob', desc: 'A soft two-color shape drifts in the coffer. The cove shows its edge colors.', sw: 'linear-gradient(90deg,#ff5a1f,#6a2cff,#00c2c7,#ff5f6d)',
+  { name: 'Color blob', when: 'company', desc: 'A soft two-color shape drifts in the coffer. The cove shows its edge colors.', sw: 'linear-gradient(90deg,#ff5a1f,#6a2cff,#00c2c7,#ff5f6d)',
     mode: 'sync', seg: { fx: 'blob', speed: 90, intensity: 130, size: 150, count: 3, pair: 'cycle', white: 0 }, bri: 210 },
-  { name: 'Warm cove', desc: 'Warm white only, 2700 K. The everyday look.', sw: 'linear-gradient(90deg,#ffb066,#ffcf98)',
+  { name: 'Warm cove', when: 'everyday', desc: 'Warm white only, 2700 K. The everyday look.', sw: 'linear-gradient(90deg,#ffb066,#ffcf98)',
     mode: 'sync', seg: { fx: 'solid', hex: '#000000', white: 210, cct: 2700, pal: 'default' }, bri: 170 },
-  { name: 'Movie night', desc: 'Dim ocean blues, drifting slowly.', sw: gradCss('ocean'),
+  { name: 'Movie night', when: 'everyday', desc: 'Dim ocean blues, drifting slowly.', sw: gradCss('ocean'),
     mode: 'sync', seg: { fx: 'gradient', pal: 'ocean', speed: 30, intensity: 90, white: 0 }, bri: 60 },
-  { name: 'Comet loop', desc: 'One comet circling the whole run.', sw: gradCss('aurora'),
+  { name: 'Comet loop', when: 'company', desc: 'One comet circling the whole run.', sw: gradCss('aurora'),
     mode: 'run', seg: { fx: 'comet', pal: 'aurora', speed: 110, intensity: 120, white: 0 }, bri: 200 },
-  { name: 'Party', desc: 'Fast theater chase around the room.', sw: gradCss('party'),
+  { name: 'Party', when: 'party', desc: 'Fast theater chase around the room.', sw: gradCss('party'),
     mode: 'run', seg: { fx: 'theater', pal: 'party', speed: 190, intensity: 60, white: 0 }, bri: 230 },
-  { name: 'Sunrise', desc: 'Dark to warm daylight. Sped up here; real runs can last an hour.', sw: 'linear-gradient(90deg,#000,#7a1000,#ff7a1a,#ffe0b0)',
+  { name: 'Sunrise', when: 'other', desc: 'Dark to warm daylight. Sped up here; real runs can last an hour.', sw: 'linear-gradient(90deg,#000,#7a1000,#ff7a1a,#ffe0b0)',
     mode: 'sync', seg: { fx: 'sunrise', speed: 180, white: 0 }, bri: 230 },
-  { name: 'Fireside', desc: 'Each output flickers on its own.', sw: gradCss('heat'),
+  { name: 'Fireside', when: 'company', desc: 'Each output flickers on its own.', sw: gradCss('heat'),
     mode: 'each', seg: { fx: 'fire', pal: 'default', speed: 120, intensity: 150, white: 0 }, bri: 190 },
-  { name: 'Concert', desc: 'A 16-band spectrum wrapped around the room.', sw: gradCss('rainbow'),
+  { name: 'Concert', when: 'party', desc: 'A 16-band spectrum wrapped around the room.', sw: gradCss('rainbow'),
     mode: 'run', seg: { fx: 'spectrum', pal: 'rainbow', intensity: 150, white: 0 }, bri: 230 },
+  { name: 'Slow swell', when: 'everyday', desc: 'Deep blue with broad teal swells rolling past.', sw: 'linear-gradient(90deg,#03154a,#13aac2,#03154a)',
+    mode: 'sync', seg: { fx: 'swell', speed: 70, intensity: 130, white: 0 }, bri: 150 },
+  { name: 'Moonlit deep', when: 'everyday', desc: 'Night water: dark navy with a few silver glints.', sw: 'linear-gradient(90deg,#020a1f,#a8c8ff,#020a1f)',
+    mode: 'sync', seg: { fx: 'moon', speed: 80, intensity: 120, white: 0 }, bri: 120 },
+  { name: 'Kelp forest', when: 'everyday', desc: 'Green-gold light shafts swaying through dark water.', sw: 'linear-gradient(90deg,#06261a,#b6e05c,#06261a)',
+    mode: 'sync', seg: { fx: 'kelp', speed: 80, intensity: 120, white: 0 }, bri: 160 },
+  { name: 'Pool caustics', when: 'company', desc: 'Bright light webs on aqua, like a sunny pool.', sw: 'linear-gradient(90deg,#03334a,#0b93b5,#dcfcff,#0b93b5)',
+    mode: 'sync', seg: { fx: 'caustics', speed: 100, intensity: 130, white: 0 }, bri: 210 },
+  { name: 'Sunlit shallows', when: 'company', desc: 'Turquoise water with warm gold ripples and a touch of warm white.', sw: 'linear-gradient(90deg,#0f9e93,#ffd48a,#0f9e93)',
+    mode: 'sync', seg: { fx: 'shallows', speed: 90, intensity: 120, white: 30, cct: 3000 }, bri: 220 },
+  { name: 'Neon lagoon', when: 'party', desc: 'Fast light webs cycling magenta, violet, cyan and green.', sw: gradCss('lagoon'),
+    mode: 'sync', seg: { fx: 'neon', pal: 'default', speed: 180, intensity: 150, white: 0 }, bri: 235 },
+  { name: 'Overlapping waves', when: 'everyday', desc: 'An ocean gradient travels the ring while two light waves pass through it in opposite directions.', sw: gradCss('ocean'),
+    mode: 'run', seg: { fx: 'waves', pal: 'default', speed: 70, intensity: 120, white: 0 }, bri: 150 },
+  { name: 'Breathing white', when: 'everyday', desc: 'Steady white that drifts from 2700 K toward a cooler white and back, at one brightness.', sw: 'linear-gradient(90deg,#ffb066,#fff1dc,#ffb066)',
+    mode: 'sync', seg: { fx: 'breathewhite', hex: '#000000', white: 200, cct: 2700, speed: 90, intensity: 110 }, bri: 180 },
+  { name: 'Fireplace', when: 'everyday', desc: 'A pool of firelight on one wall that brightens and dims as a whole.', sw: gradCss('candle'),
+    mode: 'sync', seg: { fx: 'fireplace', pal: 'default', speed: 110, intensity: 130, white: 0 }, bri: 170 },
+  { name: 'Afternoon sun', when: 'everyday', desc: 'A warm sun patch drifts wall to wall while cloud shadows pass over it. Sped up a little here.', sw: 'linear-gradient(90deg,#5a4a3a,#ffb35c,#8a7258)',
+    mode: 'sync', seg: { fx: 'clouds', speed: 170, intensity: 130, white: 0 }, bri: 200 },
+  { name: 'Smoke drift', when: 'everyday', desc: 'A slow plume of warm smoke curls up from one corner and drifts across.', sw: gradCss('candle'),
+    mode: 'sync', seg: { fx: 'smoke', pal: 'default', speed: 110, intensity: 120, white: 0 }, bri: 180 },
+  { name: 'Three-body orbit', when: 'company', desc: 'Three colored lights chase each other around a figure eight.', sw: gradCss('lagoon'),
+    mode: 'sync', seg: { fx: 'orbit3', pal: 'default', speed: 110, intensity: 120, white: 0 }, bri: 210 },
+  { name: 'Storm', when: 'company', desc: 'Dark clouds roll over slate blue, with soft distant glows. No sharp flashes.', sw: 'linear-gradient(90deg,#1a243c,#2a3a5e,#c9c4ff,#2a3a5e)',
+    mode: 'sync', seg: { fx: 'storm', speed: 110, intensity: 130, white: 0 }, bri: 200 },
+  { name: 'Smoothed bands', when: 'company', desc: 'Four eased music bands, each on a quarter of the ring. Steady light when the music stops.', sw: gradCss('sunset'),
+    mode: 'run', seg: { fx: 'bands', pal: 'default', speed: 120, intensity: 130, white: 0 }, bri: 210 },
+  { name: 'Ink swirl', when: 'company', desc: 'Two jets of colored ink pour in and wind into swirls. Tap the ceiling to stir.', sw: 'linear-gradient(90deg,#ff5a1f,#0a0f24,#6a2cff)',
+    mode: 'sync', seg: { fx: 'ink', speed: 120, intensity: 130, pair: 'cycle', white: 0 }, bri: 215 },
 ];
 let activePreset = 'Color blob';
-for (const p of PRESETS) {
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.dataset.pre = p.name; b.setAttribute('aria-pressed', 'false');
-  b.innerHTML = `<span class="sw" style="background:${p.sw}"></span><span>${p.name}</span><small>${p.desc}</small>`;
-  b.addEventListener('click', () => applyPreset(p)); $('#preList').appendChild(b);
+for (const [wid, label, hint] of WHEN) {
+  const g = document.createElement('div'); g.className = 'fxgroup';
+  g.innerHTML = `<h3>${label}</h3><p class="hint">${hint}</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>`;
+  for (const p of PRESETS.filter((x) => x.when === wid)) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.dataset.pre = p.name; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = `<span class="sw" style="background:${p.sw}"></span><span>${p.name}</span><small>${p.desc}</small>`;
+    b.addEventListener('click', () => applyPreset(p)); g.lastChild.appendChild(b);
+  }
+  $('#preGroups').appendChild(g);
 }
 function applyPreset(p) {
   const s0 = newSeg();
@@ -1077,16 +1599,30 @@ $('#power').addEventListener('click', () => { S.power = !S.power; syncUI(); });
 
 function togglePlay(force) {
   S.playing = typeof force === 'boolean' ? force : !S.playing;
-  const b = $('#play'); b.textContent = S.playing ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(!S.playing));
+  $('#play').textContent = S.playing ? 'Pause' : 'Play';
 }
+$('#music').addEventListener('click', () => {
+  AU.on = !AU.on;
+  $('#music').textContent = AU.on ? 'Stop the music' : 'Start the music';
+  $('#musicLab').textContent = AU.on ? 'Simulated mic input, 124 BPM' : 'Simulated mic input: silence';
+});
 $('#play').addEventListener('click', () => togglePlay());
 $('#xray').addEventListener('change', (e) => { S.xray = e.target.checked; });
 $('#cans').addEventListener('change', (e) => { S.cans = e.target.checked; });
 
-// Tap the ceiling to pick the nearest output (each-on-its-own mode).
+// Tap the ceiling: water effects get a drop where you tap, fluid effects a stir; in each-on-its-own mode it also picks the nearest output.
 cv.addEventListener('click', (e) => {
-  if (S.mode !== 'each' || !em.length) return;
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * S.room.w, y = (e.clientY - r.top) / r.height * S.room.h;
+  activeSegs().forEach((s, ci) => {
+    const fl = FX[s.fx].fluid ? s.fl : null;
+    if (!(FX[s.fx].water && s.wv) && !fl) return;
+    const cofs = S.mode === 'each' ? [S.room.outputs[ci].cof] : S.room.coffers.map((c, k) => k);
+    for (const k of cofs) {
+      const fr = frameOf(s, k), u = (x - fr.x) / fr.w, v = (y - fr.y) / fr.h;
+      if (u > 0 && u < 1 && v > 0 && v < 1) { if (fl) fl.stir = [u, v]; else s.wv.drop = [u, v]; break; }
+    }
+  });
+  if (S.mode !== 'each' || !em.length) return;
   let best = -1, bd = Infinity;
   em.forEach(({ xs, ys }, oi) => { for (let j = 0; j < xs.length; j += 4) { const d = (xs[j] - x) ** 2 + (ys[j] - y) ** 2; if (d < bd) { bd = d; best = oi; } } });
   if (best >= 0) { S.sel = best; syncUI(); }
@@ -1134,6 +1670,7 @@ function syncUI() {
       S.mode === 'each' ? 'Each coffer gets its own field.' : 'Each coffer shows the same field.';
     $('#pairHint').textContent =
       s.fx === 'orbit' ? 'Each point takes one color of the pair, and they mix where they meet. ' + where + ' Pairs change every 10 s.' :
+      s.fx === 'ink' ? 'One jet pours the first color and the other the second; they swirl together and mix. ' + where + ' Pairs change every 12 s.' :
       s.fx === 'span' ? (sg ? 'In this room the shape loops inside the one coffer. In the 2×2 room it travels from coffer to coffer over the beams.' : 'One shape travels from coffer to coffer over the beams, in every zone mode.') + ' Pairs change every 10 s.' :
       'The shape is the first color and the space around it the second. ' + where;
   }
@@ -1149,8 +1686,10 @@ function syncUI() {
     b.querySelector('.pn').textContent = id === 'default' ? 'Default · ' + (fx.dp ? PALS[fx.dp].name : 'Color') : id === 'color1' ? 'Color only' : PALS[id].name;
     b.querySelector('.sw').style.background = gradCss(eff, s);
   });
-  const usesTxt = { color: 'takes its color from the color picker', palette: 'takes its colors from the palette', none: 'runs its own color ramp', sun: 'mixes its own warm and cool light', pairs: 'takes its colors from the gradient pairs on the Effects tab' }[fx.uses];
-  $('#usesHint').textContent = `${fx.name} ${usesTxt}. The white channel adds warm or cool white on top.`;
+  const usesTxt = { color: 'takes its color from the color picker', palette: 'takes its colors from the palette', none: 'runs its own color ramp', sun: 'mixes its own warm and cool light', pairs: 'takes its colors from the gradient pairs on the Effects tab', water: 'mixes its own water colors', own: 'mixes its own colors' }[fx.uses];
+  $('#usesHint').textContent = fx.uses === 'white' ?
+    `${fx.name} drives the white channel itself: one level, with the temperature swinging from the White temperature setting toward cooler white and back. White channel sets the level (at 0 it uses 70%).` :
+    `${fx.name} ${usesTxt}. The white channel adds warm or cool white on top.`;
 
   // Room-dependent text
   document.querySelectorAll('[data-room]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.room === room.key)));
