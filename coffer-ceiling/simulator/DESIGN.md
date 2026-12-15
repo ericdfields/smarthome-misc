@@ -48,15 +48,23 @@ The `spectra` array supplies two color stops per saved art ID. Keep these IDs st
 
 | ID | Scene | Stops | Primary adjustment |
 | --- | --- | --- | --- |
-| 6 | Outside | #BA94FF / #66F6ED | Sky match blends amber toward the sky palette |
-| 0 | Daylight | #FFE09A / #A1DEFE | Temperature shifts the warm end toward blue |
-| 1 | Afternoon | #FF7944 / #FFDA83 | Weather |
-| 2 | Hearth | #F53318 / #FFAD32 | Fire |
-| 3 | Low tide | #15859E / #83FAFF | Water |
-| 4 | Aurora | #995BFF / #45FFBF | Movement |
-| 5 | After hours | #5342E2 / #BA8BFA | Energy |
+| 6 | Outside | `oklch(74.4% 0.154 298.99)` / `oklch(89.29% 0.1241 189.46)` | Sky match blends amber toward the sky palette |
+| 0 | Daylight | `oklch(91.68% 0.0943 86.66)` / `oklch(87.02% 0.0762 231.61)` | Temperature shifts the warm end toward blue |
+| 1 | Afternoon | `oklch(72.51% 0.1768 41.05)` / `oklch(90.15% 0.1139 87.09)` | Weather |
+| 2 | Hearth | `oklch(62.94% 0.2309 31.17)` / `oklch(80.85% 0.1589 71.65)` | Fire |
+| 3 | Low tide | `oklch(57.08% 0.0981 218.09)` / `oklch(91.77% 0.1079 199.06)` | Water |
+| 4 | Aurora | `oklch(62.43% 0.2314 296.45)` / `oklch(89.36% 0.1717 164.85)` | Movement |
+| 5 | After hours | `oklch(50.49% 0.2298 279.03)` / `oklch(72.62% 0.1618 302.07)` | Energy |
 
 The fragment shader bends a staggered RGB lattice beneath a broad crest and a softer secondary band. Brightness and power drive gain. The macro changes drift and curvature. Outside also reads solar altitude, cloud cover and storm state from the existing sky model. Its reference tile stays recognizable while the large field changes. Saved Studio looks inherit an art ID. Use the ceiling view to judge their actual simulated effects.
+
+## Color
+
+Every UI color and scene palette is written in OKLCH: CSS tokens, `spectra`, the idea stops on the examples page and the Studio tints. The base values all sit inside sRGB, so an ordinary screen shows exactly what Cove showed when these were hex.
+
+On a wide-gamut screen, `@media (color-gamut:p3)` swaps in widened tokens, and the WebGL field and tiles draw in Display P3 (`drawingBufferColorSpace` and 2D canvases with `colorSpace:'display-p3'`). Widening is `OK.widen()`: keep lightness and hue, and scale chroma by how much further P3 reaches than sRGB at that lightness and hue. A color at the edge of sRGB moves to the edge of P3; a pastel moves the same share of the way. The palettes stay sRGB in the code and are widened at draw time, so the shader math and the contrast report are unchanged.
+
+The `OK` helper lives between `/* color:start` and `/* color:end */` in both files and must stay identical. Mix with `color-mix(in oklab, …)`, not `in oklch`, for neutrals and fades to transparent. Glow, halo and the brightness fill come from the `--glow`, `--halo` and `--warm` tokens. To change a token, edit the base value, then set the P3 value to `OK.css(base, true)`; `test/color.test.js` fails until they agree.
 
 To add a scene, append its palette, assign its stable art ID, choose a meaningful macro and test its endpoints. Keep any new shader inputs read-only with respect to lighting state. Do not bind effect parameters to CSS colors.
 
@@ -64,6 +72,8 @@ To add a scene, append its palette, assign its stable art ID, choose a meaningfu
 
 Run `node test/examples.test.js`, `node test/examples-motif.test.js` and `node test/examples-dom.test.js` to check that the examples still match Cove's tokens, shader, palettes and render logic, and that every section builds. The first also reports scene tiles whose label falls below 4.5:1 on part of its area, using a CPU copy of the shader. The light-shape GLSL is written as plain float code so `node test/motif-glsl.cjs --write` can rebuild its CPU copy; run that after editing `MOTIF_GLSL`, and the motif test fails if you forget.
 
+Run `node test/color.test.js` to check that every color is OKLCH, base colors fit sRGB, the palettes still match their old sRGB values and the P3 values are the widened tokens. `sh test/run.sh` runs every test.
+
 Run `node check-glass.cjs` from this directory for JavaScript syntax and rendering inputs using a mock WebGL API. This does not compile GLSL or measure visual quality.
 
-Before merging, inspect 320, 390 and 1024 px widths in a WebGL browser. Check long scene names, focus visibility, clipping, the brightest point of each wave, and keyboard range adjustment. Pause and change a value. Switch to the ceiling, open Studio and return. Confirm the saved scene and brightness survive reload. Try a sample storm and offline weather. Repeat with reduced motion and WebGL disabled.
+Before merging, inspect 320, 390 and 1024 px widths in a WebGL browser. Check long scene names, focus visibility, clipping, the brightest point of each wave, and keyboard range adjustment. Pause and change a value. Switch to the ceiling, open Studio and return. Confirm the saved scene and brightness survive reload. Try a sample storm and offline weather. Repeat with reduced motion and WebGL disabled. On a Mac, compare a P3 display with an sRGB one: the palettes should be richer on P3 and the same as before on sRGB.

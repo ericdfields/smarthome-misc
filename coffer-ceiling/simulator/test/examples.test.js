@@ -54,7 +54,7 @@ ok('30 scene ideas with unique names, stable new art IDs and real Studio effects
     assert.equal(idea.art, 7 + i, 'art IDs continue after Cove\'s seven');
     assert.ok(['Everyday', 'Company', 'Party', 'Other'].includes(idea.group), idea.name);
     assert.ok(fxKeys.has(idea.fx), idea.name + ' uses unknown effect ' + idea.fx);
-    assert.ok(idea.stops.every(h => /^[0-9a-f]{6}$/.test(h)), idea.name);
+    assert.ok(idea.stops.every(c => /^oklch\([\d.]+% [\d.]+ [\d.]+\)$/.test(c)), idea.name);
     assert.ok(idea.label && idea.lo && idea.hi && idea.lo !== idea.hi, idea.name);
   });
   assert.equal(api.COLORS.length, 37);

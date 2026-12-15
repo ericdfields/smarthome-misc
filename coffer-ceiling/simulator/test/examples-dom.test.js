@@ -29,7 +29,7 @@ class Node {
   get disabled() { return 'disabled' in this.attrs; } set disabled(v) { v ? this.attrs.disabled = '' : delete this.attrs.disabled; }
   get width() { return this._w || 300; } set width(v) { this._w = v; }
   get height() { return this._h || 150; } set height(v) { this._h = v; }
-  getContext(kind) { if (kind === '2d') return { drawImage: () => { draws.d2++; }, createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }; return glFactory(); }
+  getContext(kind, opts) { if (kind === '2d') { draws.spaces.add(opts?.colorSpace || 'srgb'); } if (kind === '2d') return { drawImage: () => { draws.d2++; }, createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }; const g = glFactory(); if (g) glMade.push(g); return g; }
   click() { const ev = { target: this, preventDefault() {} }; if (this.onclick) this.onclick(ev); (this.listeners.click || []).forEach(f => f(ev)); }
   input() { if (this.oninput) this.oninput({ target: this }); }
   *walk() { for (const c of this.children) { if (c.tagName !== '#text') { yield c; yield* c.walk(); } } }
@@ -68,9 +68,11 @@ function matches(n, sel) {
 }
 
 let draws, glFactory;
-function run(withGL, reducedMotion, shapesFail = false, readBack = null) {
-  draws = { gl: 0, d2: 0 };
-  glFactory = () => withGL ? new Proxy({ shaderSource(sh, src) { sh.src = src; }, createShader: () => ({}), getShaderParameter: sh => !(shapesFail && /motifLight/.test(sh.src)), readPixels: (x, y, w, h, f, t, px) => { if (readBack != null) px.fill(readBack); }, getProgramParameter: () => true, isContextLost: () => false, getUniformLocation: (_, k) => k, drawArrays: () => { draws.gl++; } }, { get: (o, k) => o[k] || (() => {}) }) : null;
+let glMade = [];
+function run(withGL, reducedMotion, shapesFail = false, readBack = null, wide = false) {
+  draws = { gl: 0, d2: 0, spaces: new Set(), colors: [] };
+  glFactory = () => withGL ? new Proxy({ shaderSource(sh, src) { sh.src = src; }, createShader: () => ({}), getShaderParameter: sh => !(shapesFail && /motifLight/.test(sh.src)), readPixels: (x, y, w, h, f, t, px) => { if (readBack != null) px.fill(readBack); }, getProgramParameter: () => true, isContextLost: () => false, getUniformLocation: (_, k) => k, uniform3fv: (k, v) => { if (k === 'a') draws.colors.push([...v]); }, drawArrays: () => { draws.gl++; }, ...(wide ? { drawingBufferColorSpace: 'srgb' } : {}) }, { get: (o, k) => k in o ? o[k] : () => {} }) : null;
+  glMade = [];
   const document = new Node('#document');
   const bodyNode = new Node('body'); document.append(bodyNode); parse(body, bodyNode);
   document.createElement = t => new Node(t);
@@ -80,7 +82,7 @@ function run(withGL, reducedMotion, shapesFail = false, readBack = null) {
   const frames = [];
   const env = {
     document, devicePixelRatio: 2, console: { warn() {}, log: console.log },
-    matchMedia: () => ({ matches: reducedMotion }),
+    matchMedia: q => ({ matches: /color-gamut/.test(q) ? wide : reducedMotion }),
     IntersectionObserver: class { constructor(cb) { this.cb = cb; } observe(t) { observed.push([this.cb, t]); } },
     ResizeObserver: class { constructor(cb) { this.cb = cb; } observe() {} },
     requestAnimationFrame: f => { frames.push(f); return frames.length; },
@@ -92,7 +94,7 @@ function run(withGL, reducedMotion, shapesFail = false, readBack = null) {
   let now = 0;
   for (let i = 0; i < 4 && frames.length; i++) { const f = frames.shift(); frames.length = 0; f(now += 40); }
   const flush = () => { const f = frames.shift(); frames.length = 0; if (f) f(now += 40); };
-  return { document, draws, observed: observed.length, frames, flush };
+  return { document, draws, observed: observed.length, frames, flush, gl: glMade };
 }
 
 // With WebGL and motion
@@ -181,6 +183,20 @@ assert.match(e.document.querySelector('#total').title, /Flame tongues/);
 const moving = e.draws.gl; e.flush();
 assert.equal(e.draws.gl, moving, 'shapes on the CPU copy do not animate');
 console.log('ok  shapes a GPU draws near black fall back to a still CPU frame and the bar says so');
+
+// A wide-gamut screen draws in Display P3 with widened palettes; an sRGB screen draws as before
+const srgb = run(true, false), p3 = run(true, false, false, null, true);
+assert.deepEqual([...srgb.draws.spaces], ['srgb']);
+assert.deepEqual([...p3.draws.spaces], ['display-p3']);
+assert.ok(p3.gl.some(g => g.drawingBufferColorSpace === 'display-p3'));
+assert.ok(srgb.gl.every(g => !('drawingBufferColorSpace' in g)));
+const sat = c => Math.max(...c) - Math.min(...c);
+const avg = list => list.reduce((t, c) => t + sat(c), 0) / list.length;
+assert.equal(srgb.draws.colors.length, p3.draws.colors.length);
+assert.ok(avg(p3.draws.colors) > avg(srgb.draws.colors), 'P3 palettes are more saturated: ' + avg(p3.draws.colors).toFixed(3) + ' vs ' + avg(srgb.draws.colors).toFixed(3));
+assert.ok(p3.draws.colors.flat().every(v => v >= 0 && v <= 1));
+assert.match(p3.document.querySelector('.card .dot').getAttribute('style'), /^background:oklch\(/);
+console.log('ok  wide-gamut screens draw in Display P3 with widened palettes, sRGB screens as before');
 
 // Reduced motion starts paused
 const c = run(true, true);
