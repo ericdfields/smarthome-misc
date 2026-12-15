@@ -334,6 +334,7 @@ input[type=range]::-moz-range-thumb{background:var(--lens);border:1px solid whit
  /* Give the scene list room: Pause preview and Show ceiling share one row beside the preview, and the weather lines sit closer. */
  body.daily.gl-ready:not(.plan) .app .stage{min-height:140px}
  body.daily.gl-ready:not(.plan) .nowText{width:calc(100% - 132px);max-width:none}
+ body.daily.gl-ready:not(.plan):has(#weatherBox:not([hidden])) .app .stage{grid-template-columns:1fr}
  body.daily #weatherBox .credit{margin-top:0}
  body.daily #weatherBox #fetchWeather{min-height:36px}
 }
