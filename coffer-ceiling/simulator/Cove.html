@@ -317,6 +317,20 @@ input[type=range]::-moz-range-thumb{background:var(--lens);border:1px solid whit
 @media(prefers-reduced-motion:reduce){#pickRoom:before{transition:none}}
 /* Idea groups in the scene list. */
 #deck .deckGroup{grid-column:1/-1;margin:14px 2px 0;font:600 12px var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* Phone: the page fits the screen. The stage, brightness and scene slider stay put, and only the scene list scrolls inside the panel. Short screens, such as a phone on its side, scroll the whole page instead. */
+@media(max-width:899px) and (min-height:560px){
+ body.daily{height:100svh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+ body.daily #mast{flex:none}
+ body.daily .app{flex:1;min-height:0;width:100%;grid-template-rows:auto minmax(0,1fr)}
+ body.daily .panel{display:flex;flex-direction:column;min-height:0;padding-bottom:0}
+ body.daily .panel>*{flex:none}
+ body.daily #every{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+ body.daily #every>*{flex:none}
+ body.daily #deck{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  align-content:start;padding:5px 5px 22px;margin-inline:-5px;scroll-padding-block:8px 22px;
+  mask-image:linear-gradient(transparent,oklch(0% 0 0) 8px,oklch(0% 0 0) calc(100% - 22px),transparent)}
+ body.daily .listTop{margin-bottom:4px}
+}
 </style></head><body class="daily"><header id="mast">
   <h1><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 23V5H26V23H2ZM6 19V9H22V19Z"/><path stroke="#f4b472" d="M2 18V5H19"/></svg>Cove</h1>
   <span class="simtag">SIMULATOR</span>
