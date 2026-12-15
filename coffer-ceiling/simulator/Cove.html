@@ -205,6 +205,13 @@ body:not(.daily) #mast{position:sticky;top:0;background:var(--bg);z-index:7;padd
 @media(max-width:899px){body.daily:has(#weatherBox:not([hidden])) .stage{grid-template-columns:minmax(0,1fr) 124px}body.daily:has(#weatherBox:not([hidden])) #mast{margin-bottom:4px}body.daily:has(#weatherBox:not([hidden])) .powerrow{padding:2px 0;margin-bottom:8px}body.daily:has(#weatherBox:not([hidden])) .panel{gap:0}body.daily:has(#weatherBox:not([hidden])) #weatherBox{padding-bottom:5px;margin-bottom:7px}body.daily:has(#weatherBox:not([hidden])) #deck .skyLook{min-height:62px}
 body.daily:has(#weatherBox:not([hidden])) .look{min-height:clamp(64px,8.8svh,86px)}
 body.daily:has(#weatherBox:not([hidden])) .listTop{margin:14px 0 9px}}
+/* iOS Safari zooms into any focused select under 16px. */
+#pickRoom,#sourceMode{font-size:16px}
+/* Keep the sticky Studio header and stage below the notch band, and the last cards above the home indicator. */
+body:not(.daily) #mast{top:env(safe-area-inset-top,0px)}
+@media(min-width:900px){body:not(.daily) .stage{top:calc(66px + env(safe-area-inset-top,0px))}}
+@media(max-width:899px) and (min-height:591px){body:not(.daily) .stage{top:calc(54px + env(safe-area-inset-top,0px))}}
+body{padding-bottom:max(32px,calc(16px + env(safe-area-inset-bottom,0px)))}
 </style></head><body class="daily"><header id="mast">
   <h1><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 23V5H26V23H2ZM6 19V9H22V19Z"/><path stroke="#f4b472" d="M2 18V5H19"/></svg>Cove</h1>
   <span class="simtag">SIMULATOR</span>
@@ -1158,7 +1165,7 @@ function activeSky(){return activeSegs().some(s=>s.fx==='outside')}
 async function requestWeather(force=false){
  const now=skyClock();
  if(weatherBusy||!activeSky()||skyMode!=='now'||document.hidden)return;
- if(!force&&now-Math.max(weatherAttempt,weather?.read||0)<(weatherError?300000:900000))return;
+ if(now-Math.max(weatherAttempt,weather?.read||0)<(force?60000:weatherError?300000:900000))return;
  weatherBusy=true;weatherAttempt=now;
  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8500);
  try{
@@ -1787,6 +1794,8 @@ function setRoom(key) {
   if (!S.room.cans) { S.cans = false; $('#cans').checked = false; }
   $('#wrap').style.aspectRatio = `${S.room.w} / ${S.room.h}`;
   setup(); syncUI();
+  if (!document.body.classList.contains('daily')) editRoutes();
+  keep();
 }
 document.querySelectorAll('[data-room]').forEach((b) => b.addEventListener('click', () => setRoom(b.dataset.room)));
 document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => { activePreset = null; setMode(r.value); }));
@@ -1958,12 +1967,16 @@ const baseLooks=[
 });
 const outsideLook={name:'Outside',label:'Sky match',lo:'Warm white',hi:'True to sky',ranges:{intensity:[0,255]},value:88,tint:'#97c6df',art:6,mode:'sync',segs:[{fx:'outside',speed:110,intensity:220,white:0}],curve:'line',fmode:'shared',zone:0};
 baseLooks.unshift(outsideLook);
+const limits={sat:[0,150,1],contrast:[0,180,1],speed:[0,255,1],intensity:[0,255,1],size:[0,255,1],count:[1,5,1],white:[0,255,1],cct:[2700,6500,100]};
 const slot='cove-concept-v1';
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(slot)||'{}')}catch{}
-let looks=saved.looks?.length?saved.looks:baseLooks;
-let chosen=looks[saved.index]?saved.index:0;
-if(saved.looks&&!saved.skyVersion){looks.unshift(outsideLook);chosen++}
+const okLook=l=>l&&typeof l.name==='string'&&l.ranges&&typeof l.ranges==='object'&&Object.keys(l.ranges).every(k=>k in limits)&&Array.isArray(l.segs)&&l.segs.length&&l.segs.every(s=>s&&FX[s.fx]);
+const fixLook=l=>Object.assign(l,{mode:['sync','each','run'].includes(l.mode)?l.mode:'sync',fmode:['shared','each'].includes(l.fmode)?l.fmode:'shared',curve:['line','ease','fine'].includes(l.curve)?l.curve:'line',zone:l.zone>=0&&l.zone<4?l.zone|0:0,value:Number.isFinite(l.value)?l.value:50});
+const kept=Array.isArray(saved.looks)?saved.looks.filter(okLook).map(fixLook):[];
+let looks=kept.length?kept:baseLooks;
+let chosen=kept.length&&kept.length===saved.looks.length&&looks[saved.index]?saved.index:0;
+if(kept.length&&!saved.skyVersion&&!looks.some(l=>l.segs.some(s=>s.fx==='outside'))){looks.unshift(outsideLook);chosen++}
 S.bri=saved.bri||168;S.briLv=S.bri/255;S.power=saved.power??true; S.level=S.power?1:0;
 if(saved.room==='grid')S.room=ROOMS.grid;
 function keep(){
@@ -2023,20 +2036,21 @@ $('#macro').oninput=e=>{looks[chosen].value=+e.target.value;updateMacro();keep()
 $('#pickRoom').onchange=e=>{setRoom(e.target.value);loadLook(chosen);keep()};
 $('#motion').onclick=()=>{togglePlay();displayLook()};
 $('#power').addEventListener('click',keep);$('#bri').addEventListener('input',keep);
-const limits={sat:[0,150,1],contrast:[0,180,1],speed:[0,255,1],intensity:[0,255,1],size:[0,255,1],count:[1,5,1],white:[0,255,1],cct:[2700,6500,100]};
 function editRoutes(){
  const l=looks[chosen],s=editSeg(),f=FX[s.fx];
  const same=s.fx===l.segs[l.zone].fx;
+ const prev={};
+ for(const row of $('#routes').children)if(row.dataset.key)prev[row.dataset.key]={on:row.querySelector('input').checked,v:[...row.querySelectorAll('[type=number]')].map(el=>el.value)};
  $('#routes').innerHTML='<div class="routing"><span>Link parameter</span><span>Left</span><span>Right</span></div>';
  const keys={speed:f.sx,intensity:s.fx==='blob'&&s.pair!=='cycle'?null:f.ix,size:f.cx?'Blob size':null,count:f.cx?'Blobs':null,sat:'Saturation',contrast:'Contrast',white:'White level',cct:'White kelvin'};
  for(const [key,title] of Object.entries(keys)){
   if(!title)continue;
   const range=same?l.ranges[key]:null, [min,max,step]=limits[key];
   const row=document.createElement('div');row.className='routing';row.dataset.key=key;
-  const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.checked=!!range;
+  const label=document.createElement('label'),box=document.createElement('input'),was=prev[key];box.type='checkbox';box.checked=was?was.on:!!range;
   label.append(box,' '+title);row.append(label);
   for(const side of [0,1]){
-   const el=document.createElement('input');el.type='number';el.min=min;el.max=max;el.step=step;el.required=true;el.value=range?range[side]:side?max:min;
+   const el=document.createElement('input');el.type='number';el.min=min;el.max=max;el.step=step;el.required=true;el.value=was?was.v[side]:range?range[side]:side?max:min;
    el.setAttribute('aria-label',title+(side?' right':' left'));el.disabled=!box.checked;row.append(el);
   }
   box.onchange=()=>row.querySelectorAll('input[type=number]').forEach(el=>el.disabled=!box.checked);
@@ -2048,7 +2062,7 @@ function editRoutes(){
 function openEditor(){
  const l=looks[chosen];$('#lookName').value=l.name;$('#axisName').value=l.label;$('#leftWord').value=l.lo;$('#rightWord').value=l.hi;$('#curve').value=l.curve;
  $('#replaceLook').textContent='Update '+l.name;
- editRoutes();
+ $('#routes').replaceChildren();editRoutes();
 }
 function toEvery(){
  document.body.classList.add('daily');$('#switchMode').textContent='Studio';
@@ -2070,11 +2084,11 @@ function saveLook(replace){
  const segs=S.segs.map(s=>Object.fromEntries(['fx','speed','intensity','sat','contrast','pal','hex','white','cct','on','size','count','pair'].map(k=>[k,s[k]])));
  const entry={name,label,lo,hi,ranges,value:replace?l.value:50,mode:S.mode,fmode:S.fmode,segs,zone:S.mode==='each'?S.sel:0,art:editSeg().fx==="outside"?6:replace&&l.art!==6?l.art:looks.length%6,tint:l.tint,curve:$('#curve').value};
  if(!replace)chosen=looks.length;
- looks[chosen]=entry;toEvery();
+ looks[chosen]=entry;toEvery();$('#deck [aria-pressed=true]')?.focus();
 }
 $('#publish').onsubmit=e=>{e.preventDefault();saveLook(false)};
 $('#replaceLook').onclick=()=>saveLook(true);
-$('#removeLook').onclick=()=>{if(looks.length>1&&confirm('Remove '+looks[chosen].name+' from Everyday?')){looks.splice(chosen,1);chosen=0;toEvery()}};
+$('#removeLook').onclick=()=>{if(looks.length>1&&confirm('Remove '+looks[chosen].name+' from Everyday?')){looks.splice(chosen,1);chosen=0;toEvery();$('#deck [aria-pressed=true]')?.focus()}};
 $('#switchMode').onclick=()=>{
  if(document.body.classList.contains('daily')){
  document.body.classList.remove('daily');$('#switchMode').textContent='Everyday';syncUI();openEditor();setup();window.scrollTo(0,0);
