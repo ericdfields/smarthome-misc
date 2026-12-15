@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Cove trial log</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fbfaf7, #17181a);
+    --surface: light-dark(#ffffff, #212326);
+    --text: light-dark(#1d1d1f, #ececec);
+    --muted: light-dark(#575757, #b4b4b4);
+    --border: light-dark(#767676, #8a8a8a);
+    --line: light-dark(#d6d3cc, #3a3d42);
+    --accent: light-dark(#7a4b00, #f2b84b);
+    --accent-text: light-dark(#ffffff, #1d1d1f);
+    --warn: light-dark(#8a4b00, #ffc46b);
+    --bad: light-dark(#a1261b, #ff8f80);
+    --focus: light-dark(#0b57d0, #8ab4f8);
+    accent-color: var(--accent);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header, main, footer { max-inline-size: 72rem; margin-inline: auto; padding-inline: 1rem; }
+  header { padding-block: 1.5rem 0.5rem; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin-block: 0 0.5rem; text-wrap: balance; }
+  h2 { font-size: 1.2rem; margin-block: 1.5rem 0.5rem; }
+  p { margin-block: 0 0.75rem; }
+  a { color: var(--focus); }
+  .lede { color: var(--muted); max-inline-size: 62ch; }
+  .notice {
+    border: 1px solid var(--line);
+    border-inline-start: 6px solid var(--warn);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    padding: 0.75rem 1rem;
+    max-inline-size: 62ch;
+  }
+  .layout {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    align-items: start;
+  }
+  .field { display: flex; flex-direction: column; gap: 0.25rem; margin-block-end: 1.25rem; }
+  .field label { font-weight: 600; }
+  .hint { color: var(--muted); font-size: 0.875rem; }
+  textarea {
+    font: inherit;
+    font-size: max(1rem, 1em);
+    inline-size: 100%;
+    min-block-size: 4.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    background: var(--surface);
+    color: var(--text);
+    resize: vertical;
+    field-sizing: content;
+  }
+  button {
+    font: inherit;
+    min-block-size: 44px;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button.danger { color: var(--bad); }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.5rem 1rem; }
+  .status { min-block-size: 1.5em; color: var(--muted); }
+  .saved { list-style: none; padding: 0; margin: 0; }
+  .saved li {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+    border-block-end: 1px solid var(--line);
+    padding-block: 0.5rem;
+  }
+  .saved .name { flex: 1 1 12rem; min-inline-size: 0; overflow-wrap: anywhere; }
+  .saved .when { display: block; color: var(--muted); font-size: 0.875rem; }
+  .saved li[aria-current="true"] .name { font-weight: 700; }
+  .output {
+    font: 0.875rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin: 0;
+    max-block-size: 28rem;
+    overflow: auto;
+  }
+  .warnings { color: var(--warn); font-weight: 600; }
+  .warnings:empty { display: none; }
+  .visually-hidden { position: absolute; clip-path: inset(50%); overflow: hidden; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; border: 0; white-space: nowrap; }
+  footer { padding-block: 1rem 2rem; color: var(--muted); font-size: 0.875rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cove trial log</h1>
+  <p class="lede">Record one prototype or experiment trial using the <a href="templates.md">prototype template</a>, field for field, then copy or download it as Markdown to paste into a record.</p>
+  <p class="notice"><strong>Stays in this browser.</strong> Trials are saved to this browser's local storage only and never uploaded. There are no photos here: refer to private photos and scans by opaque asset IDs such as ASSET-001. The repository is public, so leave out names, addresses and private links before you paste an export into it.</p>
+</header>
+
+<main>
+  <div class="layout">
+    <form id="trial-form" aria-labelledby="form-heading">
+      <h2 id="form-heading">Prototype / experiment</h2>
+      <div id="fields"></div>
+      <div class="actions">
+        <button type="submit" class="primary">Save trial</button>
+        <button type="button" id="new-trial">New trial</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <div>
+      <section aria-labelledby="saved-heading">
+        <h2 id="saved-heading">Saved trials</h2>
+        <p id="saved-empty" class="hint">No saved trials in this browser yet.</p>
+        <ul id="saved-list" class="saved"></ul>
+      </section>
+
+      <section aria-labelledby="export-heading">
+        <h2 id="export-heading">Markdown export</h2>
+        <p class="hint">Export of the trial in the form, updated as you type.</p>
+        <p id="warnings" class="warnings"></p>
+        <div class="actions">
+          <button type="button" id="copy-md">Copy Markdown</button>
+          <button type="button" id="download-md">Download .md</button>
+          <button type="button" id="download-all">Download all saved</button>
+        </div>
+        <p id="export-status" class="status" role="status" aria-live="polite"></p>
+        <pre id="markdown" class="output" tabindex="0" aria-label="Markdown export"></pre>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <p>Part of the <a href="README.md">architectural lighting retrofit</a> notes. Works offline; nothing here talks to a network or to the lights.</p>
+</footer>
+
+<script id="trial-log-core">
+// Template fields and Markdown export for the trial log. No DOM access: tests load this block on its own.
+var TrialLog = (function () {
+  'use strict';
+
+  var SECTION_TITLE = 'Prototype / experiment';
+  var STORAGE_KEY = 'architectural-lighting.trial-log.v1';
+  var DRAFT_KEY = 'architectural-lighting.trial-log.draft.v1';
+
+  // Field for field, in the order of the prototype template in templates.md.
+  var FIELDS = [
+    { key: 'trial', label: 'Trial ID, date, detail ID, setup and asset IDs',
+      hint: 'e.g. T-01, 2026-01-31, L01, removable bench section, ASSET-001. Opaque IDs only.' },
+    { key: 'hypothesis', label: 'Hypothesis and changed variable',
+      hint: 'Change one variable at a time: angle, setback, lip height, diffuser or white temperature.' },
+    { key: 'geometry', label: 'Geometry, source/channel/driver, settings and controls',
+      hint: 'Lip height, setback, angle (the sightline checker helps); strip, channel and driver; brightness, CCT and control used.' },
+    { key: 'measurements', label: 'Measurement points, meter, conditions, baseline and result (lux)',
+      hint: 'Fixed points, meter model, daylight conditions, baseline lux and measured lux.' },
+    { key: 'power', label: 'Power, stabilized temperature and rated limits',
+      hint: 'Measured draw, temperature after stabilizing, and the manufacturer limits compared.' },
+    { key: 'quality', label: 'Glare, uniformity, color, reflections and dimming',
+      hint: 'From standing, seated and stair viewpoints: visible emitters, hotspots, tint, flicker, window reflections, low-end dimming.' },
+    { key: 'service', label: 'Serviceability, installation time and cost',
+      hint: 'Access to the strip and driver, labor time, part costs.' },
+    { key: 'result', label: 'Result (accept/reject/revise) and next change',
+      hint: 'Start with accept, reject or revise, then the next single change.' }
+  ];
+
+  function emptyValues() {
+    var v = {};
+    FIELDS.forEach(function (f) { v[f.key] = ''; });
+    return v;
+  }
+
+  // One template line. Extra lines are indented so they stay inside the list item.
+  function fieldLine(label, value) {
+    var text = String(value == null ? '' : value).replace(/\r\n?/g, '\n').replace(/\s+$/, '');
+    var lines = text.split('\n').map(function (l) { return l.replace(/\s+$/, ''); });
+    var first = lines.shift().trim();
+    var out = '- ' + label + ':' + (first ? ' ' + first : '');
+    lines.forEach(function (l) { out += '\n' + (l ? '  ' + l : ''); });
+    return out;
+  }
+
+  function toMarkdown(values) {
+    var v = values || {};
+    var body = FIELDS.map(function (f) { return fieldLine(f.label, v[f.key]); }).join('\n');
+    return '## ' + SECTION_TITLE + '\n\n' + body + '\n';
+  }
+
+  function allToMarkdown(trials) {
+    return trials.map(function (t) { return toMarkdown(t.values); }).join('\n');
+  }
+
+  // A short name for the saved list: the first part of the first field.
+  function trialName(values) {
+    var first = String((values && values.trial) || '').split('\n')[0].trim();
+    return first || 'Untitled trial';
+  }
+
+  function fileName(values) {
+    var id = trialName(values).split(',')[0].trim().replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    return 'trial-' + (id && id !== 'Untitled-trial' ? id : 'untitled') + '.md';
+  }
+
+  // Things that should not go into a public record without a second look.
+  function privacyWarnings(text) {
+    var found = [];
+    var s = String(text || '');
+    if (/\b(?:https?:\/\/|www\.)\S+/i.test(s)) found.push('a web link');
+    if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(s)) found.push('an email address');
+    if (/(?:\+\d{1,3}[\s.-]?)?\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b|\b\d{10,}\b/.test(s)) found.push('a number that may be a phone or account number');
+    if (/\.(?:jpe?g|png|heic|gif|webp|mov|mp4)\b/i.test(s)) found.push('a photo or video file name');
+    return found;
+  }
+
+  function hasContent(values) {
+    return FIELDS.some(function (f) { return String((values && values[f.key]) || '').trim() !== ''; });
+  }
+
+  // Keep only known fields as strings, so stored data cannot carry anything else.
+  function cleanValues(values) {
+    var v = emptyValues();
+    FIELDS.forEach(function (f) {
+      var x = values && values[f.key];
+      v[f.key] = typeof x === 'string' ? x : '';
+    });
+    return v;
+  }
+
+  function parseStore(json) {
+    try {
+      var data = JSON.parse(json || '[]');
+      if (!Array.isArray(data)) return [];
+      return data.filter(function (t) { return t && typeof t.id === 'string'; }).map(function (t) {
+        return { id: t.id, savedAt: typeof t.savedAt === 'string' ? t.savedAt : '', values: cleanValues(t.values) };
+      });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function upsert(trials, trial) {
+    var rest = trials.filter(function (t) { return t.id !== trial.id; });
+    return [trial].concat(rest);
+  }
+
+  return {
+    SECTION_TITLE: SECTION_TITLE,
+    STORAGE_KEY: STORAGE_KEY,
+    DRAFT_KEY: DRAFT_KEY,
+    FIELDS: FIELDS,
+    emptyValues: emptyValues,
+    fieldLine: fieldLine,
+    toMarkdown: toMarkdown,
+    allToMarkdown: allToMarkdown,
+    trialName: trialName,
+    fileName: fileName,
+    privacyWarnings: privacyWarnings,
+    hasContent: hasContent,
+    cleanValues: cleanValues,
+    parseStore: parseStore,
+    upsert: upsert
+  };
+})();
+</script>
+
+<script id="trial-log-ui">
+(function () {
+  'use strict';
+  var T = TrialLog;
+  var form = document.getElementById('trial-form');
+  var fieldsBox = document.getElementById('fields');
+  var currentId = null;
+  var storageOk = true;
+
+  function el(id) { return document.getElementById(id); }
+
+  // ---- Storage (local only) ----
+  function load(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { storageOk = false; return null; }
+  }
+  function store(key, value) {
+    try { window.localStorage.setItem(key, value); return true; } catch (e) { storageOk = false; return false; }
+  }
+  function remove(key) {
+    try { window.localStorage.removeItem(key); } catch (e) { storageOk = false; }
+  }
+  function readTrials() { return T.parseStore(load(T.STORAGE_KEY)); }
+  function writeTrials(trials) { return store(T.STORAGE_KEY, JSON.stringify(trials)); }
+
+  function newId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      try { return window.crypto.randomUUID(); } catch (e) { /* not a secure context */ }
+    }
+    return 't-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  // ---- Form ----
+  T.FIELDS.forEach(function (f, i) {
+    var wrap = document.createElement('div');
+    wrap.className = 'field';
+    var label = document.createElement('label');
+    label.htmlFor = 'f-' + f.key;
+    label.textContent = f.label;
+    var hint = document.createElement('span');
+    hint.className = 'hint';
+    hint.id = 'f-' + f.key + '-hint';
+    hint.textContent = f.hint;
+    var ta = document.createElement('textarea');
+    ta.id = 'f-' + f.key;
+    ta.name = f.key;
+    ta.rows = i === 0 ? 2 : 3;
+    ta.setAttribute('aria-describedby', hint.id);
+    wrap.append(label, ta, hint);
+    fieldsBox.appendChild(wrap);
+  });
+
+  function readForm() {
+    var v = T.emptyValues();
+    T.FIELDS.forEach(function (f) { v[f.key] = el('f-' + f.key).value; });
+    return v;
+  }
+  function fillForm(values) {
+    var v = T.cleanValues(values);
+    T.FIELDS.forEach(function (f) { el('f-' + f.key).value = v[f.key]; });
+  }
+
+  function setStatus(msg) { el('status').textContent = msg; }
+  function setExportStatus(msg) { el('export-status').textContent = msg; }
+
+  function updateExport() {
+    var md = T.toMarkdown(readForm());
+    el('markdown').textContent = md;
+    var warn = T.privacyWarnings(md);
+    el('warnings').textContent = warn.length ? 'Check before pasting into the public repo: this export contains ' + warn.join(', ') + '.' : '';
+  }
+
+  function saveDraft() {
+    store(T.DRAFT_KEY, JSON.stringify({ id: currentId, values: readForm() }));
+  }
+
+  function renderSaved() {
+    var trials = readTrials();
+    var list = el('saved-list');
+    list.textContent = '';
+    el('saved-empty').hidden = trials.length > 0;
+    el('download-all').disabled = trials.length === 0;
+    trials.forEach(function (t) {
+      var li = document.createElement('li');
+      if (t.id === currentId) li.setAttribute('aria-current', 'true');
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = T.trialName(t.values);
+      var when = document.createElement('span');
+      when.className = 'when';
+      var d = t.savedAt ? new Date(t.savedAt) : null;
+      when.textContent = d && !isNaN(d) ? 'Saved ' + d.toLocaleString() : '';
+      name.appendChild(when);
+      var open = document.createElement('button');
+      open.type = 'button';
+      open.textContent = 'Open';
+      open.setAttribute('aria-label', 'Open ' + T.trialName(t.values));
+      open.addEventListener('click', function () {
+        currentId = t.id;
+        fillForm(t.values);
+        saveDraft();
+        updateExport();
+        renderSaved();
+        setStatus('Opened ' + T.trialName(t.values) + '.');
+        el('f-trial').focus();
+      });
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'danger';
+      del.textContent = 'Delete';
+      del.setAttribute('aria-label', 'Delete ' + T.trialName(t.values));
+      del.addEventListener('click', function () {
+        if (!window.confirm('Delete ' + T.trialName(t.values) + ' from this browser? This cannot be undone.')) return;
+        writeTrials(readTrials().filter(function (x) { return x.id !== t.id; }));
+        if (currentId === t.id) currentId = null;
+        saveDraft();
+        renderSaved();
+        setStatus('Deleted ' + T.trialName(t.values) + '.');
+        el('saved-heading').focus();
+      });
+      li.append(name, open, del);
+      list.appendChild(li);
+    });
+  }
+  el('saved-heading').tabIndex = -1;
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var values = readForm();
+    if (!T.hasContent(values)) { setStatus('Nothing to save yet: fill in at least one field.'); el('f-trial').focus(); return; }
+    if (!currentId) currentId = newId();
+    var ok = writeTrials(T.upsert(readTrials(), { id: currentId, savedAt: new Date().toISOString(), values: values }));
+    saveDraft();
+    renderSaved();
+    setStatus(ok ? 'Saved ' + T.trialName(values) + ' in this browser.' : 'Could not save: this browser is blocking local storage. Copy or download the Markdown instead.');
+  });
+
+  el('new-trial').addEventListener('click', function () {
+    if (T.hasContent(readForm()) && !window.confirm('Start a new trial? Unsaved changes in the form will be lost.')) return;
+    currentId = null;
+    fillForm(T.emptyValues());
+    saveDraft();
+    updateExport();
+    renderSaved();
+    setStatus('New trial.');
+    el('f-trial').focus();
+  });
+
+  form.addEventListener('input', function () {
+    updateExport();
+    saveDraft();
+  });
+
+  // ---- Export ----
+  el('copy-md').addEventListener('click', function () {
+    var md = T.toMarkdown(readForm());
+    var done = function (ok) { setExportStatus(ok ? 'Copied.' : 'Copy failed: select the Markdown below and copy it.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(md).then(function () { done(true); }, function () { done(false); });
+    } else {
+      done(false);
+    }
+  });
+
+  function download(name, text) {
+    var blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setExportStatus('Downloaded ' + name + '.');
+  }
+
+  el('download-md').addEventListener('click', function () {
+    var values = readForm();
+    download(T.fileName(values), T.toMarkdown(values));
+  });
+  el('download-all').addEventListener('click', function () {
+    var trials = readTrials();
+    if (!trials.length) return;
+    download('trial-log.md', T.allToMarkdown(trials));
+  });
+
+  // ---- Start: restore the unsaved draft, if any ----
+  var draft = null;
+  try { draft = JSON.parse(load(T.DRAFT_KEY) || 'null'); } catch (e) { draft = null; }
+  if (draft && typeof draft === 'object') {
+    currentId = typeof draft.id === 'string' ? draft.id : null;
+    fillForm(draft.values);
+  }
+  updateExport();
+  renderSaved();
+  if (!storageOk) setStatus('This browser is blocking local storage, so trials cannot be saved here. Copy or download the Markdown instead.');
+})();
+</script>
+</body>
+</html>
