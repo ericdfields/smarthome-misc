@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Cove glass · examples</title>
+<style>
+/* Cove glass · semantic tokens copied from Cove.html. test/examples.test.js fails if they drift. */
+:root {
+  --bg:#06090c; --surface:#10161b; --surface-2:#1b242b;
+  --fg:#f6f8f9; --muted:#b1bec8; --line:#ffffff30;
+  --accent:#a6f4e3; --accent-soft:#84ffde16; --focus:#fff3ac;
+  --glass:linear-gradient(155deg,#253039ad,transparent 40%),#10161bde;
+  --rim:inset 0 1px #ffffff38,inset 0 0 0 1px #ffffff20;
+  --lens:radial-gradient(circle at 30% 20%,white,transparent 34%),
+    radial-gradient(circle at 70% 80%,white,transparent 29%),
+    linear-gradient(125deg,#47505c,var(--fill) 52%,#394556);
+  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --r:12px; --sheet:22px; --hit:44px;
+}
+/* Page chrome */
+:root{--font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--fg);font:16px/1.45 var(--font-ui);-webkit-text-size-adjust:100%}
+body{margin:0;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left));
+  background:radial-gradient(ellipse at 70% 0%,#12202a,transparent 50%) no-repeat}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.top{max-width:1180px;margin:0 auto 8px}
+.top h1{font-size:clamp(30px,6vw,52px);font-weight:500;letter-spacing:-.045em;margin:8px 0 6px}
+.top p{color:var(--muted);max-width:64ch;margin:0 0 12px}
+.bar{position:sticky;top:0;z-index:5;margin:0 -16px 18px;padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  background:#06090cd9;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid #ffffff14}
+.bar nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);
+  background:#10171dbf;color:var(--fg);font:500 14px var(--font-ui);text-decoration:none;white-space:nowrap;cursor:pointer}
+.pill[aria-pressed=false]{color:var(--muted)}
+.total{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.ex{max-width:1180px;margin:0 auto 52px;content-visibility:auto;contain-intrinsic-size:auto 900px;scroll-margin-top:70px}
+.ex>h2{font-size:24px;font-weight:550;letter-spacing:-.02em;margin:0 0 4px;display:flex;gap:10px;align-items:baseline}
+.ex>h2 small{font-size:13px;font-weight:400;color:var(--muted)}
+.ex>p{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.note{font-size:13px;color:var(--muted)}
+
+/* Swatch tile used by the walls */
+.wall{display:grid;gap:10px}
+.wall-row{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));gap:8px}
+.row-head{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:10px 0 2px}
+.row-head b{font-weight:550}.row-head span{color:var(--muted)}
+.sw{margin:0;display:grid;gap:5px;min-width:0}
+.sw .glass{position:relative;isolation:isolate;aspect-ratio:2/1;border-radius:var(--r);overflow:hidden;background:#0a0f14;box-shadow:var(--rim)}
+.sw canvas,.look canvas,.field{display:block;width:100%;height:100%}
+.sw .glass canvas{position:absolute;inset:0}
+.sw figcaption{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;gap:6px}
+.sw figcaption b{color:var(--fg);font-weight:500}
+@media(max-width:640px){.wall-row{--cols:3!important}.wall-row .sw.opt{display:none}}
+
+/* Candidate cards */
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--glass);box-shadow:var(--rim),0 12px 40px #0004;border-radius:18px;padding:10px 12px 12px;display:grid;gap:8px;min-width:0}
+.card .glass{position:relative;isolation:isolate;aspect-ratio:5/2;border-radius:var(--r);overflow:hidden;box-shadow:var(--rim)}
+.card .glass canvas{position:absolute;inset:0}
+.card .glass:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(100deg,#04070bed,#04070b88 49%,transparent 95%)}
+.card .glass span{position:absolute;z-index:2;left:12px;top:50%;translate:0 -50%;font-weight:550;text-shadow:0 1px 5px black}
+.card .meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.chipset{display:flex;gap:4px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px #fff4}
+.tag{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--line)}
+.ok{color:var(--accent)}.warn{color:var(--focus)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+
+/* Components, mirroring the Everyday rules in Cove.html */
+.panel{background:var(--glass);box-shadow:var(--rim),0 12px 40px #0004;padding:clamp(14px,3vw,24px);border-radius:var(--sheet);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.panel.solid{background:var(--surface)}
+.power{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);display:grid;place-items:center;cursor:pointer;padding:0}
+.power svg{width:22px;height:22px;stroke:var(--muted)}
+.power[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 18px #8fffe02e,inset 0 0 8px #8fffe032}
+.power[aria-pressed=true] svg{stroke:var(--accent)}
+.powerrow{display:flex;gap:14px;align-items:center}
+.ctl{display:grid;gap:2px;flex:1;min-width:0}
+.ctl .lab{display:flex;justify-content:space-between;gap:8px;font-size:16px;font-weight:550;align-items:center}
+.ctl output{font:500 16px var(--font-ui);font-variant-numeric:tabular-nums}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:-4px}
+.listTop{font:500 16px var(--font-ui);margin:20px 0 10px}
+input[type=range]{
+  --track:7px;--thumb:26px;--fill:var(--accent);--trackbg:#414954;--p:50%;
+  -webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:
+  repeating-linear-gradient(90deg,#c5dae05c 0 1px,transparent 1px 6px) center/100% 15px no-repeat;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:var(--track);border-radius:999px;background:linear-gradient(to right,var(--fill) var(--p),var(--trackbg) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:var(--thumb);height:var(--thumb);margin-top:calc((var(--track) - var(--thumb))/2);border-radius:50%;background:var(--lens);border:1px solid white;box-shadow:0 1px 5px #000,0 0 12px var(--fill)}
+input[type=range]::-moz-range-track{height:var(--track);border-radius:999px;background:var(--trackbg)}
+input[type=range]::-moz-range-progress{height:var(--track);border-radius:999px;background:var(--fill)}
+input[type=range]::-moz-range-thumb{width:var(--thumb);height:var(--thumb);border-radius:50%;background:var(--lens);border:1px solid white;box-shadow:0 1px 5px #000,0 0 12px var(--fill)}
+input.bri{--fill:#ffe8c5}
+.deck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.look{cursor:pointer;position:relative;isolation:isolate;min-height:76px;display:flex;align-items:center;text-align:left;color:white;
+  background:#12191f;padding:12px;border:0;border-radius:var(--r);overflow:hidden;font:550 15px var(--font-ui);letter-spacing:-.25px;
+  text-shadow:0 1px 5px black;overflow-wrap:anywhere;box-shadow:var(--rim)}
+.look canvas{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);z-index:-2;border-radius:inherit}
+.look:before{position:absolute;inset:0;content:"";z-index:-1;background:linear-gradient(100deg,#04070bed,#04070b88 49%,transparent 95%)}
+.look[aria-pressed=true]{box-shadow:var(--rim),0 0 14px #b7edff45;padding-right:36px;outline:2px solid var(--fg);outline-offset:1px}
+.look[aria-pressed=true]:after{content:'✓';text-shadow:none;position:absolute;right:10px;top:calc(50% - 10px);color:#141414;text-align:center;background:var(--fg);width:21px;height:21px;border-radius:50%;font:bold 14px/21px system-ui}
+.look:focus-visible,.look.fakefocus{outline:3px solid var(--focus);outline-offset:3px}
+.look.sky{grid-column:1/-1;min-height:62px}
+.off .look{filter:saturate(.35) brightness(.55)}
+.chipbtn{display:inline-flex;align-items:center;min-height:var(--hit);padding:0 12px;border-radius:24px;background:#10171dbf;border:1px solid var(--line);color:var(--fg);font:13px var(--font-ui);cursor:pointer}
+.linkbtn{background:none;border:0;color:var(--fg);font:15px var(--font-ui);padding:0 8px 0 0;min-height:var(--hit);cursor:pointer}
+.linkbtn:before{content:'Ⅱ';margin-right:7px}.linkbtn[data-paused=true]:before{content:'▷'}
+.fakefocus{outline:3px solid var(--focus)!important;outline-offset:3px}
+
+/* Control states gallery */
+.states{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.state{display:grid;gap:8px;align-content:start}
+.state>.cap{font-size:12px;color:var(--muted);display:flex;gap:6px}
+.state>.cap b{color:var(--fg);font-weight:500}
+.state .panel{padding:14px}
+
+/* Room screens */
+.screens{display:grid;gap:26px}
+.device{position:relative}
+.device>.cap{font-size:13px;color:var(--muted);margin-bottom:8px}
+.device>.cap b{color:var(--fg);font-weight:550}
+.viewport{overflow:hidden;border-radius:26px;box-shadow:0 0 0 1px #ffffff1c,0 20px 60px #0008}
+.screen{transform-origin:0 0;background:radial-gradient(ellipse at 70% 0%,#12202a,transparent 50%),var(--bg);padding:14px}
+.room{container-type:inline-size}
+.roomwrap{display:grid;gap:14px}
+.stage{position:relative;isolation:isolate;min-height:182px;border-radius:var(--sheet);overflow:hidden;display:flex;align-items:flex-end;padding:14px 4px}
+.stage .field{position:absolute;inset:0;z-index:-1;-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 72%,transparent)}
+.now{min-width:0;text-shadow:0 2px 12px #000}
+.now .rn{font-size:13px;color:var(--muted)}
+.now h3{font-size:clamp(34px,10cqi,60px);letter-spacing:-.045em;font-weight:500;line-height:1.05;margin:6px 0 4px;overflow-wrap:anywhere}
+.ctx{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:14px 0 4px;font-size:14px}
+.ctx .muted{color:var(--muted);font-size:13px}
+.off .stage .field{opacity:.25}
+@container (min-width:700px){
+  .roomwrap{grid-template-columns:minmax(0,1fr) minmax(330px,410px);align-items:start}
+  .stage{min-height:520px;align-items:flex-start;padding:24px}
+}
+
+@media(prefers-reduced-transparency:reduce){.panel,.card{background:var(--surface)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Cove glass · examples</h1>
+  <p>Live examples of the design system from <a href="Cove.html">Cove.html</a>. Every swatch runs the same light shader and palettes as Cove's Everyday preview. The new scene ideas are candidates only; none are in Cove yet. Nothing here talks to the lights.</p>
+</header>
+<div class="bar">
+  <button class="pill" id="motion" type="button" aria-pressed="true">Motion on</button>
+  <nav aria-label="Sections">
+    <a class="pill" href="#wall">Palettes</a><a class="pill" href="#bright">Brightness</a><a class="pill" href="#outside">Outside</a>
+    <a class="pill" href="#ideas">New scenes</a><a class="pill" href="#states">Controls</a><a class="pill" href="#rooms">Rooms</a>
+  </nav>
+  <span class="total" id="total" aria-live="polite"></span>
+</div>
+
+<section class="ex" id="wall" aria-labelledby="wall-h">
+  <h2 id="wall-h">Palette wall <small></small></h2>
+  <p>Each Everyday scene at five positions of its one slider, from the left end to the right end. This is the moving field you see behind the scene name.</p>
+  <div class="wall" id="wallGrid"></div>
+</section>
+
+<section class="ex" id="bright" aria-labelledby="bright-h">
+  <h2 id="bright-h">Brightness <small></small></h2>
+  <p>The same scenes at 10%, 40% and 100% brightness. Brightness only scales the light, so the palette and motion stay the same.</p>
+  <div class="wall" id="brightGrid"></div>
+</section>
+
+<section class="ex" id="outside" aria-labelledby="outside-h">
+  <h2 id="outside-h">Outside through a day <small></small></h2>
+  <p>Outside follows the sun and the weather. Above 12° it borrows the Daylight palette, near the horizon the Afternoon palette, and at night its own violet. Clouds mute it and storms add movement. Sky match is at Cove's default of 88%.</p>
+  <div class="wall" id="outsideGrid"></div>
+</section>
+
+<section class="ex" id="ideas" aria-labelledby="ideas-h">
+  <h2 id="ideas-h">New scene ideas <small></small></h2>
+  <p>Thirty candidate scenes built the way DESIGN.md says to add one: two colour stops, one named slider with two ends, and a Studio effect to drive the ceiling. Drag a card's slider to try its range. The badge shows how readable a white label is on the scene tile at its brightest point.</p>
+  <div class="filters" id="ideaFilters" role="group" aria-label="Filter by when you'd use it"></div>
+  <div class="cands" id="ideaGrid"></div>
+</section>
+
+<section class="ex" id="states" aria-labelledby="states-h">
+  <h2 id="states-h">Control states <small></small></h2>
+  <p>Every state of the Everyday controls in one place. Focus rings are drawn on purpose here so you can compare them with the white selected rim.</p>
+  <div class="states" id="stateGrid"></div>
+</section>
+
+<section class="ex" id="rooms" aria-labelledby="rooms-h">
+  <h2 id="rooms-h">Room screens <small></small></h2>
+  <p>Everyday laid out in the order DESIGN.md sets, at phone, tablet and desktop widths and for other rooms. They work: tap scenes, power and sliders. The Den and Bedroom are examples only.</p>
+  <div class="screens" id="roomGrid"></div>
+</section>
+
+<script>
+/* pure:start · no DOM in this block, so test/examples.test.js can run it in Node */
+// Copied from Cove.html. Art IDs 0 to 6 are persisted with saved looks.
+const spectra=[
+ ['ffe09a','a1defe'],['ff7944','ffda83'],['f53318','ffad32'],
+ ['15859e','83faff'],['995bff','45ffbf'],['5342e2','ba8bfa'],['ba94ff','66f6ed']
+];
+// Copied from Cove.html createPhosphor(). The test compares this text with Cove's.
+const FRAG=`
+ precision highp float;
+ uniform vec2 size;
+ uniform vec3 a,b;
+ uniform float time,gain,phase,bend,pitch;
+ void main(){
+   vec2 uv=gl_FragCoord.xy/size;
+   float x=uv.x,y=uv.y;
+   float t=time+phase;
+   float crest=.52+.27*sin(4.6*x+t)+.10*cos(8.*x-t*.8);
+   float d=y-crest+.14*sin(4.*y+3.*x+t)*bend;
+   float light=exp(-21.*d*d)+.46*exp(-95.*(d-.29)*(d-.29));
+   vec2 q=gl_FragCoord.xy/pitch;
+   q+=vec2(2.6*sin(y*4.+x*2.+t),2.2*cos(x*5.-t+y))*bend;
+   q=mat2(.92,.392,-.392,.92)*q;
+   q.x+=.5*mod(floor(q.y),2.);
+   float dotMask=1.-smoothstep(.19,.43,length(fract(q)-.5));
+   float channel=mod(floor(q.x)+floor(q.y),3.);
+   vec3 rgb=.62+.39*cos(2.0944*(channel+vec3(0.,1.,2.)));
+   vec3 hue=mix(a,b,.5+.5*sin(6.*x+4.*y-t));
+   float edge=smoothstep(.0,.64,x)*smoothstep(0.,.13,1.-x);
+   vec3 glow=hue*.34+dotMask*rgb*(hue*1.55+.62);
+   gl_FragColor=vec4(vec3(.024,.035,.047)+edge*light*gain*glow,1.);
+ }`;
+const hexRgb=h=>h.replace('#','').match(/../g).map(c=>parseInt(c,16)/255);
+
+// The seven Everyday scenes, in Cove's order with Outside first.
+const SCENES=[
+ {art:6,name:'Outside',label:'Sky match',lo:'Warm white',hi:'True to sky',value:88},
+ {art:0,name:'Daylight',label:'Temperature',lo:'Warm',hi:'Cool',value:32,kelvin:[2700,6500]},
+ {art:1,name:'Afternoon',label:'Weather',lo:'Clear sky',hi:'Passing clouds',value:44},
+ {art:2,name:'Hearth',label:'Fire',lo:'Embers',hi:'Dancing flames',value:35},
+ {art:3,name:'Low tide',label:'Water',lo:'Glass calm',hi:'Rolling swell',value:36},
+ {art:4,name:'Aurora',label:'Movement',lo:'Slow drift',hi:'Sweeping bands',value:46},
+ {art:5,name:'After hours',label:'Energy',lo:'Floating',hi:'Kinetic',value:28}
+];
+
+// Candidate scenes. fx names a Studio effect that already exists in Cove.html.
+const IDEAS=[
+ ['Candlelight','Everyday','ff8a2a','ffd08a','Flicker','Still','Guttering','fire'],
+ ['Sunrise','Everyday','ff5e62','ffd27f','Progress','First light','Full morning','sunrise'],
+ ['Reading nook','Everyday','ffd9a3','fff4e0','Warmth','Paper white','Lamp glow','solid'],
+ ['North light','Everyday','cfe6ff','f4f8ff','Clouds','Clear','Overcast','clouds'],
+ ['Snowfall','Everyday','a9d6ff','ffffff','Snow','Flurries','Squall','twinkle'],
+ ['Rainy window','Everyday','4c7a99','a9c7d9','Rain','Drizzle','Downpour','ripples2d'],
+ ['Forest floor','Everyday','2f7d3a','c6e07a','Canopy','Sparse','Dense','kelp'],
+ ['Moonrise','Everyday','2a3f8f','d9e4ff','Moon','Crescent','Full','moon'],
+ ['Morning coffee','Everyday','b8774a','ffd9a8','Steam','Still','Swirling','smoke'],
+ ['Dinner party','Company','ff9b54','ffcf9e','Glow','Hushed','Lively','fireplace'],
+ ['Gallery white','Company','f2f0ea','dfe8ff','Wash','Even','Raking','gradient'],
+ ['Wine cellar','Company','8a2142','d9a066','Depth','Shallow','Deep','breathe'],
+ ['Lantern garden','Company','ffb347','7be0a4','Breeze','Still','Breezy','twinkle'],
+ ['Jazz club','Company','4a35b0','e8a33d','Haze','Clear','Smoky','smoke'],
+ ['Golden hour','Company','ff9a3c','ffd36e','Sun','High','Setting','sunbeam'],
+ ['Tea house','Company','a8c66c','f3e3b5','Steam','Calm','Rising','ink'],
+ ['Neon nights','Party','ff2bd6','2bf0ff','Pulse','Slow','Fast','colorloop'],
+ ['Disco','Party','ff4fa1','ffe14f','Spin','Lazy','Spinning','theater'],
+ ['Dance floor','Party','7b2bff','ff3b6b','Beat','Groove','Drop','beat'],
+ ['Synthwave','Party','ff3cac','2b86c5','Drive','Cruise','Overdrive','scanner'],
+ ['Tropical','Party','ff7a45','2fe0c6','Heat','Breeze','Sultry','caustics'],
+ ['Birthday','Party','ff6fa8','ffd166','Confetti','Sparse','Shower','twinkle'],
+ ['Fireworks','Party','ff4d4d','ffe066','Bursts','Few','Finale','ripple'],
+ ['Holiday','Other','e63946','2a9d8f','Twinkle','Steady','Sparkling','twinkle'],
+ ['Halloween','Other','ff7518','8f3fd9','Spook','Glow','Flicker','fire'],
+ ['Valentine','Other','ff4d6d','ffb3c6','Heartbeat','Resting','Racing','breathe'],
+ ['Fourth of July','Other','e63946','4d8bff','Bursts','Sparse','Finale','chase'],
+ ['Deep sea','Other','0a4f8f','2ec4b6','Depth','Surface','Abyss','swell'],
+ ['Volcano','Other','b3122a','ff6a00','Flow','Crust','Eruption','fireplace'],
+ ['Night storm','Other','3a4a75','9fb4ff','Storm','Distant','Overhead','storm']
+].map(([name,group,a,b,label,lo,hi,fx],i)=>({art:7+i,name,group,stops:[a,b],label,lo,hi,fx,value:50}));
+
+const COLORS=spectra.concat(IDEAS.map(i=>i.stops)).map(pair=>pair.map(hexRgb));
+
+// Mirrors the palette and bend logic in Cove's render(). The test runs both and compares.
+function lookUniforms(id,m,sky,colors=COLORS){
+ let palette=colors[id],bend=.6+.45*m;
+ if(id===6){
+  const match=sky?.alt>12?colors[0]:sky?.alt>-5?colors[1]:colors[6];
+  const cloud=sky?.cloud||0;
+  bend+=cloud*.45+(sky?.storm ? .35 : 0);
+  palette=match.map(color=>color.map((v,k)=>(1-m)*[1,.68,.35][k]+m*(v*(1-cloud*.76)+.64*cloud)));
+ }else if(id===0){
+  const tone=palette[0].map((v,k)=>v*(1-m)+palette[1][k]*m);
+  palette=[tone,palette[1]];
+ }
+ return {palette,bend};
+}
+const gainFor=level=>Math.sqrt(Math.max(0,level))*1.38;
+const kelvinAt=(m,[lo,hi])=>Math.round((lo+(hi-lo)*m)/100)*100;
+
+// CPU port of FRAG. Used for the no-WebGL fallback and the label contrast check.
+const smooth=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
+const gmod=(x,y)=>x-y*Math.floor(x/y);
+function shade(fx,fy,w,h,A,B,t,gain,bend,pitch,out=[0,0,0]){
+ const x=fx/w,y=fy/h;
+ const crest=.52+.27*Math.sin(4.6*x+t)+.10*Math.cos(8*x-t*.8);
+ const d=y-crest+.14*Math.sin(4*y+3*x+t)*bend;
+ const light=Math.exp(-21*d*d)+.46*Math.exp(-95*(d-.29)*(d-.29));
+ let qx=fx/pitch+2.6*Math.sin(y*4+x*2+t)*bend, qy=fy/pitch+2.2*Math.cos(x*5-t+y)*bend;
+ const rx=.92*qx-.392*qy, ry=.392*qx+.92*qy;
+ const ux=rx+.5*gmod(Math.floor(ry),2), uy=ry;
+ const dotMask=1-smooth(.19,.43,Math.hypot(ux-Math.floor(ux)-.5,uy-Math.floor(uy)-.5));
+ const ch=gmod(Math.floor(ux)+Math.floor(uy),3);
+ const mixv=.5+.5*Math.sin(6*x+4*y-t);
+ const edge=smooth(0,.64,x)*smooth(0,.13,1-x);
+ const base=[.024,.035,.047];
+ for(let k=0;k<3;k++){
+  const hue=A[k]+(B[k]-A[k])*mixv, rgb=.62+.39*Math.cos(2.0944*(ch+k));
+  const glow=hue*.34+dotMask*rgb*(hue*1.55+.62);
+  out[k]=Math.min(1,base[k]+edge*light*gain*glow);
+ }
+ return out;
+}
+const lin=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+const luminance=([r,g,b])=>.2126*lin(r)+.7152*lin(g)+.0722*lin(b);
+const contrast=(p,q)=>{const a=luminance(p),b=luminance(q);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+// Opacity of the tile scrim in Cove: linear-gradient(100deg,#04070bed,#04070b88 49%,transparent 95%).
+function scrimAlpha(p){
+ if(p<=.49)return .929+(.533-.929)*p/.49;
+ if(p<=.95)return .533*(1-(p-.49)/.46);
+ return 0;
+}
+// Worst white-label contrast on a static scene tile, as Cove's tile() draws it (400 × 152, t=.3, gain 1.25, bend .8, pitch 5).
+// The label area is the left 62% and the middle 30% of the height, where a phone-width tile puts its name.
+function labelContrast(id,colors=COLORS){
+ const W=400,H=152,t=.3+id*1.38,[A,B]=colors[id].map(c=>c),scrim=hexRgb('04070b'),px=[0,0,0];
+ const lums=[];let worst=Infinity;
+ for(let fy=Math.round(H*.35);fy<H*.65;fy++)for(let fx=Math.round(W*.075);fx<W*.62;fx++){
+  shade(fx+.5,fy+.5,W,H,A,B,t,1.25,.8,5,px);
+  const al=scrimAlpha(fx/W),c=px.map((v,k)=>scrim[k]*al+v*(1-al));
+  const r=contrast([1,1,1],c);lums.push(r);if(r<worst)worst=r;
+ }
+ lums.sort((a,b)=>a-b);
+ return {worst,p5:lums[Math.floor(lums.length*.05)]};
+}
+/* pure:end */
+
+const $=s=>document.querySelector(s);
+const el=(tag,attrs={},...kids)=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='class')n.className=v;else if(k==='text')n.textContent=v;else if(k.startsWith('on'))n.addEventListener(k.slice(2),v);else n.setAttribute(k,v)}n.append(...kids);return n};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scaleFor=()=>Math.min(1.5,devicePixelRatio||1);
+
+/* One WebGL context draws every swatch into its own 2D canvas, as DESIGN.md asks. */
+const GLW=1600,GLH=1200;
+function createRenderer(){
+ const canvas=document.createElement('canvas');canvas.width=GLW;canvas.height=GLH;
+ const gl=canvas.getContext('webgl',{antialias:false,alpha:false});
+ if(!gl)return null;
+ const program=gl.createProgram();
+ const compile=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(program,s);gl.deleteShader(s)};
+ compile(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}');
+ compile(gl.FRAGMENT_SHADER,FRAG);
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const p=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
+ const u={};for(const k of ['size','time','phase','a','b','bend','gain','pitch'])u[k]=gl.getUniformLocation(program,k);
+ let lost=false;
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});
+ return {
+  get lost(){return lost||gl.isContextLost()},
+  draw(target,w,h,s){
+   gl.viewport(0,0,w,h);gl.uniform2f(u.size,w,h);
+   gl.uniform3fv(u.a,s.palette[0]);gl.uniform3fv(u.b,s.palette[1]);
+   gl.uniform1f(u.time,s.t);gl.uniform1f(u.phase,s.phase);gl.uniform1f(u.gain,s.gain);gl.uniform1f(u.bend,s.bend);gl.uniform1f(u.pitch,s.pitch);
+   gl.drawArrays(gl.TRIANGLES,0,3);
+   target.getContext('2d').drawImage(canvas,0,GLH-h,w,h,0,0,w,h);
+  }
+ };
+}
+let R=null;
+try{R=createRenderer()}catch(e){console.warn('No WebGL, using the static CPU fallback',e)}
+function cpuDraw(target,w,h,s){
+ // Quarter-resolution static render with the CPU port, scaled up.
+ const k=4,cw=Math.max(1,Math.ceil(w/k)),ch=Math.max(1,Math.ceil(h/k));
+ const small=document.createElement('canvas');small.width=cw;small.height=ch;
+ const ctx=small.getContext('2d'),img=ctx.createImageData(cw,ch),px=[0,0,0];
+ for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
+  shade(x*k+k/2,(ch-1-y)*k+k/2,w,h,s.palette[0],s.palette[1],s.t+s.phase,s.gain,s.bend,s.pitch,px);
+  const i=(y*cw+x)*4;img.data[i]=px[0]*255;img.data[i+1]=px[1]*255;img.data[i+2]=px[2]*255;img.data[i+3]=255;
+ }
+ ctx.putImageData(img,0,0);target.getContext('2d').drawImage(small,0,0,w,h);
+}
+
+/* Swatches. Each one reads its uniforms from a function so sliders and room state update it live. */
+const swatches=[];
+let motion=!reduced;
+function addSwatch(canvas,spec){
+ // spec: {id, m(), sky?, level()?, kind:'field'|'tile', animate:true}
+ const sw={canvas,spec,t:0,visible:false,dirty:true,w:0,h:0};
+ swatches.push(sw);io.observe(canvas);ro.observe(canvas);canvas.__sw=sw;
+ return sw;
+}
+const io=new IntersectionObserver(es=>{for(const e of es){const sw=e.target.__sw;sw.visible=e.isIntersecting;if(sw.visible)sw.dirty=true}kick()},{rootMargin:'200px'});
+const ro=new ResizeObserver(es=>{for(const e of es){const sw=e.target.__sw;sw.w=0;sw.dirty=true}kick()});
+function uniformsOf(sw){
+ const s=sw.spec,m=s.m(),{palette,bend}=lookUniforms(s.id,m,s.sky?.());
+ const level=s.level?s.level():1,scale=scaleFor();
+ if(s.kind==='tile')return {palette:COLORS[s.id],bend:.8,gain:1.25,t:.3,phase:s.id*1.38,pitch:sw.w/80};
+ return {palette,bend,gain:gainFor(level),t:sw.t,phase:s.id*1.38,pitch:3.6*scale};
+}
+function paint(sw){
+ if(!sw.w){const scale=scaleFor();sw.w=Math.min(GLW,Math.round(sw.canvas.clientWidth*scale));sw.h=Math.min(GLH,Math.round(sw.canvas.clientHeight*scale))}
+ if(!sw.w||!sw.h)return;
+ if(sw.canvas.width!==sw.w||sw.canvas.height!==sw.h){sw.canvas.width=sw.w;sw.canvas.height=sw.h}
+ const u=uniformsOf(sw);
+ if(R&&!R.lost)R.draw(sw.canvas,sw.w,sw.h,u);else cpuDraw(sw.canvas,sw.w,sw.h,u);
+ sw.dirty=false;
+}
+let raf=0,last=0;
+function kick(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame)}
+function frame(now){
+ raf=0;
+ const live=motion&&R&&!R.lost;
+ if(live&&now-last<1000/30){kick();return}
+ const dt=Math.min(.1,(now-last)/1000);last=now;
+ for(const sw of swatches){
+  if(!sw.visible)continue;
+  const anim=live&&sw.spec.kind!=='tile';
+  if(anim){sw.t+=dt*(.24+.24*sw.spec.m());sw.dirty=true}
+  if(sw.dirty)paint(sw);
+ }
+ if(live)kick();
+}
+document.addEventListener('visibilitychange',()=>{last=performance.now();kick()});
+function invalidate(...list){for(const sw of list)sw.dirty=true;kick()}
+
+const motionBtn=$('#motion');
+function syncMotion(){motionBtn.setAttribute('aria-pressed',String(motion));motionBtn.textContent=!R?'Static (no WebGL)':motion?'Motion on':'Motion paused';motionBtn.disabled=!R}
+motionBtn.onclick=()=>{motion=!motion;syncMotion();last=performance.now();kick()};
+syncMotion();
+
+/* Section builders */
+const sceneById=id=>SCENES.find(s=>s.art===id);
+function swatchFig(spec,cap,capRight,opt){
+ const c=el('canvas',{'aria-hidden':'true'});
+ const fig=el('figure',{class:'sw'+(opt?' opt':'')},el('div',{class:'glass',role:'img','aria-label':cap+(capRight?', '+capRight:'')},c),
+  el('figcaption',{},el('b',{text:cap}),el('span',{text:capRight||''})));
+ addSwatch(c,spec);return fig;
+}
+function valueText(s,m){return s.kelvin?kelvinAt(m,s.kelvin)+' K':Math.round(m*100)+'%'}
+const counts={};
+
+// 1. Palette wall: 7 scenes × 5 slider positions
+(()=>{
+ const grid=$('#wallGrid');let n=0;
+ const steps=[0,.25,.5,.75,1];
+ for(const s of SCENES){
+  const sky=s.art===6?()=>({alt:30,cloud:.2,storm:false}):null;
+  grid.append(el('div',{class:'row-head'},el('b',{text:s.name}),el('span',{text:s.label+': '+s.lo+' to '+s.hi})));
+  const row=el('div',{class:'wall-row'});
+  steps.forEach((m,i)=>{row.append(swatchFig({id:s.art,m:()=>m,sky,kind:'field'},valueText(s,m),i===0?s.lo:i===4?s.hi:'',i===1||i===3));n++});
+  grid.append(row);
+ }
+ counts.wall=n;
+})();
+
+// 2. Brightness: 7 scenes × 3 levels
+(()=>{
+ const grid=$('#brightGrid');let n=0;
+ const row=el('div',{class:'wall-row',style:'--cols:3'});
+ const head=el('div',{class:'row-head'},el('b',{text:'10%, 40% and 100% brightness'}),el('span',{text:'Each scene at its default slider position'}));
+ grid.append(head);
+ for(const s of SCENES){
+  const sky=s.art===6?()=>({alt:30,cloud:.2,storm:false}):null;
+  const r=el('div',{class:'wall-row',style:'--cols:3'});
+  for(const lv of [.1,.4,1]){r.append(swatchFig({id:s.art,m:()=>s.value/100,sky,level:()=>lv,kind:'field'},s.name,Math.round(lv*100)+'%'));n++}
+  grid.append(r);
+ }
+ counts.bright=n;
+})();
+
+// 3. Outside: 8 sun heights × clear, overcast and storm
+(()=>{
+ const grid=$('#outsideGrid');let n=0;
+ const suns=[[-26,'Night'],[-8,'Blue hour'],[-3,'Dusk'],[1,'Dawn'],[8,'Early sun'],[14,'Morning'],[35,'Midday'],[60,'High sun']];
+ const weather=[['Clear',0,false],['Overcast',1,false],['Storm',1,true]];
+ for(const [alt,label] of suns){
+  grid.append(el('div',{class:'row-head'},el('b',{text:label}),el('span',{text:'Sun '+alt+'°'})));
+  const row=el('div',{class:'wall-row',style:'--cols:3'});
+  for(const [w,cloud,storm] of weather){row.append(swatchFig({id:6,m:()=>.88,sky:()=>({alt,cloud,storm}),kind:'field'},w,alt>12?'Daylight base':alt>-5?'Afternoon base':'Night base'));n++}
+  grid.append(row);
+ }
+ counts.outside=n;
+})();
+
+// 4. Candidate scenes with live sliders and a contrast badge
+(()=>{
+ const grid=$('#ideaGrid'),filters=$('#ideaFilters');
+ const groups=['All','Everyday','Company','Party','Other'];let on='All';
+ const cards=[];
+ for(const g of groups){
+  const b=el('button',{class:'pill',type:'button','aria-pressed':String(g===on),text:g});
+  b.onclick=()=>{on=g;for(const x of filters.children)x.setAttribute('aria-pressed',String(x===b));for(const c of cards)c.hidden=on!=='All'&&c.dataset.group!==on};
+  filters.append(b);
+ }
+ for(const idea of IDEAS){
+  const c=el('canvas',{'aria-hidden':'true'});
+  const val=el('output',{text:'50%'});
+  const range=el('input',{type:'range',min:'0',max:'100',value:'50','aria-label':idea.name+' '+idea.label});
+  const sw=addSwatch(c,{id:idea.art,m:()=>idea.value/100,kind:'field'});
+  const setFill=()=>{range.style.setProperty('--p',range.value+'%');range.style.setProperty('--fill','#'+idea.stops[1]);val.textContent=range.value+'%';range.setAttribute('aria-valuetext',range.value+'%, '+(range.value<34?idea.lo:range.value>66?idea.hi:'between '+idea.lo+' and '+idea.hi))};
+  range.oninput=()=>{idea.value=+range.value;setFill();invalidate(sw)};setFill();
+  const badge=el('span',{class:'tag'});
+  const card=el('article',{class:'card','data-group':idea.group,'aria-label':idea.name},
+   el('div',{class:'glass'},c,el('span',{text:idea.name})),
+   el('div',{class:'ctl'},el('div',{class:'lab'},el('label',{text:idea.label}),val),range,el('div',{class:'ends'},el('span',{text:idea.lo}),el('span',{text:idea.hi}))),
+   el('div',{class:'meta'},
+    el('span',{class:'chipset'},el('i',{class:'dot',style:'background:#'+idea.stops[0]}),el('i',{class:'dot',style:'background:#'+idea.stops[1]}),' #'+idea.stops.join(' #')),
+    el('span',{text:idea.group+' · '+idea.fx}),badge));
+  cards.push(card);grid.append(card);
+  // Contrast is computed once, off the first paint, with the CPU port.
+  setTimeout(()=>{const {p5}=labelContrast(idea.art);badge.textContent='Label '+p5.toFixed(1)+':1';badge.className='tag '+(p5>=4.5?'ok':'warn')},60);
+ }
+ counts.ideas=IDEAS.length;
+})();
+
+// 5. Control states
+(()=>{
+ const grid=$('#stateGrid');let n=0;
+ const power=(on,focus)=>`<button type="button" class="power${focus?' fakefocus':''}" aria-pressed="${on}" aria-label="Power"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/></svg></button>`;
+ const range=(cls,label,v,min,max,out,lo,hi)=>`<div class="ctl"><div class="lab"><label>${label}</label><output>${out}</output></div><input type="range" class="${cls}" min="${min}" max="${max}" value="${v}" style="--p:${(v-min)/(max-min)*100}%" aria-valuetext="${out}">${lo?`<div class="ends"><span>${lo}</span><span>${hi}</span></div>`:''}</div>`;
+ const look=(name,{art=3,sel=false,focus=false,sky=false,fallback=false}={})=>`<button type="button" class="look${focus?' fakefocus':''}${sky?' sky':''}" aria-pressed="${sel}" data-art="${art}" ${fallback?`style="background:linear-gradient(115deg,#111820,#${spectra[art][0]})" data-fallback`:''}>${name}</button>`;
+ const items=[
+  ['Power','on',`<div class="powerrow">${power(true)}<span class="note">Mint ring and glow</span></div>`],
+  ['Power','off',`<div class="powerrow">${power(false)}<span class="note">Grey, no glow</span></div>`],
+  ['Power','keyboard focus',`<div class="powerrow">${power(true,true)}<span class="note">Warm focus outline</span></div>`],
+  ['Brightness','lowest',range('bri','Brightness',1,1,255,'0%')],
+  ['Brightness','half',range('bri','Brightness',128,1,255,'50%')],
+  ['Brightness','full',range('bri','Brightness',255,1,255,'100%')],
+  ['Temperature','warm end',range('','Temperature',0,0,100,'2700 K','Warm','Cool')],
+  ['Temperature','middle',range('','Temperature',50,0,100,'4600 K','Warm','Cool')],
+  ['Temperature','cool end',range('','Temperature',100,0,100,'6500 K','Warm','Cool')],
+  ['Water','left end',range('','Water',0,0,100,'0%','Glass calm','Rolling swell')],
+  ['Water','right end',range('','Water',100,0,100,'100%','Glass calm','Rolling swell')],
+  ['Scene','default',`<div class="deck">${look('Low tide')}${look('Aurora',{art:4})}</div>`],
+  ['Scene','selected',`<div class="deck">${look('Low tide',{sel:true})}${look('Aurora',{art:4})}</div>`],
+  ['Scene','focused, not selected',`<div class="deck">${look('Low tide',{sel:true})}${look('Aurora',{art:4,focus:true})}</div>`],
+  ['Scene','selected and focused',`<div class="deck">${look('Low tide',{sel:true,focus:true})}${look('Aurora',{art:4})}</div>`],
+  ['Scene','long name',`<div class="deck">${look('Saturday slow coffee',{art:1,sel:true})}${look('Kids asleep, adults up',{art:5})}</div>`],
+  ['Scene','unbroken long name',`<div class="deck">${look('Supercalifragilistic',{art:2})}${look('After hours',{art:5})}</div>`],
+  ['Scene','Outside, full width',`<div class="deck">${look('Outside',{art:6,sky:true,sel:true})}${look('Daylight',{art:0})}${look('Hearth',{art:2})}</div>`],
+  ['Scene','no WebGL fallback',`<div class="deck">${look('Low tide',{fallback:true,sel:true})}${look('Hearth',{art:2,fallback:true})}</div>`],
+  ['Scene','power off, choice kept',`<div class="deck off">${look('Hearth',{art:2,sel:true})}${look('Aurora',{art:4})}</div>`],
+  ['Panel','reduced transparency',`<div class="panel solid"><div class="powerrow">${power(true)}${range('bri','Brightness',168,1,255,'66%')}</div></div>`]
+ ];
+ for(const [what,state,html] of items){
+  const box=el('div',{class:'panel'});box.innerHTML=html;
+  if(what==='Panel'){box.className='';}
+  grid.append(el('div',{class:'state'},el('div',{class:'cap'},el('b',{text:what}),document.createTextNode(state)),box));
+  n++;
+ }
+ grid.querySelectorAll('.look').forEach(b=>{
+  if(b.hasAttribute('data-fallback'))return;
+  const c=el('canvas',{'aria-hidden':'true'});b.prepend(c);addSwatch(c,{id:+b.dataset.art,m:()=>.5,kind:'tile'});
+ });
+ grid.querySelectorAll('input[type=range]').forEach(r=>r.oninput=()=>r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%'));
+ grid.querySelectorAll('.power').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')));
+ grid.querySelectorAll('.look').forEach(b=>b.onclick=()=>{const d=b.parentElement;d.querySelectorAll('.look').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+ counts.states=n;
+})();
+
+// 6. Room screens
+const ROOMS=[
+ {room:'Single coffer',w:320,scene:4,note:'Phone, 320 px'},
+ {room:'Single coffer',w:390,scene:0,note:'Phone, 390 px, Outside with its weather row'},
+ {room:'Single coffer',w:768,scene:5,note:'Tablet, 768 px'},
+ {room:'Single coffer',w:1024,scene:3,note:'Desktop, 1024 px, preview beside the controls'},
+ {room:'2 × 2 coffers',w:390,scene:6,note:'Four-coffer room, phone'},
+ {room:'Den',w:390,scene:2,note:'Example room, phone',scenes:[2,3,1,5,4]},
+ {room:'Bedroom',w:390,scene:1,note:'Example room, phone',scenes:[1,3,5,2],value:0},
+ {room:'Single coffer',w:390,scene:3,note:'Lights off, scene kept',power:false}
+];
+(()=>{
+ const grid=$('#roomGrid');
+ const fits=[];
+ for(const cfg of ROOMS){
+  const list=(cfg.scenes||[0,1,2,3,4,5,6]).map(i=>Object.assign({},SCENES[i]));
+  const st={power:cfg.power!==false,bri:168,pick:list.findIndex(s=>s===list.find(x=>x.art===SCENES[cfg.scene].art)),paused:false};
+  if(cfg.value!==undefined)list[st.pick].value=cfg.value;
+  const cur=()=>list[st.pick];
+  const field=el('canvas',{class:'field','aria-hidden':'true'});
+  const title=el('h3'),motionB=el('button',{class:'linkbtn',type:'button'}),
+   viewB=el('button',{class:'chipbtn',type:'button',text:'Show ceiling',title:'In Cove this switches to the room model'});
+  const powerB=el('button',{class:'power',type:'button','aria-label':'Power'});powerB.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/></svg>';
+  const briOut=el('output'),bri=el('input',{type:'range',class:'bri',min:'1',max:'255','aria-label':'Brightness'});
+  const ctx=el('div',{class:'ctx'},el('div',{},el('div',{text:'Outside now'}),el('div',{class:'muted',text:'Partly cloudy · sun 24° · sample'})),el('button',{class:'chipbtn',type:'button',text:'Refresh'}));
+  const mLab=el('label'),mOut=el('output'),macro=el('input',{type:'range',min:'0',max:'100'}),lo=el('span'),hi=el('span');
+  const deck=el('div',{class:'deck'});
+  const fsw=addSwatch(field,{id:0,m:()=>cur().value/100,sky:()=>({alt:24,cloud:.35,storm:false}),level:()=>st.power?st.bri/255:0,kind:'field'});
+  const tileSws=[];
+  const sync=()=>{
+   const s=cur();fsw.spec.id=s.art;
+   title.textContent=s.name;
+   room.classList.toggle('off',!st.power);
+   motionB.dataset.paused=String(st.paused);motionB.textContent=st.paused?'Play preview':'Pause preview';
+   powerB.setAttribute('aria-pressed',String(st.power));
+   bri.value=st.bri;bri.style.setProperty('--p',(st.bri-1)/254*100+'%');briOut.textContent=Math.round(st.bri/255*100)+'%';
+   ctx.hidden=s.art!==6;
+   mLab.textContent=s.label;macro.value=s.value;macro.style.setProperty('--p',s.value+'%');
+   mOut.textContent=valueText(s,s.value/100);macro.setAttribute('aria-valuetext',mOut.textContent);macro.setAttribute('aria-label',s.label);
+   lo.textContent=s.lo;hi.textContent=s.hi;
+   [...deck.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===st.pick)));
+   invalidate(fsw);
+  };
+  list.forEach((s,i)=>{
+   const c=el('canvas',{'aria-hidden':'true'});
+   const b=el('button',{class:'look'+(s.art===6?' sky':''),type:'button'},c,s.name);
+   b.onclick=()=>{st.pick=i;sync()};deck.append(b);tileSws.push(addSwatch(c,{id:s.art,m:()=>.5,kind:'tile'}));
+  });
+  powerB.onclick=()=>{st.power=!st.power;sync()};
+  bri.oninput=()=>{st.bri=+bri.value;sync()};
+  macro.oninput=()=>{cur().value=+macro.value;sync()};
+  motionB.onclick=()=>{st.paused=!st.paused;sync()};
+  const room=el('div',{class:'room'},el('div',{class:'roomwrap'},
+   el('section',{class:'stage','aria-label':'Light preview'},field,el('div',{class:'now'},el('div',{class:'rn',text:cfg.room}),title,el('div',{},motionB,viewB))),
+   el('section',{class:'panel','aria-label':'Controls'},
+    el('div',{class:'powerrow'},powerB,el('div',{class:'ctl'},el('div',{class:'lab'},el('label',{text:'Brightness'}),briOut),bri)),
+    ctx,
+    el('div',{class:'ctl',style:'margin-top:10px'},el('div',{class:'lab'},mLab,mOut),macro,el('div',{class:'ends'},lo,hi)),
+    el('div',{class:'listTop',text:'Scenes'}),deck)));
+  const screen=el('div',{class:'screen',style:'width:'+cfg.w+'px'},room);
+  const view=el('div',{class:'viewport'},screen);
+  const dev=el('div',{class:'device'},el('div',{class:'cap'},el('b',{text:cfg.room}),document.createTextNode(' · '+cfg.note)),view);
+  grid.append(dev);fits.push([view,screen,cfg.w]);
+  // A paused room keeps its swatch still even while page motion is on.
+  Object.defineProperty(fsw,'t',{get(){return this._t||0},set(v){if(!st.paused)this._t=v}});
+  sync();
+ }
+ const fit=()=>{for(const [view,screen,w] of fits){const k=Math.min(1,view.parentElement.clientWidth/w);screen.style.transform=k<1?`scale(${k})`:'';view.style.height=screen.offsetHeight*k+'px';view.style.width=w*k+'px'}};
+ const fitter=new ResizeObserver(fit);fitter.observe(grid);for(const [,screen] of fits)fitter.observe(screen);fit();
+ counts.rooms=ROOMS.length;
+})();
+
+for(const [id,n] of Object.entries(counts))$('#'+id+'-h small').textContent=n+' examples';
+const total=Object.values(counts).reduce((a,b)=>a+b,0);
+$('#total').textContent=total+' examples'+(R?'':' · static fallback');
+kick();
+</script>
+</body>
+</html>

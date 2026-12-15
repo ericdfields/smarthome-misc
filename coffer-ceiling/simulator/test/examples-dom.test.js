@@ -1,0 +1,149 @@
+// Runs the whole examples.html script against a small fake DOM, with and without WebGL,
+// to check that every section builds and the controls respond. It does not render pixels.
+const fs = require('fs');
+const path = require('path');
+const assert = require('node:assert/strict');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'examples.html'), 'utf8');
+const script = html.split('<script>')[1].split('</script>')[0];
+const body = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script>'));
+
+// ---- a fake DOM just big enough for this page ----
+class Node {
+  constructor(tag) { this.tagName = tag; this.children = []; this.attrs = {}; this.parentElement = null; this._text = ''; this.style = { setProperty: (k, v) => { this.style[k] = v; } }; this.dataset = {}; this.listeners = {}; this.hidden = false; this.clientWidth = 300; this.clientHeight = 150; this.offsetHeight = 600; }
+  get className() { return this.attrs.class || ''; } set className(v) { this.attrs.class = v; }
+  get id() { return this.attrs.id || ''; }
+  get classList() { const n = this; return { toggle(c, on) { const set = new Set(n.className.split(/\s+/).filter(Boolean)); (on ?? !set.has(c)) ? set.add(c) : set.delete(c); n.className = [...set].join(' '); }, contains: c => n.className.split(/\s+/).includes(c) }; }
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k.startsWith('data-')) this.dataset[k.slice(5).replace(/-(.)/g, (_, c) => c.toUpperCase())] = String(v); }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  hasAttribute(k) { return k in this.attrs; }
+  append(...kids) { for (let k of kids) { if (typeof k === 'string') { const t = new Node('#text'); t._text = k; k = t; } k.parentElement = this; this.children.push(k); } }
+  prepend(k) { k.parentElement = this; this.children.unshift(k); }
+  replaceChildren() { this.children = []; }
+  addEventListener(t, f) { (this.listeners[t] ||= []).push(f); }
+  get textContent() { return this.tagName === '#text' ? this._text : this.children.map(c => c.textContent).join(''); }
+  set textContent(v) { this.children = []; if (v !== '') this.append(String(v)); }
+  set innerHTML(src) { this.children = []; parse(src, this); }
+  get value() { return this.attrs.value ?? ''; } set value(v) { this.attrs.value = String(v); }
+  get min() { return this.attrs.min; } get max() { return this.attrs.max; }
+  get disabled() { return 'disabled' in this.attrs; } set disabled(v) { v ? this.attrs.disabled = '' : delete this.attrs.disabled; }
+  get width() { return this._w || 300; } set width(v) { this._w = v; }
+  get height() { return this._h || 150; } set height(v) { this._h = v; }
+  getContext(kind) { if (kind === '2d') return { drawImage: () => { draws.d2++; }, createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }; return glFactory(); }
+  click() { const ev = { target: this, preventDefault() {} }; if (this.onclick) this.onclick(ev); (this.listeners.click || []).forEach(f => f(ev)); }
+  input() { if (this.oninput) this.oninput({ target: this }); }
+  *walk() { for (const c of this.children) { if (c.tagName !== '#text') { yield c; yield* c.walk(); } } }
+  querySelectorAll(sel) { return [...this.walk()].filter(n => matches(n, sel)); }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+}
+function parse(src, root) {
+  const voids = new Set(['input', 'br', 'img', 'meta']);
+  let cur = root;
+  for (const m of src.matchAll(/<(\/?)([a-zA-Z0-9]+)([^>]*?)(\/?)>|([^<]+)/g)) {
+    if (m[5] !== undefined) { if (m[5].trim()) cur.append(m[5]); continue; }
+    if (m[1]) { cur = cur.parentElement || root; continue; }
+    const n = new Node(m[2].toLowerCase());
+    for (const a of m[3].matchAll(/([a-zA-Z-:]+)(?:="([^"]*)")?/g)) n.setAttribute(a[1], a[2] ?? '');
+    cur.append(n);
+    if (!m[4] && !voids.has(n.tagName)) cur = n;
+  }
+}
+function matchOne(n, part) {
+  const m = part.match(/^([a-z0-9]*)((?:[#.][\w-]+)*)((?:\[[^\]]+\])*)$/i);
+  if (!m) throw Error('selector ' + part);
+  if (m[1] && n.tagName !== m[1]) return false;
+  for (const t of m[2].match(/[#.][\w-]+/g) || []) {
+    if (t[0] === '#' && n.id !== t.slice(1)) return false;
+    if (t[0] === '.' && !n.className.split(/\s+/).includes(t.slice(1))) return false;
+  }
+  for (const a of m[3].match(/\[[^\]]+\]/g) || []) { const [k, v] = a.slice(1, -1).split('='); if (v === undefined ? !n.hasAttribute(k) : n.getAttribute(k) !== v) return false; }
+  return true;
+}
+function matches(n, sel) {
+  const parts = sel.trim().split(/\s+/);
+  if (!matchOne(n, parts.at(-1))) return false;
+  let p = n.parentElement;
+  for (let i = parts.length - 2; i >= 0; i--) { while (p && !matchOne(p, parts[i])) p = p.parentElement; if (!p) return false; p = p.parentElement; }
+  return true;
+}
+
+let draws, glFactory;
+function run(withGL, reducedMotion) {
+  draws = { gl: 0, d2: 0 };
+  glFactory = () => withGL ? new Proxy({ getShaderParameter: () => true, getProgramParameter: () => true, isContextLost: () => false, getUniformLocation: (_, k) => k, drawArrays: () => { draws.gl++; } }, { get: (o, k) => o[k] || (() => {}) }) : null;
+  const document = new Node('#document');
+  const bodyNode = new Node('body'); document.append(bodyNode); parse(body, bodyNode);
+  document.createElement = t => new Node(t);
+  document.createTextNode = t => { const n = new Node('#text'); n._text = t; return n; };
+  document.addEventListener = () => {}; document.hidden = false;
+  const observed = [];
+  const frames = [];
+  const env = {
+    document, devicePixelRatio: 2, console: { warn() {}, log: console.log },
+    matchMedia: () => ({ matches: reducedMotion }),
+    IntersectionObserver: class { constructor(cb) { this.cb = cb; } observe(t) { observed.push([this.cb, t]); } },
+    ResizeObserver: class { constructor(cb) { this.cb = cb; } observe() {} },
+    requestAnimationFrame: f => { frames.push(f); return frames.length; },
+    performance: { now: () => 0 }, setTimeout: f => f()
+  };
+  new Function(...Object.keys(env), script)(...Object.values(env));
+  // Make everything visible, then run a few frames.
+  for (const [cb, t] of observed) cb([{ target: t, isIntersecting: true }]);
+  let now = 0;
+  for (let i = 0; i < 4 && frames.length; i++) { const f = frames.shift(); frames.length = 0; f(now += 40); }
+  return { document, draws, observed: observed.length, frames };
+}
+
+// With WebGL and motion
+const a = run(true, false);
+const $ = s => a.document.querySelector(s);
+assert.equal($('#total').textContent, '139 examples');
+const count = id => $('#' + id + '-h small').textContent;
+assert.deepEqual(['wall', 'bright', 'outside', 'ideas', 'states', 'rooms'].map(count),
+  ['35 examples', '21 examples', '24 examples', '30 examples', '21 examples', '8 examples']);
+assert.equal(a.document.querySelectorAll('.card').length, 30);
+assert.equal(a.document.querySelectorAll('.device').length, 8);
+assert.ok(a.draws.gl > 150, 'swatches drew ' + a.draws.gl);
+assert.ok(a.document.querySelectorAll('.card .tag').every(t => /^Label \d+\.\d:1$/.test(t.textContent)));
+console.log('ok  builds 139 examples and draws ' + a.observed + ' swatches through one WebGL context');
+
+// Idea filter hides other groups
+const party = a.document.querySelectorAll('#ideaFilters .pill').find(b => b.textContent === 'Party');
+party.click();
+assert.equal(a.document.querySelectorAll('.card').filter(c => !c.hidden).length, 7);
+console.log('ok  scene idea filter shows the 7 Party ideas');
+
+// Room controls respond
+const room = a.document.querySelectorAll('.device')[1];
+const pick = name => room.querySelectorAll('.look').find(b => b.textContent === name);
+assert.equal(room.querySelector('h3').textContent, 'Outside');
+assert.equal(room.querySelector('.ctx').hidden, false);
+pick('Daylight').click();
+assert.equal(room.querySelector('h3').textContent, 'Daylight');
+assert.equal(room.querySelector('.ctx').hidden, true, 'weather row only for Outside');
+assert.equal(pick('Daylight').getAttribute('aria-pressed'), 'true');
+const macro = room.querySelectorAll('input[type=range]')[1];
+macro.value = 100; macro.input();
+assert.equal(room.querySelectorAll('output')[1].textContent, '6500 K');
+const power = room.querySelector('.power');
+power.click();
+assert.equal(power.getAttribute('aria-pressed'), 'false');
+assert.ok(room.querySelector('.room').classList.contains('off'));
+assert.equal(pick('Daylight').getAttribute('aria-pressed'), 'true', 'scene stays selected while off');
+const off = a.document.querySelectorAll('.device')[7];
+assert.equal(off.querySelector('.power').getAttribute('aria-pressed'), 'false');
+console.log('ok  room screens switch scenes, show weather only for Outside, keep the scene when off');
+
+// Without WebGL: CPU fallback draws static swatches, no animation loop
+const b = run(false, false);
+assert.equal(b.document.querySelector('#total').textContent, '139 examples · static fallback');
+assert.equal(b.draws.gl, 0);
+assert.ok(b.draws.d2 > 150);
+assert.equal(b.document.querySelector('#motion').getAttribute('disabled'), '');
+console.log('ok  without WebGL every swatch still draws once with the CPU port');
+
+// Reduced motion starts paused
+const c = run(true, true);
+assert.equal(c.document.querySelector('#motion').getAttribute('aria-pressed'), 'false');
+assert.equal(c.frames.length, 0, 'no animation loop with reduced motion');
+console.log('ok  reduced motion starts paused with no animation loop');
