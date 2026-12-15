@@ -99,4 +99,32 @@ ok('the probe runs once per shape, not every frame', () => {
   assert.equal(probes, 1);
 });
 
+ok('moving the scene slider eases the shape and bend in, with no jump; a paused preview updates at once', () => {
+  const m = mockGl();
+  const bends = [];
+  const gl = new Proxy({}, { get: (_, k) => k === 'uniform1f' ? (u, v) => { if (u && u.k === 'bend') bends.push(v); m.gl.uniform1f(u, v); } : m.gl[k] });
+  const r = build.createPhosphor({ clientWidth: 390, clientHeight: 200, width: 300, height: 150, addEventListener() {}, getContext: () => gl });
+  let now = 0;
+  for (let i = 0; i < 10; i++) r.render(now += 34, .034, { art: 2, value: 0 }, .8, null);
+  const before = m.draws().at(-1).amt;
+  assert.equal(before, 0);
+  // The slider jumps from 0 to 100 in one input event.
+  r.render(now += 34, .034, { art: 2, value: 100 }, .8, null);
+  const step = m.draws().at(-1).amt;
+  assert.ok(step > 0 && step < .15, 'first frame moved the shape by ' + step);
+  let biggest = 0, prev = step;
+  for (let i = 0; i < 60; i++) {
+    r.render(now += 34, .034, { art: 2, value: 100 }, .8, null);
+    const a = m.draws().at(-1).amt;
+    biggest = Math.max(biggest, a - prev); prev = a;
+  }
+  assert.ok(biggest < .15, 'largest step per frame ' + biggest);
+  assert.equal(prev, 1, 'settles on the slider value');
+  const b = bends.slice(-62);
+  for (let i = 1; i < b.length; i++) assert.ok(Math.abs(b[i] - b[i - 1]) < .07, 'bend jumped ' + (b[i] - b[i - 1]));
+  // Paused: a new slider value shows at once.
+  r.render(now += 34, 0, { art: 2, value: 20 }, .8, null);
+  assert.ok(Math.abs(m.draws().at(-1).amt - .2) < 1e-9);
+});
+
 console.log(passed + ' checks passed');

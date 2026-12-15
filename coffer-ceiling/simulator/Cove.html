@@ -2662,7 +2662,7 @@ function createPhosphor(canvas){
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   draw(pr,w,h,{palette,t,phase:id*1.38,gain,bend,pitch,motif:look.motif,amt:look.amt});
  }
- let last=-Infinity,key='',time=0,current=null,phase=0;
+ let last=-Infinity,key='',time=0,current=null,phase=0,eased=0;
  canvas.addEventListener("webglcontextlost",()=>observer.disconnect(),{once:true});
  const observer=new ResizeObserver(()=>{key=''});
  observer.observe(canvas);
@@ -2680,17 +2680,23 @@ function createPhosphor(canvas){
    if(!dt && signature===key)return;
    const scale=Math.min(2,devicePixelRatio),w=Math.round(canvas.clientWidth*scale),h=Math.round(canvas.clientHeight*scale);
    if(!w||!h)return;
-   time+=Math.min(.1,(now-last)/1000)*(dt ? .24+.24*m : 0);
-   last=now;key=signature;
-   let palette=colors[id],bend=.6+.45*m;
+   // The slider eases in over about a second, so a drag bends and grows the shape smoothly instead of
+   // jumping. Paused previews and the first frame take the value at once.
+   const elapsed=Math.min(.1,(now-last)/1000);
+   eased=dt&&current?eased+(1-Math.exp(-elapsed/.3))*(m-eased):m;
+   if(Math.abs(m-eased)<.002)eased=m;
+   time+=elapsed*(dt ? .24+.24*eased : 0);
+   last=now;key=eased===m?signature:'';
+   const M=eased;
+   let palette=colors[id],bend=.6+.45*M;
    if(id===6){
     const match=sky?.alt>12?colors[0]:sky?.alt>-5?colors[1]:colors[6];
     const cloud=sky?.cloud||0;
     bend+=cloud*.45+(sky?.storm ? .35 : 0);
     palette=match.map(color=>color.map((v,k)=>
-      (1-m)*[1,.68,.35][k]+m*(v*(1-cloud*.76)+.64*cloud)));
+      (1-M)*[1,.68,.35][k]+M*(v*(1-cloud*.76)+.64*cloud)));
    }else if(id===0){
-    const tone=palette[0].map((v,k)=>v*(1-m)+palette[1][k]*m);
+    const tone=palette[0].map((v,k)=>v*(1-M)+palette[1][k]*M);
     palette=[tone,palette[1]];
    }
    // Ease changes in hue and wave position. Paused previews update immediately.
@@ -2699,7 +2705,7 @@ function createPhosphor(canvas){
    current=palette.map((color,i)=>color.map((v,j)=>current[i][j]+mix*(v-current[i][j])));
    const delta=(id-phase)*1.38;
    phase+=mix*Math.atan2(Math.sin(delta),Math.cos(delta))/1.38;
-   paint(w,h,id,time+(phase-id)*1.38,Math.sqrt(level)*1.38,bend,3.6*scale,current,shapeOf(id,m,sky));
+   paint(w,h,id,time+(phase-id)*1.38,Math.sqrt(level)*1.38,bend,3.6*scale,current,shapeOf(id,M,sky));
   }
  };
 }
