@@ -125,13 +125,13 @@ const before = a.draws.gl;
 shaderBtn.click();
 a.flush();
 assert.equal(shaderBtn.getAttribute('aria-pressed'), 'false');
-assert.equal(shaderBtn.textContent, 'Cove today');
+assert.equal(shaderBtn.textContent, 'Old wave');
 assert.equal(shapeNotes(), 0);
 assert.ok(a.draws.gl > before, 'switching redraws the swatches');
 shaderBtn.click();
 a.flush();
 assert.equal(shaderBtn.textContent, 'Light shapes');
-console.log('ok  Light shapes switch redraws every swatch and hides the shape names in Cove today');
+console.log('ok  Light shapes switch redraws every swatch and hides the shape names in the old wave');
 
 // Idea filter hides other groups
 const party = a.document.querySelectorAll('#ideaFilters .pill').find(b => b.textContent === 'Party');
@@ -168,10 +168,10 @@ assert.ok(b.draws.d2 > 150);
 assert.equal(b.document.querySelector('#motion').getAttribute('disabled'), '');
 console.log('ok  without WebGL every swatch still draws once with the CPU port');
 
-// If the light-shape shader does not compile on a GPU, the page keeps Cove's shader
+// If the light-shape shader does not compile on a GPU, the page keeps the old wave
 const d = run(true, false, true);
 const dBtn = d.document.querySelector('#shader');
-assert.equal(dBtn.textContent, 'Cove today');
+assert.equal(dBtn.textContent, 'Old wave');
 assert.equal(dBtn.getAttribute('disabled'), '');
 assert.ok(d.draws.gl > 150);
 console.log('ok  a GPU that rejects the light-shape shader still draws with Cove\'s shader');

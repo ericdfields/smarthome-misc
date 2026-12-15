@@ -24,8 +24,8 @@ ok('glass tokens match Cove.html', () => {
   assert.equal(block(ex), block(cove));
 });
 
-ok('fragment shader matches Cove.html', () => {
-  const start = cove.indexOf('compile(gl.FRAGMENT_SHADER,`') + 'compile(gl.FRAGMENT_SHADER,`'.length;
+ok('old wave shader matches the fallback in Cove.html', () => {
+  const start = cove.indexOf('const wave=build(`') + 'const wave=build(`'.length;
   const coveFrag = cove.slice(start, cove.indexOf('`);', start));
   assert.equal(api.FRAG, coveFrag);
 });

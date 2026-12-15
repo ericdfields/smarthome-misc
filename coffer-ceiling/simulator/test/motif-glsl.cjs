@@ -1,5 +1,6 @@
 // Turns the scalar GLSL in examples.html's MOTIF_GLSL into the JavaScript port that sits
-// between /* motif-js:start */ and /* motif-js:end */. One source keeps the GPU and CPU in step.
+// between /* motif-js:start */ and /* motif-js:end */, in examples.html and in Cove.html, which share
+// the shapes block word for word. One source keeps the GPU and CPU in step.
 // Rebuild the port after editing MOTIF_GLSL:  node test/motif-glsl.cjs --write
 const fs = require('fs');
 const path = require('path');
@@ -19,10 +20,11 @@ function motifSource(html) {
 module.exports = { glslToJs, motifSource };
 
 if (require.main === module && process.argv[2] === '--write') {
-  const file = path.join(__dirname, '..', 'examples.html');
-  const html = fs.readFileSync(file, 'utf8');
-  const js = glslToJs(motifSource(html));
-  const out = html.replace(/(\/\* motif-js:start \*\/\n)[\s\S]*?(\/\* motif-js:end \*\/)/, (m, a, b) => a + js + b);
-  fs.writeFileSync(file, out);
-  console.log('Rebuilt the motif JavaScript port');
+  const js = glslToJs(motifSource(fs.readFileSync(path.join(__dirname, '..', 'examples.html'), 'utf8')));
+  for (const name of ['examples.html', 'Cove.html']) {
+    const file = path.join(__dirname, '..', name);
+    const html = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, html.replace(/(\/\* motif-js:start \*\/\n)[\s\S]*?(\/\* motif-js:end \*\/)/, (m, a, b) => a + js + b));
+  }
+  console.log('Rebuilt the motif JavaScript port in examples.html and Cove.html');
 }

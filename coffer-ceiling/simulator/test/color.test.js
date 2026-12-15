@@ -91,7 +91,7 @@ ok('the shader and tile canvases switch to Display P3 only on a wide-gamut scree
   assert.match(cove, /if\(wide\)gl\.drawingBufferColorSpace='display-p3'/);
   assert.match(cove, /const wide=wideScreen&&'drawingBufferColorSpace' in gl/);
   assert.match(cove, /getContext\('2d',\{colorSpace:space\}\)/);
-  assert.match(cove, /gl\.uniform3fv\(u\.a,toScreen\(palette\[0\]\)\)/);
+  assert.match(cove, /gl\.uniform3fv\(u\.a,toScreen\(s\.palette\[0\]\)\)/);
 });
 
 console.log(passed + ' checks passed');

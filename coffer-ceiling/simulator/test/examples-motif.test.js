@@ -1,4 +1,4 @@
-// Checks the proposed light shapes in examples.html: the GLSL stays in the scalar subset that
+// Checks the light shapes in examples.html and Cove.html: the GLSL stays in the scalar subset that
 // test/motif-glsl.cjs can port, the JS port matches it, every scene has a shape, and the
 // shapes really differ from one another. No browser here, so the GLSL is linted, not compiled.
 const fs = require('fs');
@@ -121,14 +121,14 @@ function corr(a, b) {
 ok('the seven Everyday scenes no longer share one shape', () => {
   const t = 1.3;
   const shapes = api.SCENES.map(s => field((x, y, asp) => api.MOTIF.motifLight(api.motifFor(s.art, { alt: 30, cloud: .2 }), x, y, x * asp, t, .5, asp)));
-  // Cove today: the same wave for every scene, at the same moment.
+  // The old wave: the same wave for every scene, at the same moment.
   const wave = api.SCENES.map(() => field((x, y) => api.MOTIF.motifLight(0, x, y, x, t, .8, 1)));
   let worst = -1, pair = '';
   for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) {
     const c = Math.abs(corr(shapes[i], shapes[j]));
     if (c > worst) { worst = c; pair = api.SCENES[i].name + ' and ' + api.SCENES[j].name; }
   }
-  console.log('    closest pair with light shapes: ' + pair + ', correlation ' + worst.toFixed(2) + ' (Cove today: ' + corr(wave[0], wave[1]).toFixed(2) + ')');
+  console.log('    closest pair with light shapes: ' + pair + ', correlation ' + worst.toFixed(2) + ' (old wave: ' + corr(wave[0], wave[1]).toFixed(2) + ')');
   assert.ok(worst < .6, 'shapes too alike: ' + pair + ' ' + worst.toFixed(2));
 });
 

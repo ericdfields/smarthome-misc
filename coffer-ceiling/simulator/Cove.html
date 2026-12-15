@@ -2122,6 +2122,449 @@ const OK={
  css(c,wide){if(typeof c==='string')c=/^#/.test(c)?OK.fromHex(c):OK.parse(c);return OK.format(wide?OK.widen(c):c)}
 };
 /* color:end */
+/* shapes:start · light shapes, shared word for word by Cove.html and examples.html */
+// Each scene draws its own light shape. The old Cove drew every scene with one wave (ribbon).
+const MOTIFS=['ribbon','wash','dapple','flame','caustic','curtain','blobs','sky','sparkle','bands','rain','bursts','pulse','smoke','spots','grid','clouds'];
+const MOTIF_NAMES={ribbon:'Wave ribbon (old Cove)',wash:'Window wash',dapple:'Leaf dapple',flame:'Flame tongues',caustic:'Water caustics',curtain:'Aurora curtains',blobs:'Drifting pools',sky:'Sky and sun',sparkle:'Twinkling points',bands:'Sweeping bands',rain:'Rain streaks',bursts:'Firework bursts',pulse:'Heartbeat glow',smoke:'Rising smoke',spots:'Moving spots',grid:'Horizon grid',clouds:'Drifting clouds'};
+// The shape each of Cove's seven scenes draws, by art ID. Outside picks its shape from the weather.
+const SCENE_SHAPES=['wash','dapple','flame','caustic','curtain','blobs','sky'];
+// Outside: rain in a storm, drifting clouds when overcast, stars at night, else sky and sun.
+function skyShape(sky){
+ if(sky?.storm)return {motif:MOTIFS.indexOf('rain'),amt:1};
+ if((sky?.cloud||0)>.55)return {motif:MOTIFS.indexOf('clouds'),amt:sky.cloud};
+ if((sky?.alt??30)<-5)return {motif:MOTIFS.indexOf('sparkle'),amt:.3};
+ return {motif:MOTIFS.indexOf('sky'),amt:Math.min(1,Math.max(0,((sky?.alt??30)+10)/70))};
+}
+// Light-shape shader. Scalar GLSL only, so test/motif-glsl.cjs can turn it into the JS port below.
+const MOTIF_GLSL=`
+float hash1(float n){return fract(sin(n*12.9898)*4375.85453);}
+float hash2(float x,float y){return hash1(x+y*57.0);}
+float vnoise(float x,float y){
+ float ix=floor(x),iy=floor(y),fx=fract(x),fy=fract(y);
+ float ux=fx*fx*(3.0-2.0*fx),uy=fy*fy*(3.0-2.0*fy);
+ float n00=hash2(ix,iy),n10=hash2(ix+1.0,iy),n01=hash2(ix,iy+1.0),n11=hash2(ix+1.0,iy+1.0);
+ return mix(mix(n00,n10,ux),mix(n01,n11,ux),uy);
+}
+float fbm(float x,float y){
+ float s=0.0,amp=0.5;
+ for(int i=0;i<4;i++){s+=amp*vnoise(x,y);float nx=x*1.9+y*0.6+3.1;y=y*1.9-x*0.6+1.7;x=nx;amp*=0.5;}
+ return s/0.9375;
+}
+float len2(float x,float y){return sqrt(x*x+y*y);}
+float lRibbon(float x,float y,float t,float k){
+ float crest=0.52+0.27*sin(4.6*x+t)+0.10*cos(8.0*x-t*0.8);
+ float d=y-crest+0.14*sin(4.0*y+3.0*x+t)*k;
+ return exp(-21.0*d*d)+0.46*exp(-95.0*(d-0.29)*(d-0.29));
+}
+float lWash(float x,float y,float t,float k){
+ float beam=x*0.55+y*0.85-0.78-0.06*sin(t*0.3);
+ float soft=exp(-5.0*beam*beam);
+ float sill=exp(-abs(y-0.08)*14.0)*0.25;
+ return 0.05+0.5*soft+0.06*y+sill*0.6+0.03*sin(t*0.5+y*2.0)-0.04*k*(1.0-y);
+}
+float lDapple(float X,float y,float t,float k){
+ float n=fbm(X*2.6+t*0.05+0.4*sin(t*0.21),y*2.6+0.3*sin(t*0.17));
+ float leaf=smoothstep(0.42,0.58,n);
+ return mix(0.95,0.18+0.95*leaf,0.35+0.6*(1.0-k*0.7));
+}
+float lFlame(float X,float y,float t,float k){
+ float n=fbm(X*3.2,y*2.4-t*1.4);
+ float tongue=0.5+0.5*sin(X*7.0+n*4.0-t*0.6);
+ float h=(1.0-y)*(0.55+0.9*n)*(0.65+0.55*tongue);
+ float flick=0.88+0.12*sin(t*9.0+X*3.0)*k;
+ return (smoothstep(0.18,0.85,h)*1.15+0.08*(1.0-y))*flick;
+}
+float lCaustic(float X,float y,float t,float k){
+ float sp=0.5+0.7*k;
+ float a1=sin(X*5.0+1.4*sin(y*4.3+t*sp));
+ float a2=sin(y*6.2+1.4*sin(X*3.7-t*0.8*sp));
+ float a3=sin((X-y)*4.4+1.2*sin(X*2.0+y*3.0+t*0.6*sp));
+ float web=exp(-6.0*abs(a1+a2))+exp(-6.0*abs(a2+a3))*0.8+exp(-6.0*abs(a1-a3))*0.6;
+ return 0.16+0.12*y+0.62*web;
+}
+float lCurtain(float X,float y,float t,float k){
+ float yb=0.34+0.1*sin(X*1.3+t*0.25)+0.06*sin(X*3.7-t*0.4);
+ float rays=0.5+0.5*sin(X*(16.0+10.0*k)+3.0*sin(X*2.1+t*0.35)+2.0*sin(X*0.7-t*0.2));
+ float hang=smoothstep(yb-0.03,yb+0.02,y)*exp(-max(0.0,y-yb)*(3.2-1.4*k));
+ float fold=0.6+0.4*sin(X*2.3+t*0.3);
+ return 0.04+hang*(0.25+0.95*rays*rays)*fold;
+}
+float lBlobs(float X,float y,float t,float k,float asp){
+ float s=0.0,sp=0.35+0.6*k;
+ for(int i=0;i<5;i++){
+  float fi=float(i);
+  float cx=asp*(0.5+0.42*sin(t*sp*(0.31+0.07*fi)+fi*1.7));
+  float cy=0.5+0.38*cos(t*sp*(0.23+0.05*fi)+fi*2.3);
+  float d=len2(X-cx,y-cy);
+  s+=0.035/(d*d+0.012);
+ }
+ return 0.06+smoothstep(0.7,1.6,s)*0.95+min(s,3.0)*0.07;
+}
+float lSky(float X,float y,float t,float k,float asp){
+ float sy=0.1+0.72*k,sx=asp*0.78;
+ float d=len2(X-sx,y-sy);
+ float sun=exp(-d*d*140.0)*1.4+exp(-d*4.0)*0.55;
+ float horizon=exp(-abs(y-0.1)*6.0)*(0.25+0.45*(1.0-k));
+ return 0.08+0.28*y*k+sun+horizon;
+}
+float lSparkle(float X,float y,float t,float k){
+ float sc=9.0,fall=t*0.06*(0.4+k);
+ float gx=X*sc,gy=(y+fall)*sc;
+ float cx=floor(gx),cy=floor(gy);
+ float h=hash2(cx,cy);
+ float px=0.25+0.5*hash2(cx+7.0,cy+3.0),py=0.25+0.5*hash2(cx+2.0,cy+9.0);
+ float d=len2(fract(gx)-px,fract(gy)-py);
+ float tw=pow(0.5+0.5*sin(t*(1.5+2.0*h)+h*40.0),3.0);
+ float on=step(0.55-0.35*k,h);
+ return 0.13+on*tw*(exp(-d*d*60.0)*1.6+exp(-d*7.0)*0.35);
+}
+float lBands(float X,float y,float t,float k){
+ float u=(X*0.9+y*1.6)*5.0-t*(1.0+1.5*k);
+ float band=0.5+0.5*sin(u);
+ return 0.12+1.05*pow(band,4.0);
+}
+float lRain(float X,float y,float t,float k){
+ float cols=36.0,c=floor(X*cols);
+ float h=hash1(c+3.0),sp=0.6+0.8*h;
+ float f=fract(y*1.4+t*sp*(0.5+0.7*k)+h*9.0);
+ float streak=smoothstep(0.0,0.06,f)*exp(-f*7.0)*(1.0-smoothstep(0.0,0.5,abs(fract(X*cols)-0.5)));
+ float flash=pow(max(0.0,sin(t*0.7)*sin(t*2.3+1.0)),18.0)*k;
+ return 0.16+0.22*y+streak*1.1+flash*1.3;
+}
+float lBursts(float X,float y,float t,float k,float asp){
+ float s=0.0;
+ for(int i=0;i<3;i++){
+  float fi=float(i),ph=fract(t*0.22+fi/3.0),id=floor(t*0.22+fi/3.0)+fi*5.0;
+  float cx=asp*(0.62+0.3*hash1(id)),cy=0.45+0.35*hash1(id+11.0);
+  float d=len2(X-cx,y-cy),r=ph*(0.25+0.2*k);
+  float ang=atan(y-cy,X-cx);
+  float spokes=pow(0.5+0.5*sin(ang*14.0+id),6.0);
+  s+=(exp(-300.0*(d-r)*(d-r))*(0.4+1.2*spokes)+exp(-d*d*120.0)*step(ph,0.15))*(1.0-ph);
+ }
+ return 0.05+s*1.2;
+}
+float lPulse(float X,float y,float t,float k,float asp){
+ float per=1.6-0.8*k,ph=mod(t*1.4,per);
+ float beat=exp(-ph*7.0)+0.65*exp(-max(0.0,ph-0.28)*7.0)*step(0.28,ph);
+ float d=len2((X-asp*0.68)*0.8,y-0.5);
+ float r=0.5+0.12*beat;
+ return 0.06+(1.0-smoothstep(0.0,r,d))*(0.7+0.9*beat)+exp(-abs(d-r*0.8)*18.0)*0.3*beat;
+}
+float lSmoke(float X,float y,float t,float k){
+ float w=fbm(X*2.4,y*2.4-t*0.12);
+ float n=fbm(X*1.8+w*(1.2+1.4*k),y*1.6-t*0.22);
+ return 0.1+1.05*smoothstep(0.38,0.78,n);
+}
+float lSpots(float X,float y,float t,float k,float asp){
+ float s=0.0,sp=0.5+1.2*k;
+ for(int i=0;i<5;i++){
+  float fi=float(i);
+  float an=t*sp*(0.35+0.08*fi)+fi*1.26;
+  float cx=asp*(0.62+0.3*cos(an)),cy=0.5+0.36*sin(an*1.3);
+  float d=len2(X-cx,y-cy);
+  s+=(1.0-smoothstep(0.12,0.17,d))+exp(-d*d*25.0)*0.3;
+ }
+ return 0.06+min(s,1.5);
+}
+float lGrid(float X,float y,float t,float k,float asp){
+ float hz=0.58;
+ if(y>hz){float sd=len2((X-asp*0.72)*0.9,y-hz-0.02);return 0.12+exp(-sd*4.5)*1.0+exp(-(y-hz)*6.0)*0.35;}
+ float z=1.0/(hz-y+0.04);
+ float gx=abs(fract((X-asp*0.72)*z*0.35)-0.5);
+ float gz=abs(fract(z*0.25+t*(0.4+0.8*k))-0.5);
+ float lines=exp(-gx*40.0)+exp(-gz*30.0);
+ return 0.05+min(lines,1.4)*smoothstep(0.0,0.5,y)+exp(-(hz-y)*10.0)*0.6;
+}
+float lClouds(float X,float y,float t,float k){
+ float n=fbm(X*1.4+t*0.04,y*1.7+t*0.01);
+ return 0.06+0.1*y+(0.35+0.4*k)*smoothstep(0.25,0.85,n)+(1.0-k)*0.06;
+}
+float motifLight(float m,float x,float y,float X,float t,float k,float asp){
+ if(m<0.5)return lRibbon(x,y,t,k);
+ if(m<1.5)return lWash(x,y,t,k);
+ if(m<2.5)return lDapple(X,y,t,k);
+ if(m<3.5)return lFlame(X,y,t,k);
+ if(m<4.5)return lCaustic(X,y,t,k);
+ if(m<5.5)return lCurtain(X,y,t,k);
+ if(m<6.5)return lBlobs(X,y,t,k,asp);
+ if(m<7.5)return lSky(X,y,t,k,asp);
+ if(m<8.5)return lSparkle(X,y,t,k);
+ if(m<9.5)return lBands(X,y,t,k);
+ if(m<10.5)return lRain(X,y,t,k);
+ if(m<11.5)return lBursts(X,y,t,k,asp);
+ if(m<12.5)return lPulse(X,y,t,k,asp);
+ if(m<13.5)return lSmoke(X,y,t,k);
+ if(m<14.5)return lSpots(X,y,t,k,asp);
+ if(m<15.5)return lGrid(X,y,t,k,asp);
+ return lClouds(X,y,t,k);
+}
+float motifHue(float m,float x,float y,float X,float t,float k,float asp){
+ if(m<0.5)return 0.5+0.5*sin(6.0*x+4.0*y-t);
+ if(m<1.5)return y;
+ if(m<2.5)return fbm(X*1.3+9.0,y*1.3);
+ if(m<3.5)return clamp(1.15-y*1.5,0.0,1.0);
+ if(m<4.5)return 0.5+0.5*sin(X*2.0+y*3.0-t*0.3);
+ if(m<5.5)return clamp(0.5+0.5*sin(X*1.7-t*0.2)+(y-0.6)*1.2,0.0,1.0);
+ if(m<6.5)return 0.5+0.5*sin(X*2.2+y*1.4+t*0.3);
+ if(m<7.5)return clamp(1.0-y*1.3,0.0,1.0);
+ if(m<8.5)return hash2(floor(X*9.0),floor((y+t*0.06*(0.4+k))*9.0));
+ if(m<9.5)return 0.5+0.5*sin(((X*0.9+y*1.6)*5.0-t*(1.0+1.5*k))*0.5);
+ if(m<10.5)return clamp(y,0.0,1.0);
+ if(m<11.5)return hash1(floor(t*0.22+(X+y)*0.3));
+ if(m<12.5)return clamp(len2(X-asp*0.68,y-0.5)*1.4,0.0,1.0);
+ if(m<13.5)return fbm(X*1.2,y*1.2-t*0.1);
+ if(m<14.5)return 0.5+0.5*sin(X*3.0+t*0.4);
+ if(m<15.5)return y>0.58?1.0-clamp((y-0.58)*2.5,0.0,1.0):0.15;
+ return y;
+}
+`;
+// Same lattice, palette and edge as FRAG. Only the light shape and the colour mix change.
+const FRAG_MOTIF=`
+ precision highp float;
+ uniform vec2 size;
+ uniform vec3 a,b;
+ uniform float time,gain,phase,bend,pitch,motif,amt;
+`+MOTIF_GLSL+`
+ void main(){
+   vec2 uv=gl_FragCoord.xy/size;
+   float x=uv.x,y=uv.y,asp=size.x/size.y,X=x*asp;
+   float t=time+phase;
+   float light=max(0.,motifLight(motif,x,y,X,t,amt,asp));
+   float mv=clamp(motifHue(motif,x,y,X,t,amt,asp),0.,1.);
+   vec2 q=gl_FragCoord.xy/pitch;
+   q+=vec2(2.6*sin(y*4.+x*2.+t),2.2*cos(x*5.-t+y))*bend*.3;
+   q=mat2(.92,.392,-.392,.92)*q;
+   q.x+=.5*mod(floor(q.y),2.);
+   float dotMask=1.-smoothstep(.19,.43,length(fract(q)-.5));
+   float channel=mod(floor(q.x)+floor(q.y),3.);
+   vec3 rgb=.62+.39*cos(2.0944*(channel+vec3(0.,1.,2.)));
+   vec3 hue=mix(a,b,mv);
+   float edge=smoothstep(.0,.64,x)*smoothstep(0.,.13,1.-x);
+   vec3 glow=hue*.34+dotMask*rgb*(hue*1.55+.62);
+   gl_FragColor=vec4(vec3(.024,.035,.047)+edge*light*gain*glow,1.);
+ }`;
+// One small program per shape: the dispatchers are cut down to that shape's own line, so the
+// GPU never evaluates the other sixteen shapes.
+function motifBranches(name){
+ const i=MOTIF_GLSL.indexOf('float '+name+'('),j=MOTIF_GLSL.indexOf('\n}\n',i);
+ return MOTIF_GLSL.slice(i,j).split('\n').slice(1).map(l=>l.match(/return (.*);$/)[1]);
+}
+function fragForMotif(i){
+ let src=FRAG_MOTIF;
+ for(const name of ['motifLight','motifHue']){
+  const a=src.indexOf('float '+name+'('),b=src.indexOf('\n}\n',a)+3,head=src.slice(a,src.indexOf('{',a)+1);
+  src=src.slice(0,a)+head+'\n return '+motifBranches(name)[i]+';\n}\n'+src.slice(b);
+ }
+ return src;
+}
+const MOTIF=(()=>{
+ const {sin,cos,exp,abs,floor,sqrt,pow,min,max}=Math;
+ const fract=x=>x-Math.floor(x),mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),step=(e,x)=>x<e?0:1;
+ const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},mod=(x,y)=>x-y*Math.floor(x/y),atan=(y,x)=>x===undefined?Math.atan(y):Math.atan2(y,x);
+/* motif-js:start */
+
+function hash1(n){return fract(sin(n*12.9898)*4375.85453);}
+function hash2(x,y){return hash1(x+y*57.0);}
+function vnoise(x,y){
+ let ix=floor(x),iy=floor(y),fx=fract(x),fy=fract(y);
+ let ux=fx*fx*(3.0-2.0*fx),uy=fy*fy*(3.0-2.0*fy);
+ let n00=hash2(ix,iy),n10=hash2(ix+1.0,iy),n01=hash2(ix,iy+1.0),n11=hash2(ix+1.0,iy+1.0);
+ return mix(mix(n00,n10,ux),mix(n01,n11,ux),uy);
+}
+function fbm(x,y){
+ let s=0.0,amp=0.5;
+ for(let i=0;i<4;i++){s+=amp*vnoise(x,y);let nx=x*1.9+y*0.6+3.1;y=y*1.9-x*0.6+1.7;x=nx;amp*=0.5;}
+ return s/0.9375;
+}
+function len2(x,y){return sqrt(x*x+y*y);}
+function lRibbon(x,y,t,k){
+ let crest=0.52+0.27*sin(4.6*x+t)+0.10*cos(8.0*x-t*0.8);
+ let d=y-crest+0.14*sin(4.0*y+3.0*x+t)*k;
+ return exp(-21.0*d*d)+0.46*exp(-95.0*(d-0.29)*(d-0.29));
+}
+function lWash(x,y,t,k){
+ let beam=x*0.55+y*0.85-0.78-0.06*sin(t*0.3);
+ let soft=exp(-5.0*beam*beam);
+ let sill=exp(-abs(y-0.08)*14.0)*0.25;
+ return 0.05+0.5*soft+0.06*y+sill*0.6+0.03*sin(t*0.5+y*2.0)-0.04*k*(1.0-y);
+}
+function lDapple(X,y,t,k){
+ let n=fbm(X*2.6+t*0.05+0.4*sin(t*0.21),y*2.6+0.3*sin(t*0.17));
+ let leaf=smoothstep(0.42,0.58,n);
+ return mix(0.95,0.18+0.95*leaf,0.35+0.6*(1.0-k*0.7));
+}
+function lFlame(X,y,t,k){
+ let n=fbm(X*3.2,y*2.4-t*1.4);
+ let tongue=0.5+0.5*sin(X*7.0+n*4.0-t*0.6);
+ let h=(1.0-y)*(0.55+0.9*n)*(0.65+0.55*tongue);
+ let flick=0.88+0.12*sin(t*9.0+X*3.0)*k;
+ return (smoothstep(0.18,0.85,h)*1.15+0.08*(1.0-y))*flick;
+}
+function lCaustic(X,y,t,k){
+ let sp=0.5+0.7*k;
+ let a1=sin(X*5.0+1.4*sin(y*4.3+t*sp));
+ let a2=sin(y*6.2+1.4*sin(X*3.7-t*0.8*sp));
+ let a3=sin((X-y)*4.4+1.2*sin(X*2.0+y*3.0+t*0.6*sp));
+ let web=exp(-6.0*abs(a1+a2))+exp(-6.0*abs(a2+a3))*0.8+exp(-6.0*abs(a1-a3))*0.6;
+ return 0.16+0.12*y+0.62*web;
+}
+function lCurtain(X,y,t,k){
+ let yb=0.34+0.1*sin(X*1.3+t*0.25)+0.06*sin(X*3.7-t*0.4);
+ let rays=0.5+0.5*sin(X*(16.0+10.0*k)+3.0*sin(X*2.1+t*0.35)+2.0*sin(X*0.7-t*0.2));
+ let hang=smoothstep(yb-0.03,yb+0.02,y)*exp(-max(0.0,y-yb)*(3.2-1.4*k));
+ let fold=0.6+0.4*sin(X*2.3+t*0.3);
+ return 0.04+hang*(0.25+0.95*rays*rays)*fold;
+}
+function lBlobs(X,y,t,k,asp){
+ let s=0.0,sp=0.35+0.6*k;
+ for(let i=0;i<5;i++){
+  let fi=(i);
+  let cx=asp*(0.5+0.42*sin(t*sp*(0.31+0.07*fi)+fi*1.7));
+  let cy=0.5+0.38*cos(t*sp*(0.23+0.05*fi)+fi*2.3);
+  let d=len2(X-cx,y-cy);
+  s+=0.035/(d*d+0.012);
+ }
+ return 0.06+smoothstep(0.7,1.6,s)*0.95+min(s,3.0)*0.07;
+}
+function lSky(X,y,t,k,asp){
+ let sy=0.1+0.72*k,sx=asp*0.78;
+ let d=len2(X-sx,y-sy);
+ let sun=exp(-d*d*140.0)*1.4+exp(-d*4.0)*0.55;
+ let horizon=exp(-abs(y-0.1)*6.0)*(0.25+0.45*(1.0-k));
+ return 0.08+0.28*y*k+sun+horizon;
+}
+function lSparkle(X,y,t,k){
+ let sc=9.0,fall=t*0.06*(0.4+k);
+ let gx=X*sc,gy=(y+fall)*sc;
+ let cx=floor(gx),cy=floor(gy);
+ let h=hash2(cx,cy);
+ let px=0.25+0.5*hash2(cx+7.0,cy+3.0),py=0.25+0.5*hash2(cx+2.0,cy+9.0);
+ let d=len2(fract(gx)-px,fract(gy)-py);
+ let tw=pow(0.5+0.5*sin(t*(1.5+2.0*h)+h*40.0),3.0);
+ let on=step(0.55-0.35*k,h);
+ return 0.13+on*tw*(exp(-d*d*60.0)*1.6+exp(-d*7.0)*0.35);
+}
+function lBands(X,y,t,k){
+ let u=(X*0.9+y*1.6)*5.0-t*(1.0+1.5*k);
+ let band=0.5+0.5*sin(u);
+ return 0.12+1.05*pow(band,4.0);
+}
+function lRain(X,y,t,k){
+ let cols=36.0,c=floor(X*cols);
+ let h=hash1(c+3.0),sp=0.6+0.8*h;
+ let f=fract(y*1.4+t*sp*(0.5+0.7*k)+h*9.0);
+ let streak=smoothstep(0.0,0.06,f)*exp(-f*7.0)*(1.0-smoothstep(0.0,0.5,abs(fract(X*cols)-0.5)));
+ let flash=pow(max(0.0,sin(t*0.7)*sin(t*2.3+1.0)),18.0)*k;
+ return 0.16+0.22*y+streak*1.1+flash*1.3;
+}
+function lBursts(X,y,t,k,asp){
+ let s=0.0;
+ for(let i=0;i<3;i++){
+  let fi=(i),ph=fract(t*0.22+fi/3.0),id=floor(t*0.22+fi/3.0)+fi*5.0;
+  let cx=asp*(0.62+0.3*hash1(id)),cy=0.45+0.35*hash1(id+11.0);
+  let d=len2(X-cx,y-cy),r=ph*(0.25+0.2*k);
+  let ang=atan(y-cy,X-cx);
+  let spokes=pow(0.5+0.5*sin(ang*14.0+id),6.0);
+  s+=(exp(-300.0*(d-r)*(d-r))*(0.4+1.2*spokes)+exp(-d*d*120.0)*step(ph,0.15))*(1.0-ph);
+ }
+ return 0.05+s*1.2;
+}
+function lPulse(X,y,t,k,asp){
+ let per=1.6-0.8*k,ph=mod(t*1.4,per);
+ let beat=exp(-ph*7.0)+0.65*exp(-max(0.0,ph-0.28)*7.0)*step(0.28,ph);
+ let d=len2((X-asp*0.68)*0.8,y-0.5);
+ let r=0.5+0.12*beat;
+ return 0.06+(1.0-smoothstep(0.0,r,d))*(0.7+0.9*beat)+exp(-abs(d-r*0.8)*18.0)*0.3*beat;
+}
+function lSmoke(X,y,t,k){
+ let w=fbm(X*2.4,y*2.4-t*0.12);
+ let n=fbm(X*1.8+w*(1.2+1.4*k),y*1.6-t*0.22);
+ return 0.1+1.05*smoothstep(0.38,0.78,n);
+}
+function lSpots(X,y,t,k,asp){
+ let s=0.0,sp=0.5+1.2*k;
+ for(let i=0;i<5;i++){
+  let fi=(i);
+  let an=t*sp*(0.35+0.08*fi)+fi*1.26;
+  let cx=asp*(0.62+0.3*cos(an)),cy=0.5+0.36*sin(an*1.3);
+  let d=len2(X-cx,y-cy);
+  s+=(1.0-smoothstep(0.12,0.17,d))+exp(-d*d*25.0)*0.3;
+ }
+ return 0.06+min(s,1.5);
+}
+function lGrid(X,y,t,k,asp){
+ let hz=0.58;
+ if(y>hz){let sd=len2((X-asp*0.72)*0.9,y-hz-0.02);return 0.12+exp(-sd*4.5)*1.0+exp(-(y-hz)*6.0)*0.35;}
+ let z=1.0/(hz-y+0.04);
+ let gx=abs(fract((X-asp*0.72)*z*0.35)-0.5);
+ let gz=abs(fract(z*0.25+t*(0.4+0.8*k))-0.5);
+ let lines=exp(-gx*40.0)+exp(-gz*30.0);
+ return 0.05+min(lines,1.4)*smoothstep(0.0,0.5,y)+exp(-(hz-y)*10.0)*0.6;
+}
+function lClouds(X,y,t,k){
+ let n=fbm(X*1.4+t*0.04,y*1.7+t*0.01);
+ return 0.06+0.1*y+(0.35+0.4*k)*smoothstep(0.25,0.85,n)+(1.0-k)*0.06;
+}
+function motifLight(m,x,y,X,t,k,asp){
+ if(m<0.5)return lRibbon(x,y,t,k);
+ if(m<1.5)return lWash(x,y,t,k);
+ if(m<2.5)return lDapple(X,y,t,k);
+ if(m<3.5)return lFlame(X,y,t,k);
+ if(m<4.5)return lCaustic(X,y,t,k);
+ if(m<5.5)return lCurtain(X,y,t,k);
+ if(m<6.5)return lBlobs(X,y,t,k,asp);
+ if(m<7.5)return lSky(X,y,t,k,asp);
+ if(m<8.5)return lSparkle(X,y,t,k);
+ if(m<9.5)return lBands(X,y,t,k);
+ if(m<10.5)return lRain(X,y,t,k);
+ if(m<11.5)return lBursts(X,y,t,k,asp);
+ if(m<12.5)return lPulse(X,y,t,k,asp);
+ if(m<13.5)return lSmoke(X,y,t,k);
+ if(m<14.5)return lSpots(X,y,t,k,asp);
+ if(m<15.5)return lGrid(X,y,t,k,asp);
+ return lClouds(X,y,t,k);
+}
+function motifHue(m,x,y,X,t,k,asp){
+ if(m<0.5)return 0.5+0.5*sin(6.0*x+4.0*y-t);
+ if(m<1.5)return y;
+ if(m<2.5)return fbm(X*1.3+9.0,y*1.3);
+ if(m<3.5)return clamp(1.15-y*1.5,0.0,1.0);
+ if(m<4.5)return 0.5+0.5*sin(X*2.0+y*3.0-t*0.3);
+ if(m<5.5)return clamp(0.5+0.5*sin(X*1.7-t*0.2)+(y-0.6)*1.2,0.0,1.0);
+ if(m<6.5)return 0.5+0.5*sin(X*2.2+y*1.4+t*0.3);
+ if(m<7.5)return clamp(1.0-y*1.3,0.0,1.0);
+ if(m<8.5)return hash2(floor(X*9.0),floor((y+t*0.06*(0.4+k))*9.0));
+ if(m<9.5)return 0.5+0.5*sin(((X*0.9+y*1.6)*5.0-t*(1.0+1.5*k))*0.5);
+ if(m<10.5)return clamp(y,0.0,1.0);
+ if(m<11.5)return hash1(floor(t*0.22+(X+y)*0.3));
+ if(m<12.5)return clamp(len2(X-asp*0.68,y-0.5)*1.4,0.0,1.0);
+ if(m<13.5)return fbm(X*1.2,y*1.2-t*0.1);
+ if(m<14.5)return 0.5+0.5*sin(X*3.0+t*0.4);
+ if(m<15.5)return y>0.58?1.0-clamp((y-0.58)*2.5,0.0,1.0):0.15;
+ return y;
+}
+/* motif-js:end */
+ return {motifLight,motifHue,smoothstep,mod};
+})();
+// CPU port of FRAG_MOTIF.
+function shadeMotif(motif,fx,fy,w,h,A,B,t,gain,bend,k,pitch,out=[0,0,0]){
+ const x=fx/w,y=fy/h,asp=w/h,X=x*asp;
+ const L=Math.max(0,MOTIF.motifLight(motif,x,y,X,t,k,asp));
+ const mv=Math.min(1,Math.max(0,MOTIF.motifHue(motif,x,y,X,t,k,asp)));
+ const qx=fx/pitch+2.6*Math.sin(y*4+x*2+t)*bend*.3, qy=fy/pitch+2.2*Math.cos(x*5-t+y)*bend*.3;
+ const rx=.92*qx-.392*qy, ry=.392*qx+.92*qy;
+ const ux=rx+.5*MOTIF.mod(Math.floor(ry),2), uy=ry;
+ const dotMask=1-MOTIF.smoothstep(.19,.43,Math.hypot(ux-Math.floor(ux)-.5,uy-Math.floor(uy)-.5));
+ const ch=MOTIF.mod(Math.floor(ux)+Math.floor(uy),3);
+ const edge=MOTIF.smoothstep(0,.64,x)*MOTIF.smoothstep(0,.13,1-x);
+ const base=[.024,.035,.047];
+ for(let k2=0;k2<3;k2++){
+  const hue=A[k2]+(B[k2]-A[k2])*mv, rgb=.62+.39*Math.cos(2.0944*(ch+k2));
+  out[k2]=Math.min(1,base[k2]+edge*L*gain*(hue*.34+dotMask*rgb*(hue*1.55+.62)));
+ }
+ return out;
+}
+/* shapes:end */
 const wideScreen=typeof matchMedia==='function'&&matchMedia('(color-gamut: p3)').matches;
 function createPhosphor(canvas){
  const gl=canvas.getContext('webgl',{antialias:false,alpha:false});
@@ -2130,15 +2573,22 @@ function createPhosphor(canvas){
  const wide=wideScreen&&'drawingBufferColorSpace' in gl,space=wide?'display-p3':'srgb';
  if(wide)gl.drawingBufferColorSpace='display-p3';
  const toScreen=c=>wide?OK.rgb(OK.widen(OK.fromRgb(c)),'display-p3'):c;
- const program=gl.createProgram();
- function compile(type,src){
-  const shader=gl.createShader(type);
-  gl.shaderSource(shader,src);gl.compileShader(shader);
-  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
-  gl.attachShader(program,shader);gl.deleteShader(shader);
+ function build(frag){
+  const program=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'],[gl.FRAGMENT_SHADER,frag]]){
+   const shader=gl.createShader(type);
+   gl.shaderSource(shader,src);gl.compileShader(shader);
+   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+   gl.attachShader(program,shader);gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  const u={};
+  for(const key of ['size','time','phase','a','b','bend','gain','pitch','motif','amt'])u[key]=gl.getUniformLocation(program,key);
+  return {program,u,p:gl.getAttribLocation(program,'p')};
  }
- compile(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}');
- compile(gl.FRAGMENT_SHADER,`
+ // The old single wave. Each scene now has its own light shape; a shape this GPU can't draw falls back to the wave.
+ const wave=build(`
  precision highp float;
  uniform vec2 size;
  uniform vec3 a,b;
@@ -2162,32 +2612,65 @@ function createPhosphor(canvas){
    vec3 glow=hue*.34+dotMask*rgb*(hue*1.55+.62);
    gl_FragColor=vec4(vec3(.024,.035,.047)+edge*light*gain*glow,1.);
  }`);
- gl.linkProgram(program);
- if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
- gl.useProgram(program);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
- const p=gl.getAttribLocation(program,'p');
- gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
- const u={};
- for(const key of ['size','time','phase','a','b','bend','gain','pitch'])u[key]=gl.getUniformLocation(program,key);
- const colors=spectra.map(pair=>pair.map(c=>OK.rgb(c)));
- function paint(w,h,id,t,gain,bend,pitch,palette=colors[id]){
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
-  gl.uniform2f(u.size,w,h);
-  gl.uniform3fv(u.a,toScreen(palette[0]));gl.uniform3fv(u.b,toScreen(palette[1]));
-  gl.uniform1f(u.time,t);gl.uniform1f(u.phase,id*1.38);
-  gl.uniform1f(u.gain,gain);gl.uniform1f(u.bend,bend);gl.uniform1f(u.pitch,pitch);
+ let active=null;
+ const use=pr=>{if(active===pr)return;active=pr;gl.useProgram(pr.program);gl.enableVertexAttribArray(pr.p);gl.vertexAttribPointer(pr.p,2,gl.FLOAT,false,0,0)};
+ function draw(pr,w,h,s){
+  const u=pr.u;use(pr);
+  gl.viewport(0,0,w,h);gl.uniform2f(u.size,w,h);
+  gl.uniform3fv(u.a,toScreen(s.palette[0]));gl.uniform3fv(u.b,toScreen(s.palette[1]));
+  gl.uniform1f(u.time,s.t);gl.uniform1f(u.phase,s.phase);
+  gl.uniform1f(u.gain,s.gain);gl.uniform1f(u.bend,s.bend);gl.uniform1f(u.pitch,s.pitch);
+  if(u.motif){gl.uniform1f(u.motif,s.motif);gl.uniform1f(u.amt,s.amt)}
   gl.drawArrays(gl.TRIANGLES,0,3);
+ }
+ // Each shape gets its own small program, built the first time a scene needs it. A probe frame is read
+ // back and compared with the CPU copy, so a GPU that draws a shape wrong (near black, or far too
+ // bright) shows the old wave for that scene instead.
+ const shapes=new Map();
+ function probe(pr,motif){
+  const w=96,h=36,s={palette:[[1,1,1],[1,1,1]],t:1.7,phase:0,gain:1.25,bend:.8,pitch:3,motif,amt:.5};
+  if(canvas.width<w||canvas.height<h){canvas.width=Math.max(w,canvas.width);canvas.height=Math.max(h,canvas.height)}
+  draw(pr,w,h,s);
+  const px=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+  if(!px.some(v=>v))return true; // readPixels gave nothing back, so the check can't run here
+  let gpu=0,cpu=0;const out=[0,0,0];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const o=(y*w+x)*4;gpu+=(px[o]+px[o+1]+px[o+2])/765;
+   shadeMotif(motif,x+.5,y+.5,w,h,[1,1,1],[1,1,1],s.t,s.gain,s.bend,s.amt,s.pitch,out);cpu+=(out[0]+out[1]+out[2])/3;
+  }
+  gpu/=w*h;cpu/=w*h;
+  // Hash noise differs a little between GPUs, so only a large gap counts.
+  if(gpu<.5*cpu||gpu>2*cpu+.02){console.warn('Light shape "'+MOTIFS[motif]+'" draws differently on this GPU (mean '+gpu.toFixed(3)+' vs CPU '+cpu.toFixed(3)+'). Showing the wave for it.');return false}
+  return true;
+ }
+ function shape(motif){
+  if(!shapes.has(motif)){
+   let pr=null;
+   try{pr=build(fragForMotif(motif));if(!probe(pr,motif))pr=null}
+   catch(e){console.warn('Light shape "'+MOTIFS[motif]+'" did not compile on this GPU. Showing the wave for it.',e);pr=null}
+   shapes.set(motif,pr);
+  }
+  return shapes.get(motif)||wave;
+ }
+ // The shape and its amount for a scene: Outside follows the sky, the others follow their slider.
+ const shapeOf=(id,m,sky)=>id===6?skyShape(sky):{motif:MOTIFS.indexOf(SCENE_SHAPES[id]),amt:m};
+ const colors=spectra.map(pair=>pair.map(c=>OK.rgb(c)));
+ function paint(w,h,id,t,gain,bend,pitch,palette,look){
+  const pr=shape(look.motif);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  draw(pr,w,h,{palette,t,phase:id*1.38,gain,bend,pitch,motif:look.motif,amt:look.amt});
  }
  let last=-Infinity,key='',time=0,current=null,phase=0;
  canvas.addEventListener("webglcontextlost",()=>observer.disconnect(),{once:true});
  const observer=new ResizeObserver(()=>{key=''});
  observer.observe(canvas);
  return {
+  shapeOf,
   tile(target,id){
    target.width=id===6?800:400;target.height=152;
-   paint(target.width,152,id,.3,1.25,.8,5);
+   paint(target.width,152,id,.3,1.25,.8,5,colors[id],shapeOf(id,.5));
    target.getContext('2d',{colorSpace:space}).drawImage(canvas,0,0);key='';
   },
   render(now,dt,look,level,sky){
@@ -2216,7 +2699,7 @@ function createPhosphor(canvas){
    current=palette.map((color,i)=>color.map((v,j)=>current[i][j]+mix*(v-current[i][j])));
    const delta=(id-phase)*1.38;
    phase+=mix*Math.atan2(Math.sin(delta),Math.cos(delta))/1.38;
-   paint(w,h,id,time+(phase-id)*1.38,Math.sqrt(level)*1.38,bend,3.6*scale,current);
+   paint(w,h,id,time+(phase-id)*1.38,Math.sqrt(level)*1.38,bend,3.6*scale,current,shapeOf(id,m,sky));
   }
  };
 }

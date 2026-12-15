@@ -56,7 +56,9 @@ The `spectra` array supplies two color stops per saved art ID. Keep these IDs st
 | 4 | Aurora | `oklch(62.43% 0.2314 296.45)` / `oklch(89.36% 0.1717 164.85)` | Movement |
 | 5 | After hours | `oklch(50.49% 0.2298 279.03)` / `oklch(72.62% 0.1618 302.07)` | Energy |
 
-The fragment shader bends a staggered RGB lattice beneath a broad crest and a softer secondary band. Brightness and power drive gain. The macro changes drift and curvature. Outside also reads solar altitude, cloud cover and storm state from the existing sky model. Its reference tile stays recognizable while the large field changes. Saved Studio looks inherit an art ID. Use the ceiling view to judge their actual simulated effects.
+Each scene draws its own light shape over the same staggered RGB lattice: Daylight a window wash, Afternoon leaf dapple, Hearth flame tongues, Low tide water caustics, Aurora curtains and After hours drifting pools. Outside follows the sky: sun and sky by day, twinkling stars at night, drifting clouds when overcast and rain in a storm. The scene's slider sets the shape's amount. Brightness and power drive gain. Saved Studio looks inherit an art ID and so a shape. Use the ceiling view to judge their actual simulated effects.
+
+The shapes live between `/* shapes:start` and `/* shapes:end */`, word for word the same in Cove.html and examples.html. Each shape gets its own small program, built the first time a scene needs it. Cove reads back one small probe frame per shape and compares it with the CPU copy. A shape that fails to compile, or draws far darker or brighter than the CPU copy, falls back to the old single wave for that scene only. Only the main field animates; the scene tiles are still frames.
 
 ## Color
 
@@ -66,11 +68,13 @@ On a wide-gamut screen, `@media (color-gamut:p3)` swaps in widened tokens, and t
 
 The `OK` helper lives between `/* color:start` and `/* color:end */` in both files and must stay identical. Mix with `color-mix(in oklab, …)`, not `in oklch`, for neutrals and fades to transparent. Glow, halo and the brightness fill come from the `--glow`, `--halo` and `--warm` tokens. To change a token, edit the base value, then set the P3 value to `OK.css(base, true)`; `test/color.test.js` fails until they agree.
 
-To add a scene, append its palette, assign its stable art ID, choose a meaningful macro and test its endpoints. Keep any new shader inputs read-only with respect to lighting state. Do not bind effect parameters to CSS colors.
+To add a scene, append its palette, assign its stable art ID, add its shape to `SCENE_SHAPES`, choose a meaningful macro and test its endpoints. Keep any new shader inputs read-only with respect to lighting state. Do not bind effect parameters to CSS colors.
 
 ## Verification
 
 Run `node test/examples.test.js`, `node test/examples-motif.test.js` and `node test/examples-dom.test.js` to check that the examples still match Cove's tokens, shader, palettes and render logic, and that every section builds. The first also reports scene tiles whose label falls below 4.5:1 on part of its area, using a CPU copy of the shader. The light-shape GLSL is written as plain float code so `node test/motif-glsl.cjs --write` can rebuild its CPU copy; run that after editing `MOTIF_GLSL`, and the motif test fails if you forget.
+
+Run `node test/cove-shapes.test.js` to check that Cove and the examples share the shapes, each scene draws its own, Outside follows the sky and a failing shape falls back to the wave. After editing `MOTIF_GLSL`, run `node test/motif-glsl.cjs --write`; it rebuilds the CPU copy in both files.
 
 Run `node test/color.test.js` to check that every color is OKLCH, base colors fit sRGB, the palettes still match their old sRGB values and the P3 values are the widened tokens. `sh test/run.sh` runs every test.
 
