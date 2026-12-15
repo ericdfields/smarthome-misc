@@ -28,7 +28,9 @@ Single-coffer room: one output per side, fed from corners A and C, about 170 pix
 | [single-coffer/plan.md](single-coffer/plan.md) | Plan and shopping list for the single-coffer room |
 | [single-coffer/cove-lights.html](single-coffer/cove-lights.html) | Step-by-step build page. Enter taped sides and it recomputes pixels, strip lengths and checks. |
 | [single-coffer/cove-lights.pdf](single-coffer/cove-lights.pdf) | Print version of the build page |
-| [single-coffer/wall-to-pixel.html](single-coffer/wall-to-pixel.html) | Wall to pixel: a plain-language guide to how the system works, from the outlet to each LED's color. Has a pixel step-through and a color mixer. |
+| [single-coffer/wall-to-pixel.html](single-coffer/wall-to-pixel.html) | Wall to pixel: a plain-language guide to how the system works, from the outlet to each LED's color. Has a corner B inspector (isometric coffer with layers, chase, output-order check, your own group counts, a copyable settings summary and `#inspect?…` links), a pixel step-through and a color mixer. |
+| [single-coffer/wall-to-pixel-experience.md](single-coffer/wall-to-pixel-experience.md) | Experience brief for the Wall to Pixel guide, with its release checks |
+| [single-coffer/test/](single-coffer/test/) | Checks for the guide's mapping model and page |
 | [four-coffer/plan.md](four-coffer/plan.md) | Plan and supply list for the 2×2 room |
 | [simulator/coffer-cove-simulator.html](simulator/coffer-cove-simulator.html) | Coffer Cove Simulator: WLED-style control panel that previews effects on both rooms at scan size |
 | [simulator/test/](simulator/test/) | Headless checks for the simulator |
@@ -62,6 +64,15 @@ simulator/test/run.sh
 ```
 
 The script copies the page's script into `page.js`, checks its syntax, then runs each `*.test.js` file with Node 18 or later. The checks stub the browser, step every effect, and look for NaN values, dark frames and slow frames. They do not replace a look in a real browser.
+
+For the Wall to Pixel guide:
+
+```sh
+node --test single-coffer/test/*.test.js
+node single-coffer/test/layout-check.cjs   # needs Playwright and its Chromium
+```
+
+The first runs the brief's release checks against the mapping model in the page (all 170 positions, the four corners, edited counts, reversal) and checks the page's links. The second loads the page in headless Chromium at 320, 375 and 1024 px. Checking on a real iPhone is still a separate step.
 
 ## Status
 

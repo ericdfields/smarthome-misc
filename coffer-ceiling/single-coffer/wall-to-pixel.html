@@ -5,11 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Single-coffer LED lighting · From AC input to pixel control</title>
-<meta name="description" content="Illustrated guide to the 24 V coffer lighting system, with an interactive WS2805 frame decoder and five-channel color mixer.">
+<meta name="description" content="Illustrated guide to the 24 V coffer lighting system, with a corner B inspector, an interactive WS2805 frame decoder and a five-channel color mixer.">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f1f1f1);--mute:light-dark(#5f5f5f,#a3a3a3);
@@ -122,6 +119,104 @@ footer{color:var(--mute);font-size:.9rem}
 .plate b{display:block}
 #wall summary{cursor:pointer;font-weight:700}
 #wall details{margin-block:1.25rem}
+/* hero calls to action */
+.cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:1.1rem}
+a.btn{display:inline-flex;align-items:center;font:600 1rem var(--disp);min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);text-decoration:none}
+a.btn.pri{background:var(--ink);color:var(--bg)}
+a.btn:focus-visible,summary:focus-visible,[tabindex]:focus-visible,pre:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+/* corner B inspector */
+.w2p{container:w2p/inline-size}
+.w2p .q{font-size:1.15rem;font-weight:600;margin:.3em 0 0}
+.w2p h4{font-size:1rem;margin:1.2em 0 .3em}
+.note-bad{border-left:3px solid var(--red);padding-left:.8rem;font-weight:600}
+.bad{color:var(--red)}
+.mute{color:var(--mute)}
+figure.iso{margin:1rem 0 0}
+.seg{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.seg-l{font-size:.85rem;color:var(--mute);margin-right:4px}
+.seg button,.corners button{font-weight:500;border-width:1.5px;padding:0 12px}
+.seg button[aria-pressed=true],.ruler button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#iso{width:100%;max-width:720px;margin-top:8px;touch-action:pan-y}
+#iso .iso-floor{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}
+#iso .iso-wall-l,#iso .iso-face-l,#iso .iso-box-l{fill:var(--dev);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+#iso .iso-wall-r,#iso .iso-face-r,#iso .iso-box-r{fill:var(--devk);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+#iso .iso-ceil{fill:var(--panel);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+#iso .iso-lip{fill:var(--dev);stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round}
+#iso .iso-fascia,#iso .iso-fascia2{fill:var(--devk);stroke:var(--ink);stroke-width:1;stroke-linejoin:round}
+#iso .iso-strip{fill:none;stroke:var(--pcb);stroke-width:5;stroke-linejoin:round}
+#iso #isoDots{fill:var(--gnd)}
+#iso .iso-box-top{fill:var(--pcb);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+#iso .iso-cables path{fill:none;stroke:var(--ink);stroke-width:1.4;opacity:0}
+#iso .iso-corner text{font-size:24px;font-weight:800;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+#iso .iso-sel{fill:none;stroke:var(--ink);stroke-width:2.5}
+#iso .iso-prev{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:2.5 2}
+#iso .iso-lead{fill:none;stroke:var(--ink);stroke-width:1.2}
+#iso .iso-tag{font-size:22px;font-weight:800;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;font-variant-numeric:tabular-nums}
+#iso .iso-lbl{font-size:15px;font-weight:700}
+#iso .lyname{font-size:16px;font-weight:700;fill:var(--mute);opacity:0}
+#iso[data-layers=cutaway] #lyLip{opacity:.25}
+#iso[data-layers=cutaway] .iso-lip{stroke-dasharray:4 3}
+#iso[data-layers=cutaway] #lyRing .iso-ceil{fill-opacity:.25}
+#iso[data-layers=separated] .lyname,#iso[data-layers=separated] .iso-cables path{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  #iso .ly{transition:transform .45s ease}
+  #iso #lyLip,#iso .lyname,#iso .iso-cables path,#iso .iso-ceil{transition:opacity .3s,fill-opacity .3s}
+}
+.w2p .ctl a.btn{font-weight:500;border-width:1.5px}
+.pick{margin-top:1rem}
+.ruler{display:flex;gap:4px;align-items:stretch}
+.ruler button{flex:1 1 0;min-width:44px;padding:4px 2px;display:grid;justify-items:center;line-height:1.15;border-width:1.5px;font-weight:500}
+.ruler button b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.ruler button small{font-size:.72rem;white-space:nowrap;color:inherit}
+.ruler .gap{flex:none;width:18px;display:grid;place-items:center;font-weight:800;border-inline:2px dashed var(--mute);color:var(--ink)}
+.posrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.posrow label{font-weight:600}
+.posrow input{font:500 1rem var(--mono);width:5.5em;min-height:44px;padding:0 8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)}
+.corners{display:flex;gap:4px;margin-left:auto}
+.corners button{min-width:44px;padding:0}
+@container w2p (max-width:299px){.ruler [data-d="-2"],.ruler [data-d="2"]{display:none}}
+.read dl{display:grid;gap:4px 0;margin:1rem 0 0}
+.read dl>div{display:grid;grid-template-columns:5.2rem minmax(0,1fr);gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+.read dt{color:var(--mute);font-size:.9rem}
+.read dd{margin:0}
+.sel-bytes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}
+.sel-bytes div{border:1.5px solid var(--ink);padding:4px 6px;display:grid;font-family:var(--mono);font-size:.8rem;background:var(--bg)}
+.sel-bytes div.on{box-shadow:inset 0 -5px 0 #ed4923}
+.sel-bytes b{font-size:1.1rem;font-weight:500}
+.sel-bytes small{color:var(--mute);font-size:.7rem}
+.rows{margin-top:1rem}
+.orow{margin:.4em 0 .9em}
+.orow p{margin:0;font-size:.92rem}
+.orow.act>p:first-child{font-weight:600}
+.bars{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--g,1px);margin-top:4px}
+.bars i{display:block;height:14px;background:var(--gnd)}
+.bars i.lit{background:#ed4923;outline:2px solid var(--ink);outline-offset:1px;position:relative;z-index:1}
+.ends{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:.8rem}
+details#order{margin-top:1rem;border-top:2px solid var(--ink);padding-top:.4rem}
+details#order>summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.revs{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:4px 16px}
+.revs label{display:flex;align-items:center;gap:8px;min-height:44px}
+.revs input{width:22px;height:22px;accent-color:var(--ink)}
+.cmp{border:1.5px solid var(--line);padding:6px 10px;margin-top:8px;background:var(--bg)}
+.cmp.cur{border-color:var(--ink)}
+.cmp p{margin:.2em 0;font-size:.95rem}
+.cmp svg{width:100%;max-width:520px}
+.cmp .cdot{fill:var(--gnd)}
+.cmp .iso-sel{fill:none;stroke:var(--ink);stroke-width:2.5}
+.pill{font-size:.75rem;border:1px solid var(--ink);padding:0 6px;border-radius:99px;font-weight:600}
+.setup{margin-top:1.2rem;border-top:2px solid var(--ink)}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr));gap:10px 16px;margin-top:.6rem}
+.counts label{display:grid;gap:4px;font-weight:600;font-size:.95rem}
+.counts input{font:500 1.05rem var(--mono);min-height:44px;padding:0 10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);width:100%}
+.counts input[aria-invalid=true]{border-color:var(--red);border-style:dashed}
+.err{color:var(--red);font-weight:500;font-size:.85rem;min-height:1.2em}
+#spans .tot td{font-weight:700;border-top:2px solid var(--ink)}
+pre#summary{white-space:pre-wrap;overflow-wrap:anywhere;font:.82rem/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);padding:10px;margin:.4rem 0 0}
+.copy{align-items:center}
+.copy a{overflow-wrap:anywhere}
+.tip{font-weight:600}
+@container w2p (min-width:560px){.read dl>div{grid-template-columns:6.5rem minmax(0,1fr)}}
+@media print{nav.sec,.ctl,.seg,.ruler,.posrow .corners,#allRows,.cta{display:none}details#order{display:block}#rowsAll{display:block}}
 </style>
 </head>
 <body>
@@ -131,6 +226,7 @@ footer{color:var(--mute);font-size:.9rem}
     <div>
     <h1>How the coffer lighting works</h1>
     <p class="dek">Four LED strips form a continuous band of light around the ceiling recess. A single power supply provides the energy. A controller sets the color and brightness of all 170 pixels.</p>
+    <p class="cta"><a class="btn pri" href="#chase" id="ctaRun">Run chase</a><a class="btn" href="#setup" id="ctaSetup">Check my setup</a></p>
     </div>
 
     <figure style="margin:0">
@@ -417,31 +513,174 @@ footer{color:var(--mute);font-size:.9rem}
     <p><b>Inside the controller.</b> Think of a frame as a snapshot of all 170 pixels. For this example, WLED uses elapsed time to choose one position for the red light. It sets that pixel’s red channel to 255 and all other channels to zero. In the next frame, the previous pixel turns off and its neighbor turns on.</p>
     <p><b>On the four data lines.</b> Each driver needs five channel values, including zeros for a dark pixel. A complete frame contains 170 × 5 = 850 bytes. WLED divides those values among four outputs and puts them in the order the drivers receive them. Each strip starts counting at its own input.</p>
 
-    <div class="demo" id="chase">
-      <h3 style="margin:0">Follow the light across corner B</h3>
-      <p>Choose <b>Next frame</b> once. Watch which output carries the red value and which end of the strip receives it. Positions in this example start at 1.</p>
-      <svg viewBox="0 0 340 215" style="width:100%;max-width:530px" role="img" aria-label="Clockwise chase around four strips. Data enters at A and C. The outlined dot marks the active pixel.">
-        <g text-anchor="middle" class="t">
-          <text x="17" y="23">A</text><text x="323" y="23">B</text>
-          <text x="323" y="204">C</text><text x="17" y="204">D</text>
-          <text x="170" y="48">Side 1 →</text><text x="170" y="178">← Side 3</text>
-          <text x="52" y="111">4 ↑</text><text x="288" y="111">↓ 2</text>
-          <text id="position" x="170" y="103" style="font-size:21px"></text>
-          <text x="170" y="125" class="ts">Clockwise motion</text>
-        </g>
-        <g id="dots" fill="var(--mute)" opacity=".65"></g>
-        <circle id="spot" r="6" fill="#ed4923" stroke="var(--ink)" stroke-width="2"/>
-      </svg>
-      <div class="ctl">
-        <button id="advance" class="pri" type="button">Next frame</button>
-        <button id="runChase" type="button">Play slowly</button>
-        <button id="corner" type="button">Reset to B</button>
+    <div class="demo w2p" id="chase">
+      <h3 id="inspectTitle" style="margin:0" tabindex="-1">Follow the light across corner B</h3>
+      <p class="q">How does a light turn a corner when the wire ends there?</p>
+      <p id="linkNote" class="note-bad" role="status" hidden></p>
+
+      <figure id="inspect" class="iso">
+        <div class="seg" role="group" aria-label="Layers">
+          <span class="seg-l" aria-hidden="true">Layers</span>
+          <button type="button" data-layers="assembled" aria-pressed="true">Assembled</button>
+          <button type="button" data-layers="cutaway" aria-pressed="false">Cutaway</button>
+          <button type="button" data-layers="separated" aria-pressed="false">Separated</button>
+        </div>
+        <svg id="iso" viewBox="0 72 530 356" role="img" aria-labelledby="isoTitle isoDesc" data-layers="assembled">
+          <title id="isoTitle">The 03A coffer in isometric view, assembled</title>
+          <desc id="isoDesc">The ceiling recess with its lip, the LED strip behind the lip and the Dig-Quad controller. Position 45 is selected, just past corner B.</desc>
+          <defs>
+            <radialGradient id="washG">
+              <stop offset="0" stop-color="#ed4923" stop-opacity=".75"/>
+              <stop offset=".5" stop-color="#ed4923" stop-opacity=".25"/>
+              <stop offset="1" stop-color="#ed4923" stop-opacity="0"/>
+            </radialGradient>
+            <clipPath id="floorClip"><polygon points="62,258.8 272.6,137.2 467.4,249.7 256.8,371.3"/></clipPath>
+<clipPath id="lipNotch"><path clip-rule="evenodd" d="M0,-100 H530 V570 H0 Z M210.60000000000002,129 a62,20 0 1,0 124,0 a62,20 0 1,0 -124,0 Z"/></clipPath>
+          </defs>
+
+          <!-- Ceiling layer, part 1: the recess floor, its reflected light and the two far walls -->
+          <g class="ly" data-ly="ceiling" id="lyCeil">
+            <polygon class="iso-floor" points="62,258.8 272.6,137.2 467.4,249.7 256.8,371.3"/>
+            <ellipse id="isoWash" clip-path="url(#floorClip)" cx="272" cy="160" rx="86" ry="50" fill="url(#washG)"/>
+            <polygon class="iso-wall-l" points="62,236 272.6,114.4 272.6,137.2 62,258.8"/>
+            <polygon class="iso-wall-r" points="272.6,114.4 467.4,226.9 467.4,249.7 272.6,137.2"/>
+          </g>
+
+          <!-- Strip layer: the strip, one dot per group, the lit group -->
+          <g class="ly" data-ly="strip" id="lyStrip">
+            <polygon class="iso-strip" points="72.5,244.4 272.6,128.8 456.9,235.2 256.8,350.8"/>
+            <g id="isoDots"></g>
+            <circle id="isoLit" r="4.6" cx="276" cy="131" fill="#ed4923" stroke="var(--ink)" stroke-width="1"/>
+            <text class="lyname" x="58" y="282">Strip</text>
+          </g>
+
+          <!-- Lip layer: the ledge that hides the strip from the room, with a cut at B -->
+          <g class="ly" data-ly="lip" id="lyLip">
+            <g clip-path="url(#lipNotch)">
+              <path class="iso-lip" fill-rule="evenodd" d="M62,239.8 L272.6,118.2 L467.4,230.7 L256.8,352.3 Z M85.7,239.8 L272.6,131.9 L443.7,230.7 L256.8,338.6 Z"/>
+              <polygon class="iso-fascia" points="85.7,239.8 272.6,131.9 272.6,138 85.7,245.9"/>
+              <polygon class="iso-fascia2" points="272.6,131.9 443.7,230.7 443.7,236.8 272.6,138"/>
+            </g>
+            <text class="lyname" x="40" y="226">Lip</text>
+          </g>
+
+          <!-- Ceiling layer, part 2: the ceiling around the opening and its cut edges -->
+          <g class="ly" data-ly="ceiling" id="lyRing">
+            <path class="iso-ceil" fill-rule="evenodd" d="M9.3,236 L272.6,84 L520.1,226.9 L256.8,378.9 Z M62,236 L272.6,114.4 L467.4,226.9 L256.8,348.5 Z"/>
+            <polygon class="iso-face-l" points="9.3,236 256.8,378.9 256.8,389.5 9.3,246.6"/>
+            <polygon class="iso-face-r" points="256.8,378.9 520.1,226.9 520.1,237.5 256.8,389.5"/>
+            <text class="lyname" x="12" y="214">Ceiling</text>
+          </g>
+
+          <!-- Controller layer: the Dig-Quad and its four data runs -->
+          <g class="ly" data-ly="controller" id="lyCtl">
+            <g class="iso-cables">
+              <path id="cab1" d=""/><path id="cab4" d=""/><path id="cab2" d=""/><path id="cab3" d=""/>
+            </g>
+            <polygon class="iso-box-top" points="81.7,392.6 114.7,373.6 141,388.8 108.1,407.8"/>
+            <polygon class="iso-box-l" points="81.7,392.6 108.1,407.8 108.1,416.9 81.7,401.7"/>
+            <polygon class="iso-box-r" points="108.1,407.8 141,388.8 141,397.9 108.1,416.9"/>
+            <text class="iso-lbl" x="150" y="410">Dig-Quad</text>
+            <text class="lyname" x="150" y="430">Controller</text>
+          </g>
+
+          <!-- Overlay: corner letters and the selection, drawn on top of every layer -->
+          <g id="isoOver">
+            <g class="iso-corner"><text x="30" y="229">A</text><text x="272.6" y="105">B</text><text x="498" y="226">C</text><text x="256.8" y="372">D</text></g>
+            <circle id="isoPrev" r="5.5" cx="0" cy="0" class="iso-prev" visibility="hidden"/>
+            <circle id="isoSel" r="8.5" cx="276" cy="131" class="iso-sel"/>
+            <path id="isoLead" class="iso-lead" d=""/>
+            <text id="isoTag" class="iso-tag" x="300" y="70">45</text>
+          </g>
+        </svg>
+        <noscript><p>Without JavaScript the figure stays on the plan layout at position 45: output 2, driver 41, bytes 201–205. The table and summary under <b>Check my setup</b> show the plan settings.</p></noscript>
+        <figcaption id="isoCap">Assembled. The lip hides the strip from the room. A cut in the lip at B shows a short length of strip. The red glow on the ceiling is an approximate reflection.</figcaption>
+      </figure>
+
+      <div class="ctl" id="playCtl">
+        <button type="button" class="pri" id="runCross">Run chase</button>
+        <button type="button" id="stepBack">One step back</button>
+        <button type="button" id="stepFwd">One step forward</button>
+        <button type="button" id="keepRun">Keep running</button>
       </div>
-      <label for="frameAt" style="display:block;margin-top:1em">Position around the coffer</label>
-      <input id="frameAt" type="range" min="1" max="170" value="44" style="width:100%;height:32px">
-      <div id="streams"></div>
-      <p id="explain" aria-live="polite"></p>
-      <p class="lbl">Each bar represents five bytes. The outlined bar contains the red value. Arrows inside the plan show motion. The rows below it show transmission order.</p>
+      <p class="say" id="caption" aria-live="polite"></p>
+
+      <div class="pick">
+        <p class="lbl" id="rulerLbl">Groups near the selection. Tap one to inspect it.</p>
+        <div class="ruler" id="ruler" role="group" aria-labelledby="rulerLbl"></div>
+        <div class="posrow">
+          <label for="posIn">Position</label>
+          <input id="posIn" type="number" inputmode="numeric" min="1" max="170" step="1" value="45">
+          <span class="mute" id="posOf">of 170</span>
+          <span class="corners" role="group" aria-label="Jump to a corner">
+            <button type="button" data-corner="A">A</button><button type="button" data-corner="B">B</button><button type="button" data-corner="C">C</button><button type="button" data-corner="D">D</button>
+          </span>
+        </div>
+      </div>
+
+      <div class="read" id="readout" aria-live="off"></div>
+      <div class="sel-bytes" id="selBytes" aria-label="The five values the selected driver receives"></div>
+      <p class="lbl">Channel values in display order. The order on the wire depends on the WLED configuration and the reel, so it is not shown.</p>
+
+      <div class="rows">
+        <div id="rowsActive"></div>
+        <button type="button" id="allRows" aria-expanded="false" aria-controls="rowsAll">Show all four outputs</button>
+        <div id="rowsAll" hidden></div>
+        <p class="lbl">Each bar is one driver, five bytes. The outlined bar holds the red value. Bars run in transmission order, from the end where data enters.</p>
+      </div>
+
+      <details id="order">
+        <summary>Check output order</summary>
+        <p>A strip fed from C counts its drivers from C. WLED’s <b>Reversed</b> setting decides which end of that strip gets the start of the side’s data. Try it in the model. Nothing here reads or changes the controller.</p>
+        <div class="revs" role="group" aria-label="Reversed, in the model">
+          <label><input type="checkbox" data-rev="0"> Output 1 reversed</label>
+          <label><input type="checkbox" data-rev="1"> Output 2 reversed</label>
+          <label><input type="checkbox" data-rev="2"> Output 3 reversed</label>
+          <label><input type="checkbox" data-rev="3"> Output 4 reversed</label>
+        </div>
+        <div id="compare"></div>
+        <div class="ctl"><button type="button" id="replayPair">Replay crossing in model</button><button type="button" id="restoreRev">Restore plan settings</button></div>
+        <p class="say" id="orderSay" aria-live="polite"></p>
+        <div class="note">
+          <p><b>On the real controller.</b> Open WLED, LED Preferences. For each strip fed from C or from the far end of its side, tick <b>Reversed</b>. In the plan that is output 2 (CB) and output 4 (AD). See <a href="plan.md#phase-7-set-up-wled">plan step 7</a>. Then replay a slow chase. The next light after AB should appear beside B.</p>
+          <p>If it still jumps, check output assignment, start offsets, counts and segment mapping. If a whole side stays dark on a uniform fill, reversal cannot explain it: a uniform fill sends the same bytes either way.</p>
+        </div>
+      </details>
+
+      <section id="setup" class="setup" aria-labelledby="setupH" tabindex="-1">
+        <h3 id="setupH">Check my setup</h3>
+        <p>Enter the group counts you cut, one per output. The guide works out each side’s positions and bytes. The plan counts are estimates until you replace them.</p>
+        <div class="counts">
+          <label>Output 1 · A → B<input type="text" inputmode="numeric" data-count="0" value="44" aria-describedby="cErr0"><span class="err" id="cErr0"></span></label>
+          <label>Output 2 · C → B<input type="text" inputmode="numeric" data-count="1" value="41" aria-describedby="cErr1"><span class="err" id="cErr1"></span></label>
+          <label>Output 3 · C → D<input type="text" inputmode="numeric" data-count="2" value="44" aria-describedby="cErr2"><span class="err" id="cErr2"></span></label>
+          <label>Output 4 · A → D<input type="text" inputmode="numeric" data-count="3" value="41" aria-describedby="cErr3"><span class="err" id="cErr3"></span></label>
+        </div>
+        <div class="ctl"><button type="button" id="resetCounts">Use plan counts</button><a class="btn" href="#order" id="whyRev">Why reversed?</a></div>
+        <div class="scroll" role="region" aria-label="Derived layout" tabindex="0">
+          <table id="spans">
+            <thead><tr><th>Output</th><th>Data</th><th>Groups</th><th>Clockwise positions</th><th>Reversed</th><th>Bytes</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>A → B</td><td>44</td><td>1–44</td><td>Off</td><td>220</td></tr>
+              <tr><td>2</td><td>C → B</td><td>41</td><td>45–85</td><td>On</td><td>205</td></tr>
+              <tr><td>3</td><td>C → D</td><td>44</td><td>86–129</td><td>Off</td><td>220</td></tr>
+              <tr><td>4</td><td>A → D</td><td>41</td><td>130–170</td><td>On</td><td>205</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h4>Settings summary</h4>
+        <pre id="summary" tabindex="0">Output 1 · data A → B · 44 groups · positions 1–44 · Reversed off · 220 bytes per update
+Output 2 · data C → B · 41 groups · positions 45–85 · Reversed on · 205 bytes per update
+Output 3 · data C → D · 44 groups · positions 86–129 · Reversed off · 220 bytes per update
+Output 4 · data A → D · 41 groups · positions 130–170 · Reversed on · 205 bytes per update</pre>
+        <div class="ctl copy">
+          <button type="button" id="copySum">Copy settings</button>
+          <button type="button" id="copyLink">Copy link</button>
+          <a id="stateLink" href="#inspect?v=1&amp;at=B&amp;position=45&amp;counts=44,41,44,41&amp;rev=0101">Link to this state</a>
+          <span class="tip" id="copyMsg" role="status"></span>
+        </div>
+        <p class="lbl">Derived mappings do not establish electrical capacity or validate a build. Physical installation and mains work stay in the <a href="plan.md">reviewed plan</a>.</p>
+      </section>
     </div>
     <p>The example assumes full brightness. In normal operation, WLED can scale the channel values to adjust brightness and limit estimated current. The plan targets 3 A per output and 12 A overall.</p>
     <h3>What happens at the corner?</h3>
@@ -569,6 +808,225 @@ footer{color:var(--mute);font-size:.9rem}
   <p>Design reference · Single-coffer plan, December 11, 2026. Current values are design estimates. Diagrams show functional relationships and omit installation details.</p>
 </footer>
 
+<script id="w2p-model">
+/* Wall to Pixel mapping model. Pure functions, no DOM: the page and
+   single-coffer/test/ both load this block. Positions, drivers and bytes
+   are numbered from 1. WLED indexes are numbered from 0 and labelled. */
+var W2P = (() => {
+  const CORNERS = ['A', 'B', 'C', 'D'];
+  const BYTES = 5;          // WS2805: five channel values per group
+  const MAX_COUNT = 999;    // a sanity limit for the editable counts
+  const CHANNELS = ['R', 'G', 'B', 'WW', 'CW'];   // display order, not wire order
+
+  // The planned wiring (plan.md, "Layout: one output per side").
+  // Side k runs clockwise from CORNERS[k] to CORNERS[k+1]. Output k+1 feeds it.
+  // dataFrom/dataTo are the physical data direction. enterAtEnd is true when
+  // data enters at the clockwise end of the side, so driver 1 sits there.
+  const OUTPUTS = Object.freeze([
+    { output: 1, dataFrom: 'A', dataTo: 'B', enterAtEnd: false },
+    { output: 2, dataFrom: 'C', dataTo: 'B', enterAtEnd: true },
+    { output: 3, dataFrom: 'C', dataTo: 'D', enterAtEnd: false },
+    { output: 4, dataFrom: 'A', dataTo: 'D', enterAtEnd: true },
+  ]);
+  const PLAN = Object.freeze({ counts: Object.freeze([44, 41, 44, 41]), rev: Object.freeze([false, true, false, true]) });
+
+  /* One count: a positive whole number, never rounded. */
+  function checkCount(v) {
+    const t = typeof v === 'number' ? String(v) : String(v ?? '').trim();
+    if (t === '') return { ok: false, error: 'Enter a group count.' };
+    if (!/^\d+$/.test(t)) return { ok: false, error: /^\d*\.\d+$/.test(t) ? 'Use a whole number. Counts are not rounded.' : 'Use digits only.' };
+    const n = Number(t);
+    if (n < 1) return { ok: false, error: 'Use at least 1 group.' };
+    if (n > MAX_COUNT) return { ok: false, error: `Use at most ${MAX_COUNT} groups.` };
+    return { ok: true, value: n };
+  }
+
+  function validateCounts(list) {
+    const errors = [], counts = [];
+    if (!Array.isArray(list) || list.length !== 4) return { ok: false, counts: null, errors: [{ index: -1, error: 'Give four counts, one per output.' }] };
+    list.forEach((v, i) => { const r = checkCount(v); if (r.ok) counts.push(r.value); else errors.push({ index: i, error: r.error }); });
+    return errors.length ? { ok: false, counts: null, errors } : { ok: true, counts, errors };
+  }
+
+  function config(counts = PLAN.counts, rev = PLAN.rev) {
+    const v = validateCounts([...counts]);
+    if (!v.ok) throw new RangeError(v.errors.map(e => e.error).join(' '));
+    if (!Array.isArray(rev) || rev.length !== 4) throw new RangeError('Give four reversal flags.');
+    const starts = [];
+    let s = 1;
+    for (const n of v.counts) { starts.push(s); s += n; }
+    return Object.freeze({ counts: Object.freeze(v.counts), rev: Object.freeze(rev.map(Boolean)), starts: Object.freeze(starts), total: s - 1 });
+  }
+
+  function isPosition(p, cfg) { return Number.isInteger(p) && p >= 1 && p <= cfg.total; }
+  function wrap(p, cfg) { return ((p - 1) % cfg.total + cfg.total) % cfg.total + 1; }
+  const next = (p, cfg) => wrap(p + 1, cfg);
+  const prev = (p, cfg) => wrap(p - 1, cfg);
+
+  /* Driver that the controller addresses for a clockwise position. */
+  function locate(position, cfg) {
+    if (!isPosition(position, cfg)) throw new RangeError(`Position must be a whole number from 1 to ${cfg.total}.`);
+    let side = 3;
+    while (position < cfg.starts[side]) side--;
+    const count = cfg.counts[side], local = position - cfg.starts[side] + 1;
+    const reversed = cfg.rev[side];
+    const driver = reversed ? count + 1 - local : local;
+    const o = OUTPUTS[side];
+    return {
+      position, side, output: o.output, local, count, reversed, driver,
+      bytes: [BYTES * driver - 4, BYTES * driver], outputBytes: BYTES * count,
+      wledIndex: position - 1,
+      cwFrom: CORNERS[side], cwTo: CORNERS[(side + 1) % 4], dataFrom: o.dataFrom, dataTo: o.dataTo,
+    };
+  }
+
+  /* Inverse of locate: which clockwise position addresses this driver. */
+  function positionOf(output, driver, cfg) {
+    const side = output - 1, count = cfg.counts[side];
+    if (!(side >= 0 && side < 4) || !Number.isInteger(driver) || driver < 1 || driver > count) throw new RangeError('No such output and driver.');
+    const local = cfg.rev[side] ? count + 1 - driver : driver;
+    return cfg.starts[side] + local - 1;
+  }
+
+  /* Where a driver physically sits, as a 1-based place along the clockwise side.
+     This follows the wiring, not the WLED setting. */
+  function physicalLocal(output, driver, cfg) {
+    const side = output - 1;
+    return OUTPUTS[side].enterAtEnd ? cfg.counts[side] + 1 - driver : driver;
+  }
+
+  /* Which clockwise place lights up when the effect writes this position.
+     Equal to the position when the reversal settings match the wiring. */
+  function litAt(position, cfg) {
+    const l = locate(position, cfg);
+    return cfg.starts[l.side] + physicalLocal(l.output, l.driver, cfg) - 1;
+  }
+
+  /* Reversal flags that match the planned wiring. */
+  const wiringRev = () => OUTPUTS.map(o => o.enterAtEnd);
+
+  /* Corner positions: the last group before a corner and the first after it. */
+  function corners(cfg) {
+    const r = {};
+    CORNERS.forEach((c, i) => {
+      const first = cfg.starts[i];
+      r[c] = { before: prev(first, cfg), after: first };
+    });
+    return r;
+  }
+
+  /* The corner a step from a to b crosses, or null. Works in both directions. */
+  function crossing(a, b, cfg) {
+    const la = locate(a, cfg), lb = locate(b, cfg);
+    if (la.side === lb.side) return null;
+    if (next(a, cfg) === b) return CORNERS[lb.side];
+    if (prev(a, cfg) === b) return CORNERS[la.side];
+    return null;
+  }
+
+  /* The corner closest to a position, measured along the ring. */
+  function nearestCorner(position, cfg) {
+    let best = 'A', d = Infinity;
+    CORNERS.forEach((c, i) => {
+      const edge = cfg.starts[i] - 0.5;
+      const raw = Math.abs(position - edge), dist = Math.min(raw, cfg.total - raw);
+      if (dist < d) { d = dist; best = c; }
+    });
+    return best;
+  }
+
+  /* The bytes each output sends for one update: four arrays, five values per driver.
+     lit: a position to light with color (others get zeros), or null with fill set. */
+  function streams(cfg, lit, color = [255, 0, 0, 0, 0], fill = null) {
+    const out = cfg.counts.map(n => new Array(n * BYTES).fill(0));
+    if (fill) out.forEach(a => { for (let i = 0; i < a.length; i++) a[i] = fill[i % BYTES]; });
+    if (lit != null) {
+      const l = locate(lit, cfg);
+      color.forEach((v, ch) => { out[l.side][(l.driver - 1) * BYTES + ch] = v; });
+    }
+    return out;
+  }
+
+  /* ---- #inspect?… fragment ---- */
+  const DEFAULT_STATE = Object.freeze({ position: 45, counts: PLAN.counts, rev: PLAN.rev });
+
+  function parseHash(hash) {
+    const h = String(hash || '').replace(/^#/, '');
+    if (!/^inspect(\?|$)/.test(h)) return { matched: false };
+    const q = new URLSearchParams(h.slice(h.indexOf('?') + 1 || h.length));
+    const errors = [];
+    const v = q.get('v');
+    if (v !== null && v !== '1') errors.push(`Link version ${v} is not known. Read it as version 1.`);
+
+    let counts = [...PLAN.counts];
+    if (q.has('counts')) {
+      const r = validateCounts(q.get('counts').split(','));
+      if (r.ok) counts = r.counts;
+      else errors.push('The counts in the link are not four positive whole numbers. Showing the plan counts 44, 41, 44, 41.');
+    }
+    let rev = [...PLAN.rev];
+    if (q.has('rev')) {
+      const r = q.get('rev');
+      if (/^[01]{4}$/.test(r)) rev = [...r].map(x => x === '1');
+      else errors.push('The reversal flags in the link are not four 0s and 1s. Showing the plan flags 0101.');
+    }
+    const cfg = config(counts, rev);
+    const cs = corners(cfg);
+    let at = null;
+    if (q.has('at')) {
+      const a = q.get('at').toUpperCase();
+      if (CORNERS.includes(a)) at = a;
+      else errors.push(`Corner ${q.get('at')} is not A, B, C or D.`);
+    }
+    let position = null;
+    if (q.has('position')) {
+      const t = q.get('position').trim(), n = Number(t);
+      if (/^\d+$/.test(t) && isPosition(n, cfg)) position = n;
+      else errors.push(`Position ${t} is not a whole number from 1 to ${cfg.total}.`);
+    }
+    if (position === null) position = at ? cs[at].after : Math.min(DEFAULT_STATE.position, cfg.total);
+    return { matched: true, cfg, position, at: nearestCorner(position, cfg), errors };
+  }
+
+  function toHash(position, cfg) {
+    const q = new URLSearchParams();
+    q.set('v', '1');
+    q.set('at', nearestCorner(position, cfg));
+    q.set('position', String(position));
+    q.set('counts', cfg.counts.join(','));
+    q.set('rev', cfg.rev.map(r => (r ? '1' : '0')).join(''));
+    return '#inspect?' + q.toString().replace(/%2C/g, ',');
+  }
+
+  /* Plain-text settings summary with changed values beside the plan values. */
+  function summary(position, cfg, url) {
+    const lines = ['Wall to Pixel · settings summary (guide model, not read from the controller)',
+      'One output per side. Data enters at A and C. Positions run clockwise from A and start at 1.', ''];
+    cfg.counts.forEach((n, i) => {
+      const o = OUTPUTS[i], first = cfg.starts[i], last = first + n - 1;
+      const planN = PLAN.counts[i], planR = PLAN.rev[i];
+      const cnt = n === planN ? `${n} groups` : `${n} groups (plan ${planN}, changed)`;
+      const rv = `Reversed ${cfg.rev[i] ? 'on' : 'off'}` + (cfg.rev[i] === planR ? '' : ` (plan ${planR ? 'on' : 'off'}, changed)`);
+      lines.push(`Output ${o.output} · data ${o.dataFrom} → ${o.dataTo} · ${cnt} · positions ${first}–${last} · ${rv} · ${n * BYTES} bytes per update`);
+    });
+    lines.push(`Total: ${cfg.total} groups, ${cfg.total * BYTES} bytes per update.`);
+    const l = locate(position, cfg), lit = litAt(position, cfg);
+    lines.push('', `Inspecting position ${position} (WLED index ${position - 1}): output ${l.output}, driver ${l.driver} of ${l.count}, bytes ${l.bytes[0]}–${l.bytes[1]}.`);
+    if (lit !== position) lines.push(`With these reversal settings the light appears at position ${lit}, not ${position}. Check Reversed on output ${l.output}.`);
+    lines.push('', 'These mappings come from the counts above. They do not establish electrical capacity or validate a build.');
+    if (url) lines.push('Open this state: ' + url);
+    return lines.join('\n');
+  }
+
+  return Object.freeze({
+    CORNERS, BYTES, CHANNELS, MAX_COUNT, OUTPUTS, PLAN, DEFAULT_STATE,
+    checkCount, validateCounts, config, isPosition, wrap, next, prev,
+    locate, positionOf, physicalLocal, litAt, wiringRev, corners, crossing, nearestCorner,
+    streams, parseHash, toHash, summary,
+  });
+})();
+if (typeof module === 'object' && module.exports) module.exports = W2P;
+</script>
 <script>
 {
   /* section nav: aria-current mirrors the visible section */
@@ -585,55 +1043,341 @@ footer{color:var(--mute);font-size:.9rem}
   const hex=x=>x.toString(16).toUpperCase().padStart(2,'0');
   const bin=x=>x.toString(2).padStart(8,'0');
 
-  // One complete logical ring. Reverse the physical offsets for CB and AD.
-  const lengths=[44,41,44,41], sides=['A → B','C → B','C → D','A → D'];
-  const chaseEl=id=>document.getElementById(id);
-  const range=chaseEl('frameAt'),run=chaseEl('runChase');
-  const ring=[];
-  let clock=null;
-  lengths.forEach((count,side)=>{
-    for(let i=0;i<count;i++){
-      const t=(i+.5)/count;
-      const x=[26+288*t,322,314-288*t,18][side];
-      const y=[18,25+164*t,196,189-164*t][side];
-      ring.push({x,y,side,driver:side%2?count-i:i+1});
-    }
-  });
-  chaseEl('dots').innerHTML=ring.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="1.65"/>`).join('');
-  chaseEl('streams').innerHTML=lengths.map((n,i)=>`
-    <div style="margin:.65em 0;font-size:.92rem">
-      <b>Output ${i+1} · ${sides[i]}</b> · ${n*5} bytes
-      <div style="display:grid;grid-template-columns:repeat(44,1fr);gap:1px;margin-top:4px" aria-hidden="true">
-        ${'<i style="height:13px;background:var(--gnd)"></i>'.repeat(n)}
-      </div>
-    </div>`).join('');
-  const cells=chaseEl('streams').querySelectorAll('i');
-  function showChase(){
-    const pos=Number(range.value),p=ring[pos-1];
-    chaseEl('position').textContent='Pixel '+pos;
-    chaseEl('spot').setAttribute('cx',p.x);
-    chaseEl('spot').setAttribute('cy',p.y);
-    const offset=lengths.slice(0,p.side).reduce((a,b)=>a+b,0)+p.driver-1;
-    cells.forEach((cell,i)=>{
-      cell.style.background=i===offset?'#ed4923':'var(--gnd)';
-      cell.style.outline=i===offset?'2px solid var(--ink)':'none';
-    });
-    chaseEl('explain').textContent=`Output ${p.side+1} · Driver ${p.driver} of ${lengths[p.side]} receives the red value in bytes ${5*p.driver-4}–${5*p.driver}. Every other driver receives five zeros.`;
+  {
+  /* ---- Corner B inspector. State lives here once; every view is derived from it. ---- */
+  const M = W2P;
+  const $ = id => document.getElementById(id);
+  const RED = '#ed4923';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const st = { cfg: M.config(), pos: 45, prevLit: null, layers: 'assembled', mode: 'idle', allRows: false };
+  let timer = null, raf = 0;
+
+  // Isometric projection used by the hand-drawn figure: 76 px per metre, 30° axes.
+  const GEO = { W: 3.20, H: 2.96, e: 0.08, z: -0.11, floor: -0.30 };
+  const iso = (x, y, z = 0) => [62 + (x + y) * 0.8660254 * 76, 236 + (y - x) * 0.5 * 76 - z * 76];
+  const CORNER_XY = [[GEO.e, GEO.e], [GEO.W - GEO.e, GEO.e], [GEO.W - GEO.e, GEO.H - GEO.e], [GEO.e, GEO.H - GEO.e]];
+  const OUTWARD = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const INWARD = OUTWARD.map(([x, y]) => [-x, -y]);
+  // World point of a clockwise place (the physical location of a group).
+  function placeXY(place) {
+    const l = M.locate(place, st.cfg);
+    const a = CORNER_XY[l.side], b = CORNER_XY[(l.side + 1) % 4], t = (l.local - 0.5) / l.count;
+    return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, side: l.side };
   }
-  function stopChase(){
-    clearInterval(clock);clock=null;run.textContent='Play slowly';
-    chaseEl('explain').setAttribute('aria-live','polite');
-  }
-  function advance(){range.value=Number(range.value)%ring.length+1;showChase()}
-  range.oninput=()=>{stopChase();showChase()};
-  chaseEl('advance').onclick=()=>{stopChase();advance()};
-  chaseEl('corner').onclick=()=>{stopChase();range.value=44;showChase()};
-  run.onclick=()=>{
-    if(clock!==null){stopChase();return}
-    chaseEl('explain').setAttribute('aria-live','off');
-    run.textContent='Pause';clock=setInterval(advance,350);
+  const LAYER_OFFSET = { assembled: { ceiling: 0, lip: 0, controller: 0 }, cutaway: { ceiling: 0, lip: 0, controller: 0 }, separated: { ceiling: -150, lip: -75, controller: 45 } };
+  // The separated view needs more height, so the viewBox grows with it.
+  const VIEWBOX = { assembled: '0 72 530 356', cutaway: '0 72 530 356', separated: '0 -78 530 556' };
+  const LAYER_TEXT = {
+    assembled: ['assembled', 'Assembled. The lip hides the strip from the room. A cut in the lip at B shows a short length of strip. The red glow on the ceiling is an approximate reflection.'],
+    cutaway: ['cut away', 'Cutaway. The lip and the ceiling edge are drawn see-through, so the whole strip shows. Each dot is one group, one driver.'],
+    separated: ['separated', 'Separated. Ceiling, lip, strip and controller pulled apart. Two cables leave the Dig-Quad for A and two for C: four independent data runs.'],
   };
-  showChase();
+
+  const cornerOf = p => M.nearestCorner(p, st.cfg);
+  const fmtRange = (a, b) => a === b ? String(a) : `${a}–${b}`;
+  const which = l => l.driver === l.count ? `the last driver on output ${l.output}` : l.driver === 1 ? `the first driver on output ${l.output}` : `driver ${l.driver} of ${l.count}`;
+  const groupWord = l => l.driver === l.count ? 'last group' : l.driver === 1 ? 'first group' : `group ${l.driver}`;
+
+  /* ---- drawing ---- */
+  function drawDots() {
+    const out = [];
+    for (let p = 1; p <= st.cfg.total; p++) { const w = placeXY(p), [X, Y] = iso(w.x, w.y, GEO.z); out.push(`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="1.7"/>`); }
+    $('isoDots').innerHTML = out.join('');
+  }
+  function setAt(el, place, z = GEO.z) { const w = placeXY(place), [X, Y] = iso(w.x, w.y, z); el.setAttribute('cx', X.toFixed(1)); el.setAttribute('cy', Y.toFixed(1)); return [X, Y, w]; }
+
+  function drawIso() {
+    const lit = M.litAt(st.pos, st.cfg);
+    setAt($('isoLit'), lit);
+    const [SX, SY, sw] = setAt($('isoSel'), st.pos);
+    if (st.prevLit != null && st.prevLit !== lit) { setAt($('isoPrev'), st.prevLit); $('isoPrev').setAttribute('visibility', 'visible'); }
+    else $('isoPrev').setAttribute('visibility', 'hidden');
+    // Reflected light on the recess floor, inward from the lit group.
+    const lw = placeXY(lit), inw = INWARD[lw.side], [WX, WY] = iso(lw.x + inw[0] * 0.45, lw.y + inw[1] * 0.45, GEO.floor);
+    $('isoWash').setAttribute('cx', WX.toFixed(1)); $('isoWash').setAttribute('cy', WY.toFixed(1));
+    // Leader and tag for the selection.
+    const ow = OUTWARD[sw.side];
+    let [TX, TY] = iso(sw.x + ow[0] * 0.95, sw.y + ow[1] * 0.95, GEO.z);
+    const vb = VIEWBOX[st.layers].split(' ').map(Number);
+    TX = Math.min(505, Math.max(25, TX)); TY = Math.min(vb[1] + vb[3] - 12, Math.max(vb[1] + 24, TY));
+    $('isoLead').setAttribute('d', `M${SX.toFixed(1)},${SY.toFixed(1)} L${TX.toFixed(1)},${(TY + 6).toFixed(1)}`);
+    const tag = $('isoTag'); tag.setAttribute('x', TX.toFixed(1)); tag.setAttribute('y', TY.toFixed(1)); tag.textContent = st.pos;
+    const l = M.locate(st.pos, st.cfg);
+    $('isoDesc').textContent = `Position ${st.pos} of ${st.cfg.total} is selected, on side ${l.cwFrom} to ${l.cwTo}, near corner ${cornerOf(st.pos)}. ` +
+      (lit === st.pos ? 'The light shows at the selected group.' : `With these settings the light shows at position ${lit} instead.`);
+  }
+
+  function drawCables() {
+    const off = LAYER_OFFSET[st.layers];
+    const [ax, ay] = iso(GEO.e, GEO.e, GEO.z), [cx2, cy2] = iso(GEO.W - GEO.e, GEO.H - GEO.e, GEO.z);
+    const bx = 127.8, by = 381.2 + off.controller;
+    const toA = d => `M${bx - 4 + d},${by} C${bx - 40 + d},${by - 50} ${ax - 18 + d},${ay + 70} ${ax + d},${ay}`;
+    const toC = d => `M${bx + 4 + d},${by} C${bx + 150 + d},${by + 70} ${cx2 + 40 + d},${cy2 + 90} ${cx2 + d},${cy2}`;
+    // The cables join two layers, so they are drawn in page coordinates against the controller's offset.
+    const fix = s => s.replace(/(-?\d+(\.\d+)?),(-?\d+(\.\d+)?)/g, (m, x, _a, y) => `${(+x).toFixed(1)},${(+y - off.controller).toFixed(1)}`);
+    $('cab1').setAttribute('d', fix(toA(0))); $('cab4').setAttribute('d', fix(toA(3)));
+    $('cab2').setAttribute('d', fix(toC(0))); $('cab3').setAttribute('d', fix(toC(3)));
+  }
+
+  function setLayers(mode) {
+    st.layers = mode;
+    const svg = $('iso');
+    svg.dataset.layers = mode;
+    svg.setAttribute('viewBox', VIEWBOX[mode]);
+    const off = LAYER_OFFSET[mode];
+    svg.querySelectorAll('.ly').forEach(g => {
+      const dy = off[g.dataset.ly] || 0;
+      g.style.transform = dy ? `translateY(${dy}px)` : '';
+    });
+    document.querySelectorAll('[data-layers]').forEach(b => { if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(b.dataset.layers === mode)); });
+    $('isoTitle').textContent = `The 03A coffer in isometric view, ${LAYER_TEXT[mode][0]}`;
+    $('isoCap').textContent = LAYER_TEXT[mode][1];
+    drawCables(); drawIso();
+  }
+
+  function ruler() {
+    const items = [];
+    for (let d = -2; d <= 2; d++) {
+      const p = M.wrap(st.pos + d, st.cfg), l = M.locate(p, st.cfg);
+      if (d > -2) { const c = M.crossing(M.prev(p, st.cfg), p, st.cfg); if (c) items.push(`<span class="gap" aria-label="Corner ${c}">${c}</span>`); }
+      items.push(`<button type="button" data-pos="${p}" data-d="${d}" aria-pressed="${p === st.pos}" aria-label="Position ${p}, output ${l.output}, driver ${l.driver}"><b>${p}</b><small>out ${l.output}</small><small>drv ${l.driver}</small></button>`);
+    }
+    $('ruler').innerHTML = items.join('');
+  }
+
+  function readout() {
+    const l = M.locate(st.pos, st.cfg), lit = M.litAt(st.pos, st.cfg);
+    const c = cornerOf(st.pos), cs = M.corners(st.cfg)[c];
+    const rows = [
+      ['Position', `${st.pos} of ${st.cfg.total} <span class="mute">(WLED index ${l.wledIndex})</span>`],
+      ['Side', `${l.cwFrom} → ${l.cwTo}, clockwise. Corner ${c} lies between positions ${cs.before} and ${cs.after}.`],
+      ['Output', `${l.output}. Data enters at ${l.dataFrom} and travels to ${l.dataTo}. Reversed ${l.reversed ? 'on' : 'off'} in the model.`],
+      ['Driver', `${l.driver} of ${l.count}, ${which(l)}`],
+      ['Bytes', `${l.bytes[0]}–${l.bytes[1]} of the ${l.outputBytes} that output ${l.output} sends each update`],
+      ['Light', lit === st.pos ? `Shows at position ${lit}, where the effect put it.`
+        : `<b class="bad">Shows at position ${lit}, not ${st.pos}.</b> Driver ${l.driver} sits at the ${l.driver === 1 ? 'input' : 'other'} end of the strip. Check Reversed on output ${l.output}.`],
+    ];
+    $('readout').innerHTML = `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+    const v = [255, 0, 0, 0, 0];
+    $('selBytes').innerHTML = M.CHANNELS.map((n, i) => `<div class="${v[i] ? 'on' : ''}"><span>${n}</span><b>${v[i]}</b><small>byte ${l.bytes[0] + i}</small></div>`).join('');
+  }
+
+  function rowHTML(o, sel) {
+    const n = st.cfg.counts[o], O = M.OUTPUTS[o];
+    const cells = Array.from({ length: n }, (_, i) => `<i${sel && sel.output === o + 1 && sel.driver === i + 1 ? ' class="lit"' : ''}></i>`).join('');
+    const note = sel && sel.output === o + 1 ? ` · driver ${sel.driver} gets bytes ${sel.bytes[0]}–${sel.bytes[1]}` : ' · all zeros';
+    return `<div class="orow${sel && sel.output === o + 1 ? ' act' : ''}"><p><b>Output ${o + 1}</b> · data ${O.dataFrom} → ${O.dataTo} · ${n * M.BYTES} bytes${note}</p>
+      <div class="bars" style="--n:${n};--g:${n > 120 ? 0 : 1}px" aria-hidden="true">${cells}</div>
+      <p class="ends" aria-hidden="true"><span>${O.dataFrom} · driver 1</span><span>${O.dataTo} · driver ${n}</span></p></div>`;
+  }
+  function rows() {
+    const l = M.locate(st.pos, st.cfg);
+    const c = cornerOf(st.pos), cs = M.corners(st.cfg)[c];
+    const other = M.locate(l.position === cs.after ? cs.before : cs.after, st.cfg).output - 1;
+    const pair = [l.output - 1, other].filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
+    $('rowsActive').innerHTML = pair.map(o => rowHTML(o, l)).join('');
+    $('rowsAll').innerHTML = [0, 1, 2, 3].map(o => rowHTML(o, l)).join('');
+  }
+
+  function strip(side, revSetting) {
+    const n = st.cfg.counts[side], start = st.cfg.starts[side];
+    const local = st.pos - start + 1;
+    const driver = revSetting ? n + 1 - local : local;
+    const place = M.physicalLocal(side + 1, driver, st.cfg);
+    const W = 300, x = i => 14 + (W - 28) * (i - 0.5) / n;
+    const dots = Array.from({ length: n }, (_, i) => `<circle cx="${x(i + 1).toFixed(1)}" cy="20" r="${n > 60 ? 1.6 : 2.6}" class="cdot"/>`).join('');
+    return { driver, place, svg: `<svg viewBox="0 0 ${W} 40" aria-hidden="true">${dots}<circle cx="${x(local).toFixed(1)}" cy="20" r="8" class="iso-sel"/><circle cx="${x(place).toFixed(1)}" cy="20" r="4.5" fill="${RED}" stroke="var(--ink)" stroke-width="1"/></svg>` };
+  }
+  function compare() {
+    const l = M.locate(st.pos, st.cfg), side = l.side, O = M.OUTPUTS[side];
+    const parts = [false, true].map(r => {
+      const s = strip(side, r), ok = s.place === l.local;
+      const at = s.place === 1 ? `beside ${l.cwFrom}` : s.place === l.count ? `beside ${l.cwTo}` : `${s.place} places from ${l.cwFrom}`;
+      return `<div class="cmp${st.cfg.rev[side] === r ? ' cur' : ''}"><p><b>Reversed ${r ? 'on' : 'off'}</b>${st.cfg.rev[side] === r ? ' <span class="pill">model now</span>' : ''}</p>
+        ${s.svg}<p class="ends"><span>${l.cwFrom}</span><span>${l.cwTo}</span></p>
+        <p>Position ${st.pos} sends red to driver ${s.driver}. That driver sits ${at}. ${ok ? 'The light appears where the effect expects.' : '<b class="bad">The light appears in the wrong place.</b>'}</p></div>`;
+    });
+    $('compare').innerHTML = `<p class="lbl">Output ${l.output} · side ${l.cwFrom} → ${l.cwTo} · data enters at ${O.dataFrom}. Ring: the selected position. Red dot: where the light appears.</p>${parts.join('')}`;
+    document.querySelectorAll('[data-rev]').forEach(b => { b.checked = st.cfg.rev[+b.dataset.rev]; });
+  }
+
+  function setupView() {
+    const tb = $('spans').tBodies[0];
+    tb.innerHTML = st.cfg.counts.map((n, i) => {
+      const O = M.OUTPUTS[i], a = st.cfg.starts[i], changed = n !== M.PLAN.counts[i], rc = st.cfg.rev[i] !== M.PLAN.rev[i];
+      return `<tr><td>${i + 1}</td><td>${O.dataFrom} → ${O.dataTo}</td><td>${n}${changed ? ` <span class="mute">(plan ${M.PLAN.counts[i]})</span>` : ''}</td><td>${fmtRange(a, a + n - 1)}</td><td>${st.cfg.rev[i] ? 'On' : 'Off'}${rc ? ` <span class="mute">(plan ${M.PLAN.rev[i] ? 'on' : 'off'})</span>` : ''}</td><td>${n * M.BYTES}</td></tr>`;
+    }).join('') + `<tr class="tot"><td>All</td><td></td><td>${st.cfg.total}</td><td>${fmtRange(1, st.cfg.total)}</td><td></td><td>${st.cfg.total * M.BYTES}</td></tr>`;
+    document.querySelectorAll('[data-count]').forEach(inp => {
+      if (document.activeElement !== inp && inp.getAttribute('aria-invalid') !== 'true') inp.value = st.cfg.counts[+inp.dataset.count];
+    });
+    const hash = M.toHash(st.pos, st.cfg);
+    const url = location.href.split('#')[0] + hash;
+    $('summary').textContent = M.summary(st.pos, st.cfg, url);
+    $('stateLink').setAttribute('href', hash);
+  }
+
+  function render() {
+    $('posIn').max = st.cfg.total; $('posIn').value = st.pos; $('posOf').textContent = `of ${st.cfg.total}`;
+    drawIso(); ruler(); readout(); rows(); compare(); setupView();
+    syncHash();
+  }
+  // Keep an #inspect link in the address bar current, but not on every running frame:
+  // Safari limits how often replaceState may be called.
+  function syncHash() { if (st.mode !== 'running' && location.hash.startsWith('#inspect')) history.replaceState(null, '', M.toHash(st.pos, st.cfg)); }
+
+  /* ---- captions and announcements ---- */
+  function tell(text, live = true) { const c = $('caption'); c.setAttribute('aria-live', live ? 'polite' : 'off'); c.textContent = text; }
+  function stepText(a, b) {
+    const la = M.locate(a, st.cfg), lb = M.locate(b, st.cfg), c = M.crossing(a, b, st.cfg);
+    const la2 = M.litAt(a, st.cfg), lb2 = M.litAt(b, st.cfg);
+    let t;
+    if (c) t = `The ${groupWord(la)} on strip ${la.output} went dark. The ${groupWord(lb)} on strip ${lb.output} lit up. No data crosses corner ${c}: the controller switched outputs.`;
+    else t = `The light moved one place. Output ${lb.output} moved from driver ${la.driver} to driver ${lb.driver}${lb.driver < la.driver ? ', counting down' : ''}.`;
+    if (lb2 !== b) t += ` With these settings it shows at position ${lb2}${la2 === a ? ', a jump' : ''}.`;
+    return `Position ${b}. ` + t;
+  }
+
+  /* ---- playback ---- */
+  function stop(announce = true) {
+    clearTimeout(timer); timer = null; cancelAnimationFrame(raf); raf = 0;
+    const was = st.mode; st.mode = 'idle';
+    if (was === 'running') syncHash();
+    $('keepRun').textContent = 'Keep running'; $('runCross').textContent = 'Run chase';
+    if (announce && was === 'running') { const l = M.locate(st.pos, st.cfg); tell(`Paused at position ${st.pos}: output ${l.output}, driver ${l.driver}, bytes ${l.bytes[0]}–${l.bytes[1]}.`); }
+  }
+  function go(p, { from = st.pos, announce = true } = {}) {
+    st.prevLit = M.litAt(from, st.cfg);
+    st.pos = p; render();
+    if (announce) tell(stepText(from, p));
+  }
+  function runCrossing(corner = cornerOf(st.pos)) {
+    stop(false);
+    const cs = M.corners(st.cfg)[corner];
+    if (reduce.matches) { go(cs.after, { from: cs.before }); tell(`Reduced motion is on, so this is a still comparison. ${stepText(cs.before, cs.after)}`); return; }
+    st.mode = 'crossing'; $('runCross').textContent = 'Replay';
+    let p = M.wrap(cs.after - 4, st.cfg); st.prevLit = null; st.pos = p; render();
+    tell(`Running a slow crossing at ${corner}.`, true);
+    const tick = () => {
+      const n = M.next(p, st.cfg); go(n, { from: p, announce: false }); p = n;
+      if (p === cs.after) { st.mode = 'idle'; timer = null; $('runCross').textContent = 'Replay'; tell(stepText(cs.before, cs.after) + ' Paused just past ' + corner + '.'); }
+      else timer = setTimeout(tick, 450);
+    };
+    timer = setTimeout(tick, 450);
+  }
+  function keepRunning() {
+    if (st.mode === 'running') { stop(); return; }
+    stop(false);
+    st.mode = 'running'; $('keepRun').textContent = 'Pause';
+    tell(`Running at one step per 100 ms, a 17 second lap for 170 groups. Press Pause to stop.`, true);
+    const t0 = performance.now(), p0 = st.pos;
+    const frame = now => {
+      if (st.mode !== 'running') return;
+      const p = M.wrap(p0 + Math.floor((now - t0) / 100), st.cfg);
+      if (p !== st.pos) { const from = st.pos; st.prevLit = M.litAt(from, st.cfg); st.pos = p; render(); }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    $('caption').setAttribute('aria-live', 'off');
+  }
+
+  /* ---- state changes from controls ---- */
+  function select(p) { stop(false); go(M.wrap(p, st.cfg), { announce: false }); st.prevLit = null; drawIso(); }
+  function setCfg(counts, rev) {
+    const old = st.cfg, cornerWas = cornerOf(st.pos), offset = st.pos - M.corners(old)[cornerWas].after;
+    st.cfg = M.config(counts, rev);
+    if (String(counts) !== String(old.counts)) { st.pos = M.wrap(M.corners(st.cfg)[cornerWas].after + offset, st.cfg); drawDots(); }
+    st.prevLit = null;
+    render();
+  }
+
+  $('runCross').addEventListener('click', () => runCrossing());
+  $('keepRun').addEventListener('click', keepRunning);
+  $('stepFwd').addEventListener('click', () => { stop(false); go(M.next(st.pos, st.cfg)); });
+  $('stepBack').addEventListener('click', () => { stop(false); go(M.prev(st.pos, st.cfg)); });
+  $('ruler').addEventListener('click', e => { const b = e.target.closest('button[data-pos]'); if (b) { select(+b.dataset.pos); const l = M.locate(st.pos, st.cfg); tell(`Position ${st.pos} selected: output ${l.output}, driver ${l.driver}.`); $('ruler').querySelector(`[data-pos="${st.pos}"]`)?.focus(); } });
+  $('posIn').addEventListener('change', e => {
+    const t = e.target.value.trim(), n = Number(t);
+    if (/^\d+$/.test(t) && M.isPosition(n, st.cfg)) { select(n); tell(`Position ${n} selected.`); }
+    else { e.target.value = st.pos; tell(`Enter a whole number from 1 to ${st.cfg.total}.`); }
+  });
+  document.querySelectorAll('[data-corner]').forEach(b => b.addEventListener('click', () => { select(M.corners(st.cfg)[b.dataset.corner].after); tell(`Position ${st.pos}, just past corner ${b.dataset.corner}.`); }));
+  document.querySelectorAll('button[data-layers]').forEach(b => b.addEventListener('click', () => setLayers(b.dataset.layers)));
+  $('allRows').addEventListener('click', () => {
+    st.allRows = !st.allRows; $('rowsAll').hidden = !st.allRows; $('rowsActive').hidden = st.allRows;
+    $('allRows').setAttribute('aria-expanded', String(st.allRows)); $('allRows').textContent = st.allRows ? 'Show the active outputs only' : 'Show all four outputs';
+  });
+  document.querySelectorAll('[data-rev]').forEach(b => b.addEventListener('change', () => {
+    const rev = [...st.cfg.rev]; rev[+b.dataset.rev] = b.checked; setCfg(st.cfg.counts, rev);
+    const i = +b.dataset.rev;
+    $('orderSay').textContent = `Model: output ${i + 1} Reversed ${b.checked ? 'on' : 'off'}. ${M.litAt(st.pos, st.cfg) === st.pos ? 'The light at position ' + st.pos + ' shows where expected.' : 'The light for position ' + st.pos + ' now shows at position ' + M.litAt(st.pos, st.cfg) + '.'}`;
+  }));
+  $('restoreRev').addEventListener('click', () => { setCfg(st.cfg.counts, [...M.PLAN.rev]); $('orderSay').textContent = 'Model: plan settings restored. Outputs 2 and 4 reversed.'; });
+  $('replayPair').addEventListener('click', () => {
+    stop(false);
+    const c = cornerOf(st.pos), cs = M.corners(st.cfg)[c];
+    const a = st.pos === cs.after ? cs.before : M.prev(st.pos, st.cfg), b = st.pos === cs.after ? cs.after : st.pos;
+    const done = () => { go(b, { from: a, announce: false }); $('orderSay').textContent = `Frame 1: position ${a}, light at ${M.litAt(a, st.cfg)}. Frame 2: position ${b}, light at ${M.litAt(b, st.cfg)}. ${Math.abs(M.litAt(b, st.cfg) - M.litAt(a, st.cfg)) === 1 || M.crossing(M.litAt(a, st.cfg), M.litAt(b, st.cfg), st.cfg) ? 'The light moved one place.' : 'The light jumped.'}`; };
+    st.prevLit = null; st.pos = a; render();
+    if (reduce.matches) done(); else timer = setTimeout(done, 700);
+  });
+
+  function readCounts() {
+    const inputs = [...document.querySelectorAll('[data-count]')];
+    const r = M.validateCounts(inputs.map(i => i.value));
+    inputs.forEach((inp, i) => {
+      const err = r.errors.find(e => e.index === i);
+      inp.setAttribute('aria-invalid', String(!!err)); $('cErr' + i).textContent = err ? err.error : '';
+    });
+    if (r.ok) setCfg(r.counts, st.cfg.rev);
+  }
+  document.querySelectorAll('[data-count]').forEach(inp => inp.addEventListener('input', readCounts));
+  $('resetCounts').addEventListener('click', () => { document.querySelectorAll('[data-count]').forEach((inp, i) => { inp.value = M.PLAN.counts[i]; }); readCounts(); });
+  $('whyRev').addEventListener('click', e => { e.preventDefault(); $('order').open = true; $('order').scrollIntoView({ block: 'start' }); $('order').querySelector('summary').focus(); });
+
+  /* ---- copy ---- */
+  let copyTimer = 0, lastMsg = '';
+  function legacyCopy(text) {
+    const prev = document.activeElement, f = Object.assign(document.createElement('textarea'), { value: text });
+    f.setAttribute('readonly', ''); f.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+    document.body.append(f); f.select();
+    try { return document.execCommand('copy'); } finally { f.remove(); prev?.focus({ preventScroll: true }); }
+  }
+  async function copy(text, what) {
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); } catch { ok = legacyCopy(text); }
+    let msg = ok ? `${what} copied` : `Copy failed. Select the text and copy it.`;
+    if (msg === lastMsg) msg += ' ';
+    lastMsg = msg;
+    clearTimeout(copyTimer); $('copyMsg').textContent = msg;
+    copyTimer = setTimeout(() => { $('copyMsg').textContent = ''; }, 2500);
+  }
+  $('copySum').addEventListener('click', () => copy($('summary').textContent, 'Settings'));
+  $('copyLink').addEventListener('click', () => copy(location.href.split('#')[0] + M.toHash(st.pos, st.cfg), 'Link'));
+
+  /* ---- #inspect?… links ---- */
+  function openFromHash() {
+    const r = M.parseHash(location.hash);
+    if (!r.matched) return false;
+    stop(false);
+    st.cfg = r.cfg; st.pos = r.position; st.prevLit = null;
+    drawDots(); render();
+    const note = $('linkNote');
+    note.hidden = !r.errors.length;
+    note.textContent = r.errors.length ? 'This link could not be read in full. ' + r.errors.join(' ') : '';
+    $('chase').scrollIntoView({ block: 'start' });
+    $('inspectTitle').focus({ preventScroll: true });
+    tell(`Opened position ${st.pos} near corner ${cornerOf(st.pos)}. Output ${M.locate(st.pos, st.cfg).output}, driver ${M.locate(st.pos, st.cfg).driver}.`);
+    return true;
+  }
+  addEventListener('hashchange', openFromHash);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(false); });
+
+  $('ctaRun').addEventListener('click', e => { e.preventDefault(); $('chase').scrollIntoView({ block: 'start' }); $('inspectTitle').focus({ preventScroll: true }); runCrossing('B'); });
+  $('ctaSetup').addEventListener('click', e => { e.preventDefault(); $('setup').scrollIntoView({ block: 'start' }); $('setup').focus({ preventScroll: true }); });
+
+  drawDots(); setLayers('assembled');
+  if (!openFromHash()) { render(); tell('Position 45 is selected, just past corner B. Run chase to watch the light cross.', false); }
+  }
 
   /* relay demo */
   const N=10;
