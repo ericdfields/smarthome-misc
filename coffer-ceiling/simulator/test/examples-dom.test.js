@@ -68,9 +68,9 @@ function matches(n, sel) {
 }
 
 let draws, glFactory;
-function run(withGL, reducedMotion) {
+function run(withGL, reducedMotion, shapesFail = false) {
   draws = { gl: 0, d2: 0 };
-  glFactory = () => withGL ? new Proxy({ getShaderParameter: () => true, getProgramParameter: () => true, isContextLost: () => false, getUniformLocation: (_, k) => k, drawArrays: () => { draws.gl++; } }, { get: (o, k) => o[k] || (() => {}) }) : null;
+  glFactory = () => withGL ? new Proxy({ shaderSource(sh, src) { sh.src = src; }, createShader: () => ({}), getShaderParameter: sh => !(shapesFail && /motifLight/.test(sh.src)), getProgramParameter: () => true, isContextLost: () => false, getUniformLocation: (_, k) => k, drawArrays: () => { draws.gl++; } }, { get: (o, k) => o[k] || (() => {}) }) : null;
   const document = new Node('#document');
   const bodyNode = new Node('body'); document.append(bodyNode); parse(body, bodyNode);
   document.createElement = t => new Node(t);
@@ -91,7 +91,8 @@ function run(withGL, reducedMotion) {
   for (const [cb, t] of observed) cb([{ target: t, isIntersecting: true }]);
   let now = 0;
   for (let i = 0; i < 4 && frames.length; i++) { const f = frames.shift(); frames.length = 0; f(now += 40); }
-  return { document, draws, observed: observed.length, frames };
+  const flush = () => { const f = frames.shift(); frames.length = 0; if (f) f(now += 40); };
+  return { document, draws, observed: observed.length, frames, flush };
 }
 
 // With WebGL and motion
@@ -106,6 +107,24 @@ assert.equal(a.document.querySelectorAll('.device').length, 8);
 assert.ok(a.draws.gl > 150, 'swatches drew ' + a.draws.gl);
 assert.ok(a.document.querySelectorAll('.card .tag').every(t => /^Label \d+\.\d:1$/.test(t.textContent)));
 console.log('ok  builds 139 examples and draws ' + a.observed + ' swatches through one WebGL context');
+
+// Light shapes switch
+const shaderBtn = $('#shader');
+assert.equal(shaderBtn.getAttribute('aria-pressed'), 'true');
+assert.equal(shaderBtn.textContent, 'Light shapes');
+const shapeNotes = () => a.document.querySelectorAll('.shape').filter(n => !n.hidden).length;
+assert.equal(shapeNotes(), 7 + 30, 'shape names show on the 7 scene rows and 30 idea cards');
+const before = a.draws.gl;
+shaderBtn.click();
+a.flush();
+assert.equal(shaderBtn.getAttribute('aria-pressed'), 'false');
+assert.equal(shaderBtn.textContent, 'Cove today');
+assert.equal(shapeNotes(), 0);
+assert.ok(a.draws.gl > before, 'switching redraws the swatches');
+shaderBtn.click();
+a.flush();
+assert.equal(shaderBtn.textContent, 'Light shapes');
+console.log('ok  Light shapes switch redraws every swatch and hides the shape names in Cove today');
 
 // Idea filter hides other groups
 const party = a.document.querySelectorAll('#ideaFilters .pill').find(b => b.textContent === 'Party');
@@ -141,6 +160,14 @@ assert.equal(b.draws.gl, 0);
 assert.ok(b.draws.d2 > 150);
 assert.equal(b.document.querySelector('#motion').getAttribute('disabled'), '');
 console.log('ok  without WebGL every swatch still draws once with the CPU port');
+
+// If the light-shape shader does not compile on a GPU, the page keeps Cove's shader
+const d = run(true, false, true);
+const dBtn = d.document.querySelector('#shader');
+assert.equal(dBtn.textContent, 'Cove today');
+assert.equal(dBtn.getAttribute('disabled'), '');
+assert.ok(d.draws.gl > 150);
+console.log('ok  a GPU that rejects the light-shape shader still draws with Cove\'s shader');
 
 // Reduced motion starts paused
 const c = run(true, true);

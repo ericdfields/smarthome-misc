@@ -2,7 +2,7 @@
 
 [Open the implementation](Cove.html) by downloading the HTML and opening it directly. Everyday is the reference for room controls. Studio is the reference for editing and technical inspection. Both share the same state, native controls and visual tokens. No build step, font download or additional shader asset is required.
 
-[Browse the examples](examples.html) for 139 live examples: every palette across its slider, three brightness levels, Outside through a day and its weather, 30 candidate scenes, every control state and Everyday at phone, tablet and desktop widths. The examples page runs Cove's own shader and tokens, and its tests fail if they drift.
+[Browse the examples](examples.html) for 139 live examples: every palette across its slider, three brightness levels, Outside through a day and its weather, 30 candidate scenes, every control state and Everyday at phone, tablet and desktop widths. The examples page runs Cove's own shader and tokens, and its tests fail if they drift. Its **Light shapes** switch shows a proposal that is not in Cove yet: each scene gets its own light pattern (window wash, leaf dapple, flame tongues, water caustics, aurora curtains, drifting pools, sky and sun, plus ten more for the new scenes) on the same dot lattice, palettes and left-edge fade. Outside picks sky, stars, clouds or rain from the weather. **Cove today** shows the one wave shader Cove uses now.
 
 ## Decide what the user needs to see
 
@@ -62,7 +62,7 @@ To add a scene, append its palette, assign its stable art ID, choose a meaningfu
 
 ## Verification
 
-Run `node test/examples.test.js` and `node test/examples-dom.test.js` to check that the examples still match Cove's tokens, shader, palettes and render logic, and that every section builds. The first also reports scene tiles whose label falls below 4.5:1 on part of its area, using a CPU copy of the shader.
+Run `node test/examples.test.js`, `node test/examples-motif.test.js` and `node test/examples-dom.test.js` to check that the examples still match Cove's tokens, shader, palettes and render logic, and that every section builds. The first also reports scene tiles whose label falls below 4.5:1 on part of its area, using a CPU copy of the shader. The light-shape GLSL is written as plain float code so `node test/motif-glsl.cjs --write` can rebuild its CPU copy; run that after editing `MOTIF_GLSL`, and the motif test fails if you forget.
 
 Run `node check-glass.cjs` from this directory for JavaScript syntax and rendering inputs using a mock WebGL API. This does not compile GLSL or measure visual quality.
 
