@@ -56,9 +56,19 @@ The `spectra` array supplies two color stops per saved art ID. Keep these IDs st
 | 4 | Aurora | `oklch(62.43% 0.2314 296.45)` / `oklch(89.36% 0.1717 164.85)` | Movement |
 | 5 | After hours | `oklch(50.49% 0.2298 279.03)` / `oklch(72.62% 0.1618 302.07)` | Energy |
 
-Each scene draws its own light shape over the same staggered RGB lattice: Daylight a window wash, Afternoon leaf dapple, Hearth flame tongues, Low tide water caustics, Aurora curtains and After hours drifting pools. Outside follows the sky: sun and sky by day, twinkling stars at night, drifting clouds when overcast and rain in a storm. The scene's slider sets the shape's amount. Brightness and power drive gain. Saved Studio looks inherit an art ID and so a shape. Use the ceiling view to judge their actual simulated effects.
+Each scene draws its own light shape over the same staggered RGB lattice: Daylight a window wash, Afternoon leaf dapple, Hearth flame tongues, Low tide water caustics, Aurora curtains and After hours drifting pools. Outside follows the sky: sun and sky by day, twinkling stars at night, drifting clouds when overcast and rain in a storm. The scene's slider sets the shape's amount. Brightness and power drive gain. Saved Studio looks inherit an art ID and so a shape.
+
+The field follows the simulated LEDs. Each frame `readLeds()` reads every pixel Cove computes for the ceiling view and keeps three smoothed values: how fast pixel brightness changes, brightness against its recent peak, and the average and brightest colors. The field moves at a pace set by that activity, so a steady scene (Daylight, Reading nook) is nearly still and a chase (Disco) moves fast. It dims when the LEDs dim, so Breathe and Fireplace pulse, and it takes half its color from the LEDs, so a color loop cycles. Outside keeps the sky's colors. The ceiling view is still the place to judge the effect pixel by pixel.
 
 The shapes live between `/* shapes:start` and `/* shapes:end */`, word for word the same in Cove.html and examples.html. Each shape gets its own small program, built the first time a scene needs it. Cove reads back one small probe frame per shape and compares it with the CPU copy. A shape that fails to compile, or draws far darker or brighter than the CPU copy, falls back to the old single wave for that scene only. Only the main field animates; the scene tiles are still frames.
+
+### Built-in scene ideas
+
+Cove builds in the first three ideas of each group from examples.html: Candlelight, Sunrise and Reading nook (Everyday); Dinner party, Gallery white and Wine cellar (Company); Neon nights, Disco and Dance floor (Party); Holiday, Halloween and Valentine (Other). They live in `ideaLooks`, keep the art IDs and slider words from the examples page, and show under group headings below the main scenes. `spectra` holds all 30 idea palettes (art IDs 7 to 36), and `SCENE_SHAPES` holds a shape for each, so moving another idea into Cove is one row in `ideaLooks`. A save from before the ideas gains them once, at the end (`ideasVersion`). Gallery, Holiday and Halloween are new Studio palettes for three of them.
+
+### Room switcher
+
+The room switcher is a radio group of two glass buttons with a lit thumb that slides under the chosen room. Arrow keys, Home and End move the choice. Its buttons use `data-key`, not `data-room`, because Studio's room buttons listen on `data-room`.
 
 ## Color
 
@@ -74,7 +84,7 @@ To add a scene, append its palette, assign its stable art ID, add its shape to `
 
 Run `node test/examples.test.js`, `node test/examples-motif.test.js` and `node test/examples-dom.test.js` to check that the examples still match Cove's tokens, shader, palettes and render logic, and that every section builds. The first also reports scene tiles whose label falls below 4.5:1 on part of its area, using a CPU copy of the shader. The light-shape GLSL is written as plain float code so `node test/motif-glsl.cjs --write` can rebuild its CPU copy; run that after editing `MOTIF_GLSL`, and the motif test fails if you forget.
 
-Run `node test/cove-shapes.test.js` to check that Cove and the examples share the shapes, each scene draws its own, Outside follows the sky and a failing shape falls back to the wave. After editing `MOTIF_GLSL`, run `node test/motif-glsl.cjs --write`; it rebuilds the CPU copy in both files.
+Run `node test/cove-shapes.test.js` to check that Cove and the examples share the shapes, each scene and built-in idea draws its own, Outside follows the sky, a failing shape falls back to the wave, the field follows the LED readout and the room switcher works from the keyboard. After editing `MOTIF_GLSL`, run `node test/motif-glsl.cjs --write`; it rebuilds the CPU copy in both files.
 
 Run `node test/color.test.js` to check that every color is OKLCH, base colors fit sRGB, the palettes still match their old sRGB values and the P3 values are the widened tokens. `sh test/run.sh` runs every test.
 

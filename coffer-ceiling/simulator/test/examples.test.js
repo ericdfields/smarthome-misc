@@ -30,9 +30,23 @@ ok('old wave shader matches the fallback in Cove.html', () => {
   assert.equal(api.FRAG, coveFrag);
 });
 
-ok('palettes match Cove.html', () => {
+ok('palettes match Cove.html, scenes and ideas alike', () => {
   const coveSpectra = new Function(cove.slice(cove.indexOf('const spectra='), cove.indexOf('function createPhosphor')) + ';return spectra')();
-  assert.deepEqual(api.spectra, coveSpectra);
+  assert.deepEqual(api.spectra.concat(api.IDEAS.map(i => i.stops)), coveSpectra);
+});
+
+ok('Cove builds in the first three ideas of each group, with the same names, sliders and art IDs', () => {
+  const ideaLooks = new Function(cove.slice(cove.indexOf('const IDEA_GROUPS='), cove.indexOf('const limits=')) + ';return ideaLooks')();
+  const picked = ['Everyday', 'Company', 'Party', 'Other'].flatMap(g => api.IDEAS.filter(i => i.group === g).slice(0, 3));
+  assert.deepEqual(ideaLooks.map(l => l.name), picked.map(i => i.name));
+  ideaLooks.forEach((l, n) => {
+    const i = picked[n];
+    assert.deepEqual([l.art, l.group, l.label, l.lo, l.hi], [i.art, i.group, i.label, i.lo, i.hi], l.name);
+    assert.ok(cove.includes(`${l.segs[0].fx}: `) || cove.includes(`${l.segs[0].fx}:`), l.name + ' effect exists');
+    const pal = l.segs[0].pal;
+    if (pal) assert.ok(new RegExp(`\\b${pal}:\\s*\\{ name:`).test(cove), l.name + ' palette ' + pal + ' exists');
+    assert.match(l.tint, /^oklch\([\d.]+% [\d.]+ [\d.]+\)$/);
+  });
 });
 
 ok('scene names, sliders and ends match Cove.html', () => {
