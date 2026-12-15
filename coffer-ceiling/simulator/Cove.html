@@ -172,7 +172,8 @@ body.daily .power{width:46px;height:46px;margin-bottom:5px}
 .routing input:disabled{opacity:.4}#pubActions{display:flex;gap:5px;flex-wrap:wrap}#pubActions button{min-height:44px}
 #newLook{background:var(--accent);color:oklch(21.55% 0.0189 47.82)}
 @media(min-width:900px){
- body.daily .app{grid-template-columns:1.1fr 1fr;gap:5vw;align-items:center}
+ /* The scene list is taller than the screen, so the stage sits at the top and stays there as it scrolls. */
+ body.daily .app{grid-template-columns:1.1fr 1fr;gap:5vw;align-items:start}
  body.daily .stage{position:sticky;top:14px;gap:12px}
  .nowText{display:grid;grid-template-columns:auto auto;align-items:center}
  .nowText h2{grid-area:2/1/3/3}#motion{justify-self:end}#pickRoom{justify-self:start}
@@ -1794,7 +1795,8 @@ function frame(now) {
 function start() { if (!raf && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
-new IntersectionObserver((es) => { visible = es[0].isIntersecting; visible ? start() : stop(); }).observe($('#wrap'));
+// Watch the whole stage: in the glass view the ceiling drawing is hidden, but the field above it still shows.
+new IntersectionObserver((es) => { visible = es[0].isIntersecting; visible ? start() : stop(); }).observe($('#wrap').closest('.stage'));
 new ResizeObserver(() => setup()).observe($('#wrap'));
 
 const totalLen = (room) => room.outputs.reduce((a, o) => a + o.len, 0);
