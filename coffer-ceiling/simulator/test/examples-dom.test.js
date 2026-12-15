@@ -68,9 +68,9 @@ function matches(n, sel) {
 }
 
 let draws, glFactory;
-function run(withGL, reducedMotion, shapesFail = false) {
+function run(withGL, reducedMotion, shapesFail = false, readBack = null) {
   draws = { gl: 0, d2: 0 };
-  glFactory = () => withGL ? new Proxy({ shaderSource(sh, src) { sh.src = src; }, createShader: () => ({}), getShaderParameter: sh => !(shapesFail && /motifLight/.test(sh.src)), getProgramParameter: () => true, isContextLost: () => false, getUniformLocation: (_, k) => k, drawArrays: () => { draws.gl++; } }, { get: (o, k) => o[k] || (() => {}) }) : null;
+  glFactory = () => withGL ? new Proxy({ shaderSource(sh, src) { sh.src = src; }, createShader: () => ({}), getShaderParameter: sh => !(shapesFail && /motifLight/.test(sh.src)), readPixels: (x, y, w, h, f, t, px) => { if (readBack != null) px.fill(readBack); }, getProgramParameter: () => true, isContextLost: () => false, getUniformLocation: (_, k) => k, drawArrays: () => { draws.gl++; } }, { get: (o, k) => o[k] || (() => {}) }) : null;
   const document = new Node('#document');
   const bodyNode = new Node('body'); document.append(bodyNode); parse(body, bodyNode);
   document.createElement = t => new Node(t);
@@ -173,6 +173,14 @@ assert.equal(dBtn.textContent, 'Cove today');
 assert.equal(dBtn.getAttribute('disabled'), '');
 assert.ok(d.draws.gl > 150);
 console.log('ok  a GPU that rejects the light-shape shader still draws with Cove\'s shader');
+
+// A GPU that draws a shape far darker than the CPU copy gets a still CPU frame for it
+const e = run(true, false, false, 2);
+assert.match(e.document.querySelector('#total').textContent, /^139 examples · \d+ shapes still$/);
+assert.match(e.document.querySelector('#total').title, /Flame tongues/);
+const moving = e.draws.gl; e.flush();
+assert.equal(e.draws.gl, moving, 'shapes on the CPU copy do not animate');
+console.log('ok  shapes a GPU draws near black fall back to a still CPU frame and the bar says so');
 
 // Reduced motion starts paused
 const c = run(true, true);

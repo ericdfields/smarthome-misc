@@ -8,7 +8,7 @@ const { glslToJs, motifSource } = require('./motif-glsl.cjs');
 
 const ex = fs.readFileSync(path.join(__dirname, '..', 'examples.html'), 'utf8');
 const pure = ex.slice(ex.indexOf('/* pure:start'), ex.indexOf('/* pure:end */'));
-const api = new Function(pure + ';return {FRAG,FRAG_MOTIF,MOTIF_GLSL,MOTIFS,MOTIF_NAMES,MOTIF,SCENES,IDEAS,COLORS,motifFor,amtFor,shade,shadeMotif,labelContrast,lookUniforms}')();
+const api = new Function(pure + ';return {FRAG,FRAG_MOTIF,MOTIF_GLSL,MOTIFS,MOTIF_NAMES,MOTIF,motifBranches,fragForMotif,SCENES,IDEAS,COLORS,motifFor,amtFor,shade,shadeMotif,labelContrast,lookUniforms}')();
 let passed = 0;
 const ok = (name, fn) => { fn(); passed++; console.log('ok  ' + name); };
 
@@ -16,6 +16,21 @@ ok('JS port matches the GLSL (rebuild with node test/motif-glsl.cjs --write)', (
   const port = ex.match(/\/\* motif-js:start \*\/\n([\s\S]*?)\/\* motif-js:end \*\//)[1];
   assert.equal(port, glslToJs(motifSource(ex)));
   assert.equal(api.MOTIF_GLSL, motifSource(ex));
+});
+
+ok('each shape gets its own small program with only its own line', () => {
+  const light = api.motifBranches('motifLight'), hue = api.motifBranches('motifHue');
+  assert.equal(light.length, api.MOTIFS.length);
+  assert.equal(hue.length, api.MOTIFS.length);
+  api.MOTIFS.forEach((name, i) => {
+    const f = api.fragForMotif(i);
+    const body = n => f.slice(f.indexOf('float ' + n + '('), f.indexOf('\n}\n', f.indexOf('float ' + n + '(')));
+    assert.equal(body('motifLight').split('return').length, 2, name);
+    assert.equal(body('motifHue').split('return').length, 2, name);
+    assert.ok(body('motifLight').includes(light[i]) && body('motifHue').includes(hue[i]), name);
+    assert.ok(f.includes('void main()') && f.includes('uniform float time,gain,phase,bend,pitch,motif,amt;'));
+  });
+  assert.match(api.fragForMotif(api.MOTIFS.indexOf('flame')), /return lFlame\(X,y,t,k\);/);
 });
 
 const BUILTINS = new Set('sin cos tan exp abs floor fract mod sqrt pow min max mix clamp smoothstep step atan length'.split(' '));

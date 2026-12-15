@@ -511,6 +511,20 @@ const FRAG_MOTIF=`
    vec3 glow=hue*.34+dotMask*rgb*(hue*1.55+.62);
    gl_FragColor=vec4(vec3(.024,.035,.047)+edge*light*gain*glow,1.);
  }`;
+// One small program per shape: the dispatchers are cut down to that shape's own line, so the
+// GPU never evaluates the other sixteen shapes.
+function motifBranches(name){
+ const i=MOTIF_GLSL.indexOf('float '+name+'('),j=MOTIF_GLSL.indexOf('\n}\n',i);
+ return MOTIF_GLSL.slice(i,j).split('\n').slice(1).map(l=>l.match(/return (.*);$/)[1]);
+}
+function fragForMotif(i){
+ let src=FRAG_MOTIF;
+ for(const name of ['motifLight','motifHue']){
+  const a=src.indexOf('float '+name+'('),b=src.indexOf('\n}\n',a)+3,head=src.slice(a,src.indexOf('{',a)+1);
+  src=src.slice(0,a)+head+'\n return '+motifBranches(name)[i]+';\n}\n'+src.slice(b);
+ }
+ return src;
+}
 const MOTIF=(()=>{
  const {sin,cos,exp,abs,floor,sqrt,pow,min,max}=Math;
  const fract=x=>x-Math.floor(x),mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),step=(e,x)=>x<e?0:1;
@@ -811,26 +825,67 @@ function createRenderer(){
   const u={};for(const k of ['size','time','phase','a','b','bend','gain','pitch','motif','amt'])u[k]=gl.getUniformLocation(program,k);
   return {program,u,p:gl.getAttribLocation(program,'p')};
  };
- const cove=build(FRAG);
- // If the light-shape shader fails on this GPU, the page keeps working with Cove's shader.
- let shapes=null;try{shapes=build(FRAG_MOTIF)}catch(e){console.warn('Light-shape shader failed, showing Cove today only',e)}
  let lost=false,current=null;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});
  const use=pr=>{if(current===pr)return;current=pr;gl.useProgram(pr.program);gl.enableVertexAttribArray(pr.p);gl.vertexAttribPointer(pr.p,2,gl.FLOAT,false,0,0)};
+ const run=(pr,w,h,s)=>{
+  const u=pr.u;use(pr);
+  gl.viewport(0,0,w,h);gl.uniform2f(u.size,w,h);
+  gl.uniform3fv(u.a,s.palette[0]);gl.uniform3fv(u.b,s.palette[1]);
+  gl.uniform1f(u.time,s.t);gl.uniform1f(u.phase,s.phase);gl.uniform1f(u.gain,s.gain);gl.uniform1f(u.bend,s.bend);gl.uniform1f(u.pitch,s.pitch);
+  if(u.motif){gl.uniform1f(u.motif,s.motif);gl.uniform1f(u.amt,s.amt)}
+  gl.drawArrays(gl.TRIANGLES,0,3);
+ };
+ const cove=build(FRAG);
+ // Each light shape gets its own program, built the first time it is drawn. A probe frame is
+ // read back and compared with the CPU port, so a GPU that draws a shape wrong falls back to
+ // a still CPU frame for that shape instead of showing near black.
+ const shapes=new Map(),report=[];
+ const probe=(pr,i)=>{
+  const w=96,h=36,s={palette:[[1,1,1],[1,1,1]],t:1.7,phase:0,gain:1.25,bend:.8,pitch:3,motif:i,amt:.5};
+  run(pr,w,h,s);
+  const px=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+  if(!px.some(v=>v))return null; // readPixels gave nothing back, so this check can't run here
+  let gpu=0,cpu=0;const out=[0,0,0];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const o=(y*w+x)*4;gpu+=(px[o]+px[o+1]+px[o+2])/765;
+   shadeMotif(i,x+.5,y+.5,w,h,[1,1,1],[1,1,1],s.t,s.gain,s.bend,s.amt,s.pitch,out);cpu+=(out[0]+out[1]+out[2])/3;
+  }
+  return {gpu:gpu/(w*h),cpu:cpu/(w*h)};
+ };
+ const shape=i=>{
+  if(shapes.has(i))return shapes.get(i);
+  let pr=null;
+  try{
+   pr=build(fragForMotif(i));
+   const r=probe(pr,i);
+   // Hash noise differs a little between GPUs, so only a large gap counts: half as bright or twice as bright.
+   if(r&&(r.gpu<.5*r.cpu||r.gpu>2*r.cpu+.02)){
+    report.push(MOTIF_NAMES[MOTIFS[i]]);
+    console.warn('Light shape "'+MOTIFS[i]+'" draws differently on this GPU (mean '+r.gpu.toFixed(3)+' vs CPU '+r.cpu.toFixed(3)+'). Using a still CPU frame for it.');
+    pr=null;
+   }
+  }catch(e){report.push(MOTIF_NAMES[MOTIFS[i]]);console.warn('Light shape "'+MOTIFS[i]+'" did not compile on this GPU',e);pr=null}
+  shapes.set(i,pr);onShapeReport(report);
+  return pr;
+ };
+ // If the first shape fails to compile, the GPU likely rejects them all: offer Cove today only.
+ let shapesOk=true;try{build(fragForMotif(MOTIFS.indexOf('flame')))}catch(e){shapesOk=false;console.warn('Light-shape shaders failed, showing Cove today only',e)}
  return {
   get lost(){return lost||gl.isContextLost()},
-  shapes:!!shapes,
+  shapes:shapesOk,
+  // Returns false when this shape can't be drawn on the GPU, so the caller uses the CPU port.
   draw(target,w,h,s){
-   const pr=s.mode==='motif'&&shapes?shapes:cove,u=pr.u;use(pr);
-   gl.viewport(0,0,w,h);gl.uniform2f(u.size,w,h);
-   gl.uniform3fv(u.a,s.palette[0]);gl.uniform3fv(u.b,s.palette[1]);
-   gl.uniform1f(u.time,s.t);gl.uniform1f(u.phase,s.phase);gl.uniform1f(u.gain,s.gain);gl.uniform1f(u.bend,s.bend);gl.uniform1f(u.pitch,s.pitch);
-   if(pr===shapes){gl.uniform1f(u.motif,s.motif);gl.uniform1f(u.amt,s.amt)}
-   gl.drawArrays(gl.TRIANGLES,0,3);
+   const pr=s.mode==='motif'?shape(s.motif):cove;
+   if(!pr)return false;
+   run(pr,w,h,s);
    target.getContext('2d').drawImage(canvas,0,GLH-h,w,h,0,0,w,h);
+   return true;
   }
  };
 }
+let shapeNote=[],syncTotal=null;
+function onShapeReport(list){shapeNote=list.slice();if(syncTotal)syncTotal()}
 let R=null;
 try{R=createRenderer()}catch(e){console.warn('No WebGL, using the static CPU fallback',e)}
 function cpuDraw(target,w,h,s){
@@ -869,7 +924,8 @@ function paint(sw){
  if(!sw.w||!sw.h)return;
  if(sw.canvas.width!==sw.w||sw.canvas.height!==sw.h){sw.canvas.width=sw.w;sw.canvas.height=sw.h}
  const u=uniformsOf(sw);
- if(R&&!R.lost)R.draw(sw.canvas,sw.w,sw.h,u);else cpuDraw(sw.canvas,sw.w,sw.h,u);
+ sw.cpu=!(R&&!R.lost&&R.draw(sw.canvas,sw.w,sw.h,u));
+ if(sw.cpu)cpuDraw(sw.canvas,sw.w,sw.h,u);
  sw.dirty=false;
 }
 let raf=0,last=0;
@@ -881,7 +937,7 @@ function rankLive(now){
  if(now-ranked<400)return;ranked=now;
  const vh=typeof innerHeight==='number'?innerHeight:0,mid=vh/2,list=[];
  for(const sw of swatches){
-  if(!sw.visible||sw.spec.kind==='tile')continue;
+  if(!sw.visible||sw.spec.kind==='tile'||sw.cpu)continue;
   const r=sw.canvas.getBoundingClientRect?.();
   if(r&&vh&&(r.bottom<0||r.top>vh))continue;
   list.push([r&&vh?Math.abs((r.top+r.bottom)/2-mid):list.length,sw]);
@@ -1132,7 +1188,12 @@ const ROOMS=[
 
 for(const [id,n] of Object.entries(counts))$('#'+id+'-h small').textContent=n+' examples';
 const total=Object.values(counts).reduce((a,b)=>a+b,0);
-$('#total').textContent=total+' examples'+(R?'':' · static fallback');
+syncTotal=()=>{
+ const t=$('#total'),n=shapeNote.length;
+ t.textContent=total+' examples'+(R?'':' · static fallback')+(n?' · '+n+' shape'+(n>1?'s':'')+' still':'');
+ t.title=n?'This GPU drew '+shapeNote.join(', ')+' differently from the reference, so '+(n>1?'they show':'it shows')+' a still frame from the CPU copy instead. The browser console has the numbers.':'';
+};
+syncTotal();
 kick();
 </script>
 </body>
