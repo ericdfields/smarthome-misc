@@ -116,4 +116,17 @@ ok('tile labels stay readable', () => {
   console.log('    below 4.5:1 on part of the label: ' + (low.join(', ') || 'none'));
 });
 
+ok('every absolutely placed canvas is stretched to its box, so it cannot grow from its own pixels', () => {
+  const css = ex.slice(ex.indexOf('<style>'), ex.indexOf('</style>'));
+  const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(m => ({ sel: m[1].trim(), body: m[2] }));
+  const sized = sel => rules.some(r => r.sel.split(',').map(x => x.trim()).some(x => x === sel) && /(^|;)width:/.test(r.body) && /(^|;)height:/.test(r.body));
+  const abs = rules.filter(r => /canvas$/.test(r.sel) && /position:absolute/.test(r.body));
+  assert.ok(abs.length >= 3);
+  for (const r of abs) {
+    const first = r.sel.split(' ')[0];
+    assert.ok(sized(r.sel) || sized(first + ' canvas'), r.sel + ' needs width and height');
+  }
+  assert.match(ex, /box=sw\.canvas\.parentElement/, 'paint measures the canvas box');
+});
+
 console.log(passed + ' checks passed');
