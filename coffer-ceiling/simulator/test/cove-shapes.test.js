@@ -228,10 +228,10 @@ ok('on a phone only the scene list scrolls; the stage and sliders stay put', () 
   const m = cove.match(/@media\(max-width:899px\) and \(min-height:560px\)\{([\s\S]*?)\n\}/);
   assert.ok(m, 'phone rule present, and only for screens tall enough to hold the fixed part');
   const rule = sel => (m[1].match(new RegExp(sel.replace(/[.#]/g, '\\$&') + '\\{([^}]*)\\}')) || [])[1] || '';
-  assert.match(rule('body.daily'), /height:100dvh/); assert.match(rule('body.daily'), /overflow:hidden/);
+  assert.match(rule('body.daily'), /height:100dvh/); assert.match(rule("body.daily"), /overflow-y:auto/);
   assert.match(rule('body.daily .app'), /min-height:0/);
   assert.match(rule('body.daily #every'), /min-height:0/);
-  assert.match(rule('body.daily #deck'), /overflow-y:auto/); assert.match(rule('body.daily #deck'), /overscroll-behavior:contain/);
+  assert.match(rule('body.daily #deck'), /overflow-y:auto/); assert.match(cove, /body.daily #deck\{min-height:132px\}/); assert.match(rule('body.daily #deck'), /overscroll-behavior:contain/);
   assert.match(rule('body.daily .panel>\\*'), /flex:none/);
 });
 
