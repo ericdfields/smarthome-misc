@@ -873,25 +873,42 @@ function paint(sw){
  sw.dirty=false;
 }
 let raf=0,last=0;
+// Cove's real UI shows about a dozen live shaders at once, so the page animates at most
+// LIVE_MAX swatches: the ones nearest the middle of the screen. The rest hold a still frame.
+const LIVE_MAX=12;
+let liveSet=new Set(),ranked=-1e9;
+function rankLive(now){
+ if(now-ranked<400)return;ranked=now;
+ const vh=typeof innerHeight==='number'?innerHeight:0,mid=vh/2,list=[];
+ for(const sw of swatches){
+  if(!sw.visible||sw.spec.kind==='tile')continue;
+  const r=sw.canvas.getBoundingClientRect?.();
+  if(r&&vh&&(r.bottom<0||r.top>vh))continue;
+  list.push([r&&vh?Math.abs((r.top+r.bottom)/2-mid):list.length,sw]);
+ }
+ list.sort((a,b)=>a[0]-b[0]);
+ liveSet=new Set(list.slice(0,LIVE_MAX).map(e=>e[1]));
+}
 function kick(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame)}
 function frame(now){
  raf=0;
  const live=motion&&R&&!R.lost;
  if(live&&now-last<1000/30){kick();return}
  const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(live)rankLive(now);
  for(const sw of swatches){
   if(!sw.visible)continue;
-  const anim=live&&sw.spec.kind!=='tile';
-  if(anim){sw.t+=dt*(.24+.24*sw.spec.m());sw.dirty=true}
+  if(live&&liveSet.has(sw)){sw.t+=dt*(.24+.24*sw.spec.m());sw.dirty=true}
   if(sw.dirty)paint(sw);
  }
  if(live)kick();
 }
+if(typeof addEventListener==='function')addEventListener('scroll',()=>{ranked=-1e9},{passive:true});
 document.addEventListener('visibilitychange',()=>{last=performance.now();kick()});
 function invalidate(...list){for(const sw of list)sw.dirty=true;kick()}
 
 const motionBtn=$('#motion');
-function syncMotion(){motionBtn.setAttribute('aria-pressed',String(motion));motionBtn.textContent=!R?'Static (no WebGL)':motion?'Motion on':'Motion paused';motionBtn.disabled=!R}
+function syncMotion(){motionBtn.setAttribute('aria-pressed',String(motion));motionBtn.textContent=!R?'Static (no WebGL)':motion?'Motion on':'Motion paused';motionBtn.title=motion&&R?'Up to '+LIVE_MAX+' swatches move at once, the ones nearest the middle of the screen, as in Cove itself':'';motionBtn.disabled=!R}
 motionBtn.onclick=()=>{motion=!motion;syncMotion();last=performance.now();kick()};
 syncMotion();
 const shaderBtn=$('#shader'),shapeSync=[];

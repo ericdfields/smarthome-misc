@@ -108,6 +108,11 @@ assert.ok(a.draws.gl > 150, 'swatches drew ' + a.draws.gl);
 assert.ok(a.document.querySelectorAll('.card .tag').every(t => /^Label \d+\.\d:1$/.test(t.textContent)));
 console.log('ok  builds 139 examples and draws ' + a.observed + ' swatches through one WebGL context');
 
+// Only about a dozen swatches move at once, as in Cove's real UI
+{ const before = a.draws.gl; a.flush(); const moved = a.draws.gl - before;
+  assert.ok(moved > 0 && moved <= 12, 'animated ' + moved + ' swatches in one frame');
+  console.log('ok  animates ' + moved + ' swatches per frame, the rest hold a still frame'); }
+
 // Light shapes switch
 const shaderBtn = $('#shader');
 assert.equal(shaderBtn.getAttribute('aria-pressed'), 'true');
