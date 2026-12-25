@@ -1,0 +1,160 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.500
+One reel, one controller, one power supply. Eleven short steps.
+
+00:00:05.500 --> 00:00:12.000
+The top right corner always says if the bench is live. Wire only when it says unplugged.
+
+00:00:12.000 --> 00:00:19.000
+Check that you have every part. All of it stays unplugged.
+
+00:00:19.000 --> 00:00:25.000
+Two things the fuse holder pack does not include: 4 A fuses and 18 AWG wire, red and black.
+
+00:00:25.000 --> 00:00:29.500
+Tools: multimeter, screwdriver, wire stripper and your phone.
+
+00:00:29.500 --> 00:00:33.500
+Find the small switch in the window on the supply's right side.
+
+00:00:33.500 --> 00:00:39.083
+Slide it with a small screwdriver until the window shows 115.
+
+00:00:39.083 --> 00:00:43.583
+Look at the row of screws. The last three, on the right, are for the cord.
+
+00:00:43.583 --> 00:00:47.583
+Green goes to the ground screw.
+
+00:00:47.583 --> 00:00:52.083
+White goes to N. On some cords this wire is blue.
+
+00:00:52.083 --> 00:00:56.583
+Black goes to L. On some cords this wire is brown.
+
+00:00:56.583 --> 00:01:02.583
+Other colors? Use the meter's beep mode. Round pin is ground, wide blade is N, narrow blade is L.
+
+00:01:02.583 --> 00:01:06.583
+Tug each wire. Close the terminal cover if your supply has one.
+
+00:01:06.583 --> 00:01:10.583
+Nothing else is connected. Set the meter to DC volts.
+
+00:01:10.583 --> 00:01:16.375
+Plug in. The N and L screws are now live. Keep your hands off the supply.
+
+00:01:16.375 --> 00:01:22.292
+Touch the red probe to +V and the black probe to –V. Touch nothing else.
+
+00:01:22.292 --> 00:01:26.792
+It should read about 24 V. If it does not, unplug it and stop here.
+
+00:01:26.792 --> 00:01:32.083
+Take the probes away. Unplug. Wait until the green light goes out.
+
+00:01:32.083 --> 00:01:36.083
+Take any USB cable out of the board. Leave the strip off for now.
+
+00:01:36.083 --> 00:01:41.792
++V goes through the 3 A fuse to the red MAIN + block.
+
+00:01:41.792 --> 00:01:47.500
+–V goes to the black MAIN GND block. Use black 18 AWG wire.
+
+00:01:47.500 --> 00:01:52.500
+Check it twice: red to +, black to GND. Leave the small orange VEXT block empty.
+
+00:01:52.500 --> 00:01:56.792
+Plug in. The board starts, with no strip on it.
+
+00:01:56.792 --> 00:02:02.792
+Open WLED on your phone. A new board starts its own Wi-Fi network, QuinLED-AP: join that first.
+
+00:02:02.792 --> 00:02:09.292
+Go to Config, then LED & Hardware. Set the strip type, the length and the pin for LED1.
+
+00:02:09.292 --> 00:02:16.792
+Turn on both limiters. Set Custom, 77 mA per LED and 3000 mA. The default lets too much through.
+
+00:02:16.792 --> 00:02:19.792
+Save. Set the brightness low.
+
+00:02:19.792 --> 00:02:24.083
+Unplug. Wait until the green light goes out.
+
+00:02:24.083 --> 00:02:30.083
+Find the reel's input end. The printed arrows point away from it, and the pads say DIN.
+
+00:02:30.083 --> 00:02:34.375
+Take the pigtail half that fits, and push it in until it clicks.
+
+00:02:34.375 --> 00:02:40.875
+The colors do not match across this plug. In the seller's photos, the reel's red meets blue.
+
+00:02:40.875 --> 00:02:46.375
+Red to red would put 24 V on the data wire. So go by the pads, never by color.
+
+00:02:46.375 --> 00:02:52.458
+Set the meter to beep. Hold one probe on the 24V+ pad. Try each bare wire until it beeps.
+
+00:02:52.458 --> 00:02:58.458
+Tag that wire 24V+. Do the same for DIN, FDIN and GND.
+
+00:02:58.458 --> 00:03:02.958
+From here the pigtail is drawn gray on purpose. Wire it by your tags.
+
+00:03:02.958 --> 00:03:07.458
+Loosen the reel into a wide coil so it can cool. The bench is still unplugged.
+
+00:03:07.458 --> 00:03:13.167
++V goes through the 4 A fuse to the wire you tagged 24V+.
+
+00:03:13.167 --> 00:03:18.875
+–V goes to two wires in one nut: GND and FDIN.
+
+00:03:18.875 --> 00:03:25.583
+Now the data wire. The small ESP32 board covers the green screws, so lift it straight up out of its sockets.
+
+00:03:25.583 --> 00:03:31.500
+LED1 is the green screw nearest the black GND row. Put the data wire there.
+
+00:03:31.500 --> 00:03:38.208
+Push the ESP32 board back the same way round. Its antenna end sits over the green screws, every pin in a socket.
+
+00:03:38.208 --> 00:03:42.708
+The other end of the data wire joins the wire you tagged DIN.
+
+00:03:42.708 --> 00:03:48.708
+Does your reel have a loose red and white pair? Cover each end. They are live when the strip is on.
+
+00:03:48.708 --> 00:03:58.708
+Look over every joint with the plug out. Tug each wire.
+
+00:03:58.708 --> 00:04:03.000
+Plug in. Keep the brightness low, and your hands off the supply.
+
+00:04:03.000 --> 00:04:06.417
+In WLED, show each color alone. The whole strip should match.
+
+00:04:06.417 --> 00:04:08.208
+In WLED, show each color alone. The whole strip should match.
+
+00:04:08.208 --> 00:04:10.000
+In WLED, show each color alone. The whole strip should match.
+
+00:04:10.000 --> 00:04:11.792
+In WLED, show each color alone. The whole strip should match.
+
+00:04:11.792 --> 00:04:13.583
+In WLED, show each color alone. The whole strip should match.
+
+00:04:13.583 --> 00:04:20.583
+Set full white and full brightness. The limiter holds it to a bit over half power, so it will not look its brightest.
+
+00:04:20.583 --> 00:04:25.083
+Flicker, a dark stretch, a smell or a hot wire? Unplug at once.
+
+00:04:25.083 --> 00:04:32.167
+Unplug. All colors and full white passed? The reel is good, and you can buy the rest.
