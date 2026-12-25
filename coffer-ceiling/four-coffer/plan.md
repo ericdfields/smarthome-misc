@@ -118,12 +118,14 @@ Plug your survey numbers into these. The worked example uses the rescan (7.6–7
 | Total strip | one 5 m reel per run, so no splices | 8 reels (40 m for about 31 m of cove; each reel leaves about 1 m spare) |
 | Pixels per run | run length ÷ pixel length (0.0714 m) | 53–55 |
 | Pixels per coffer / room | 2 runs / 8 runs | 106–110 / about 430 |
-| Max power per run | run length × 26 W/m | about 99–102 W uncapped; 96 W at the 4 A cap |
+| Max power per run | run length × 26 W/m | about 99–102 W uncapped; 72 W at the 3 A cap |
 | Max power per coffer / room | 2 runs / 8 runs | 197–203 W / about 800 W uncapped |
-| Power per controller | WLED total cap × 24V | 12 A × 24V = 288 W, inside one 350 W supply |
-| Fuse per run | WLED current cap per output × 1.25, rounded up | 4 A cap → 5 A fuse |
+| Power per controller | sum of its 4 output caps × 24V | 4 × 3 A = 12 A; 12 A × 24V = 288 W, inside one 350 W supply |
+| Fuse per run | WLED current cap per output × 1.25, rounded up | 3 A cap → 4 A fuse |
 
-Cap each output at 4,000 mA and each controller at 12,000 mA in WLED. The output cap keeps each run under 100 W and keeps voltage drop small on 18 AWG. The total cap holds each controller at about 288 W, inside one 350 W supply. You will rarely notice the caps, because full white on all five channels is far brighter than a cove needs.
+Cap each output at 3,000 mA in WLED. That keeps each run near 72 W and keeps voltage drop small on 18 AWG. The four outputs then add up to 12 A, about 288 W, inside one 350 W supply. Do not raise the caps to 4,000 mA. WLED uses either per-output limits or one total limit, not both, so four 4,000 mA outputs would allow 16 A from a 14.6 A supply.
+
+WLED estimates current from its mA/LED setting. It does not measure it. Set mA/LED to **Custom, 77** for this strip (26 W/m ÷ 14 pixels ÷ 24 V). The default of 55 lets more current through than the limit says. You will rarely notice the caps, because full white on all five channels is far brighter than a cove needs.
 
 **Power layout:** one LRS-350-24 per controller. Each supply feeds 4 fused runs, which is 2 coffers. If one supply fails, the other half of the room stays lit.
 
@@ -135,7 +137,7 @@ This assumes ideal wiring: supplies and controllers in one central spot, with a 
 
 _Diagram not exported: system wiring · 2 supplies, 8 fused runs, 2 controllers. See the online doc._
 
-The two halves of the room are the same. In each half, one supply feeds 4 runs through 5A fuses, 2 runs per coffer, and one Dig-Quad sends data to the same 4 runs. Every ground connects, so the data signal shares one reference. UDP sync keeps the two halves in step.
+The two halves of the room are the same. In each half, one supply feeds 4 runs through 4 A fuses, 2 runs per coffer, and one Dig-Quad sends data to the same 4 runs. Every ground connects, so the data signal shares one reference. UDP sync keeps the two halves in step.
 
 ## Phase 2: Pick the wiring path
 
@@ -177,7 +179,7 @@ The survey picks one of three paths. Addressable strip needs a data wire beside 
 1. At corner A, solder or clamp a feed to each run's input end: 24V, data, ground.
 2. Each run is about 4 m, so it needs no second power feed. If a measured run comes out over 5 m, add 24V and ground at its far end. Never connect the data wire at the far end.
 3. Leave both run ends open at corner C, a few millimeters apart. Cover their pads with heat-shrink.
-4. Feed each run's 24V straight from its half's power supply through its own 5A fuse. Take only data and ground from the Dig-Quad. Its on-board fuses are shared by pairs of outputs, so they do not protect each run alone.
+4. Feed each run's 24V straight from its half's power supply through its own 4 A fuse. Take only data and ground from the Dig-Quad. Power each Dig-Quad from its supply through a separate 3 A fuse. Its on-board fuses are shared by pairs of outputs, so they do not protect each run alone.
 5. Tie each power supply's ground to its controller's ground, and tie the two halves' grounds together. Data needs a shared ground to work.
 
 ## Phase 6: Place the controller and power supply
@@ -185,19 +187,20 @@ The survey picks one of three paths. Addressable strip needs a data wire beside 
 1. Mount both controllers and both power supplies in a dry, vented spot you can reach later: attic platform, closet, or a utility space.
 2. Keep the power supply's 120V input on an always-on circuit. A wall dimmer on the power supply input will damage it and will reboot WLED.
 3. Replace the old cove dimmer with a blank plate, a plain switch left on, or a smart button that talks to WLED.
-4. Hardwired 120V work goes to an electrician unless you are licensed. A plug-in power supply on an existing receptacle avoids this.
+4. Set each supply's 115/230 V input switch to **115** before it gets power for the first time.
+5. Hardwire both supplies in the final install. The needs and the electrician's decisions are the same as in the [single-coffer plan](../single-coffer/plan.md#hardwire-the-supply). Ask before you buy these two supplies or the ceiling cable.
 
 ## Phase 7: Set up WLED
 
 1. Power each controller alone, without strips. Join its Wi-Fi hotspot and add your home network. Give the two controllers names you can tell apart.
 2. On each Dig-Quad, open **Config > LED Preferences**. Add 4 outputs, one per run, with the measured pixel count for each run (about 54). Set the LED type to WS2805 and the GPIO for each output. Tick Reverse on outputs 2 and 4, so each coffer reads as one ring from A around to A.
-3. Set the current limits on each controller: 4,000 mA per output and 12,000 mA total.
+3. Turn on the brightness limiter and tick **Use per-output limiter**. On each output, set mA/LED to **Custom, 77** and the limit to **3,000 mA**. WLED has no separate total limit in this mode.
 4. Make one segment per coffer: outputs 1–2 and outputs 3–4 on each controller. Name them Upper left, Upper right, Lower left, Lower right.
 5. Turn on UDP sync on both controllers. Then save presets: warm white for daily use, a full-white task preset, and a few color scenes.
 
 ## Phase 8: Test before you close up
 
-1. Bench test every roll before you cut it: power it for one minute at full white and look for dark pixels.
+1. Bench test every roll before you cut it, in the order of [build step 4](../single-coffer/cove-lights.html#step-4). Set the WLED limits first, then run it for one minute at full white and look for dark pixels.
 2. After install, run each coffer at full white for 30 minutes.
 3. Measure voltage at corner C, the far end of each run. Aim for 22.5V or more on a 24V system. Lower means the home run needs heavier wire.
 4. Touch the channel. Warm is fine. Too hot to hold means the strip is overdriven: lower the brightness limiter.
@@ -223,9 +226,9 @@ Quantities follow your survey. The example column uses the rescan (7.6–7.8 m p
 | Controller | QuinLED Dig-Quad, pre-assembled, revision v4r1 or newer | 2 (one per 2 coffers) | $47.00 each | [QuinLED buy list](https://quinled.shop/product/dig-quad/) |
 | Controller add-ons | Dig-Quad Ethernet board and microphone option | Ethernet: 1 per controller. Mic: 1. | Not verified | [QuinLED Dig-Quad](https://quinled.info/quinled-dig-quad) |
 | Power supply | Mean Well LRS-350-24: 24V, 14.6A, 350W, UL 62368-1 | 2 (one per controller) | $34.81 each | [TRC Electronics](https://trcelectronics.com/products/mean-well-lrs-350-24) |
-| Fuses | Inline ATO blade fuse holder, 16 AWG, plus 5A ATO fuses | 8 holders, 16 fuses (8 spares) | Est. $25 total | Any auto parts store |
+| Fuses | Inline ATO blade fuse holder, 16 AWG, plus 4 A fuses for the runs and 3 A for the Dig-Quads | 10 holders (8 runs, 2 Dig-Quads); 16 of 4 A and 4 of 3 A, half of them spares | Est. $30 total | Any auto parts store |
 | Aluminum channel | Inner width 16 mm or more for 15 mm strip, frosted diffuser, clips, end caps | total cove run ÷ channel length → about 31 m (sixteen 2 m lengths) | Est. $8–15 per 2 m | Pick after you measure the ledge |
-| Home-run cable (Path B) | 18/4 CL2 in-wall rated; 16/4 for runs over 6 m | sum of 8 home runs + 10% → one spool | $62.89 | [Monoprice 18/4 CL2](https://www.monoprice.com/Product?p_id=4043) |
+| Home-run cable (Path B) | 18/4 CL2 in-wall rated (pending the electrician's review); 16/4 for runs over 6 m | sum of 8 home runs + 10% → one spool | $62.89 | [Monoprice 18/4 CL2](https://www.monoprice.com/Product?p_id=4043) |
 | Corner jumpers | 4-conductor 20 AWG silicone wire: 24V, data, backup data, ground | 1 per run at corner B or D, 5 cm each → 8 jumpers, under 1 m | Est. $10 | Any electronics supplier |
 | Wall button | Momentary Decora-style push button, low voltage | 1 | Est. $10–15 | Any hardware store |
 
@@ -233,14 +236,14 @@ Quantities follow your survey. The example column uses the rescan (7.6–7.8 m p
 
 Solder and flux, heat-shrink tubing (assorted), 99% isopropyl alcohol, plastic scraper, wire labels, cable staples for low-voltage wire, small screws for channel clips.
 
-**Rough total:** about $750–870 before shipping, strip included. That is 8 reels ($352), 2 Dig-Quads ($94), 2 supplies ($70), channel ($128–240), cable ($63), and fuses, jumpers and the button (about $50). The Ethernet and mic add-ons are extra.
+**Rough total:** about $750–870 before shipping, strip included. That is 8 reels ($352), 2 Dig-Quads ($94), 2 supplies ($70), channel ($128–240), cable ($63), and fuses, jumpers and the button (about $55). The Ethernet and mic add-ons are extra.
 
 ## Safety
 
 - Turn off the breaker before you touch any 120V wiring or an old driver's input. Test it dead with a non-contact tester.
-- Use only UL-listed (or ETL-listed) power supplies. Use a Class 2 power supply, or fuse each output to Class 2 limits (100 W or less per run).
+- Use only UL-listed (or ETL-listed) power supplies. A fuse does not make an output Class 2. The electrician confirms whether these supplies suit the install.
 - Fuse every run at the power supply end. Size the fuse at about 125% of that run's capped current.
-- Use CL2 or CL3 rated cable for any low-voltage wire inside walls or ceilings. Do not run it in the same box as 120V wiring.
+- Use the cable type and wiring method that the electrician approves for low-voltage wire inside walls or ceilings. Do not run it in the same box as 120V wiring.
 - Mount the power supply where air moves and nothing rests on it. Do not bury it in insulation.
-- Hire a licensed electrician for any new 120V circuit, new receptacle, or hardwired power supply.
+- Hire a licensed electrician to hardwire the supplies and for any other new 120V work.
 - Work from a stable ladder or scaffold. Ceiling work with a hot soldering iron overhead is the main injury risk here.

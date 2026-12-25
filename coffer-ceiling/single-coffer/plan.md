@@ -3,7 +3,7 @@
 
 This plan puts 24V addressable RGBCCT COB strip in the cove of the room with one coffer. It uses the same strip, controller and power supply as the [4-coffer plan](../four-coffer/plan.md), so both rooms match and share spares. Phase 1 is a survey. Later phases branch on what it finds.
 
-**Short version:** 4 reels of strip, 1 QuinLED Dig-Quad, 1 Mean Well LRS-350-24. Each side of the coffer gets its own controller output. About 170 pixels in total. No power injection needed.
+**Short version:** 4 reels of strip, 1 QuinLED Dig-Quad, 1 Mean Well LRS-350-24. Each side of the coffer gets its own controller output. About 170 pixels in total. No power injection needed. Use a plug-in cord for the bench test. The final install is [hardwired](#hardwire-the-supply).
 
 **Build it step by step:** [Single-Coffer Cove Lights](cove-lights.html) has one step per page, with a drawing for each. Nothing in this plan needs soldering.
 
@@ -38,7 +38,7 @@ The coffer is centered and slightly rectangular. Phone LiDAR is accurate to abou
 2. **Space above:** Find the attic hatch or the floor above. Note whether you can reach corners A and C from above, and how deep the insulation is.
 3. **Wall switch:** Find the switch that controls the coffer now, if any. Read the dimmer model.
 4. **Controller spot:** Find a dry, vented place for the controller and power supply. Keep it within about 6 m of wire from corners A and C. An attic platform, a closet or a utility space works.
-5. **Always-on power:** Find a receptacle or junction box at that spot that is not on a dimmer. Note its breaker.
+5. **Always-on power:** Find a 120V feed at that spot that no wall switch or dimmer controls. Note its breaker. The electrician uses it to [hardwire the supply](#hardwire-the-supply).
 6. **Network:** Check Wi-Fi strength at that spot. Note if an Ethernet cable can reach it.
 
 ### Survey worksheet
@@ -57,7 +57,7 @@ Fill one row per side.
 | Existing cove strip and driver |  |
 | Access above corners A and C |  |
 | Controller spot |  |
-| Always-on outlet or box |  |
+| Always-on 120V feed and its breaker |  |
 | Wi-Fi or Ethernet at the spot |  |
 | Wall switch and dimmer model |  |
 
@@ -88,6 +88,7 @@ _Diagram not exported: plan view · 4 runs from 2 feed corners. See the online d
 - **One ring in WLED:** Reverse the outputs for sides CB and AD in WLED. The pixels then count round the coffer in one ring, A to B to C to D and back to A. Chases run all the way round.
 - **No power injection:** Each side draws at most about 83 W (3.5 A) at full white on all five channels. 24V carries that over 3.2 m with little drop.
 - **Branch protection:** Keep one 4 A inline fuse per positive feed at the supply. The [Dig-Quad v4](https://quinled.info/quinled-dig-quad-pre-assembled-v4-specifications/) shares one onboard fuse across power terminals 1 and 2 and another across 3 and 4. Four data outputs do not imply four independent fuses.
+- **Dig-Quad feed:** Power the board from the supply through its own holder with a 3 A fuse. The board feeds only its own electronics, because strip power does not pass through it.
 
 A single 12.3 m run would need power injected at 2–3 points, soldered jumpers at all four corners, and a fuse of about 15 A. Four short runs are simpler and safer, and they use all four Dig-Quad outputs.
 
@@ -102,11 +103,12 @@ The example column uses the scan numbers and the picked strip: 71.4 mm per pixel
 | Reels | one 5 m reel per side | 4 reels |
 | Max power per side | side length × 26 W/m | 83 W (3.5 A) long, 77 W (3.2 A) short |
 | Max power, whole coffer | sum of the four sides | about 320 W (13.3 A) |
-| Power supply | one LRS-350-24 (14.6 A) | WLED total limit 12,000 mA |
-| Fuse per run | 4 A | 4 fuses |
+| Power supply | one LRS-350-24 (14.6 A) | four 3,000 mA output limits add up to 12 A |
+| Fuses | 4 A per run, 3 A for the Dig-Quad | 4 + 1 |
 | Home-run wire | 18/4 per run, 16/4 if a run is over 6 m | 4 runs |
 
-- **The 12 A limit:** It cuts brightness only when all four sides show full white on all five channels. That is far brighter than a cove needs, so you will rarely notice it.
+- **The 3 A limit per output:** It cuts brightness only near full white on all channels. That is far brighter than a cove needs, so you will rarely notice it.
+- **WLED estimates current. It does not measure it.** It multiplies the pixel values by the mA/LED setting. This strip can draw about 77 mA per pixel (26 W/m ÷ 14 pixels ÷ 24 V). WLED's default is 55, so a 3,000 mA limit could pass about 3.9 A on a full reel. Set mA/LED to **Custom, 77** on every output.
 - **Corner gaps:** The strip cuts only at its marks, so expect a gap of up to 7 cm at each corner. Center each piece on its side so the gaps split evenly. The bounce light fills them.
 - **Why 4 reels, not 3:** Each reel is 5 m and each side is about 3 m. One reel gives one side plus a 1.8–2 m offcut. Three reels work only with a solder splice in the middle of one side. Keep the four offcuts as repair spares for both rooms.
 
@@ -116,7 +118,7 @@ The example column uses the scan numbers and the picked strip: 71.4 mm per pixel
 | --- | --- | --- |
 | Attic or floor above, reachable over A and C | A. Drop two 18/4 cables from the controller spot to corner A, and two to corner C. | 4 home runs of 18/4 (pending review) |
 | No access above, but a closet or wall next to the coffer | B. Put the controller in that closet or wall. Fish cables into the coffer at A. Run the cables for C inside the cove, behind the channel and lip. | 4 home runs of 18/4 (pending review), longer for C |
-| Existing cove strip with a driver | C. Put the new power supply where the old driver is, on its 120V feed. Most old feeds have only 2 wires, so pull new 18/4 for data. | 4 home runs of 18/4 (pending review) |
+| Existing cove strip with a driver | C. Reuse the old driver's 120V feed, only if the electrician confirms that it is always on, has no dimmer, and ends in a spot you can reach. Most old feeds have only 2 wires, so pull new 18/4 for data. | 4 home runs of 18/4 (pending review) |
 
 Keep every data run under about 10 m.
 
@@ -136,19 +138,45 @@ Keep every data run under about 10 m.
 
 ## Phase 5: Cut and wire the strip
 
-1. Bench test every reel at full white for one minute before you cut it.
+1. Bench test every reel for one minute before you cut it, in the order of [build step 4](cove-lights.html#step-4). Set the WLED limits first. A whole reel at true full white would draw 5.4 A. The 3,000 mA limit holds it to a little over half of that.
 2. Cut each side's strip at the cut mark nearest its taped length, so it ends short of the corner.
 3. Check the arrows. Data must flow away from A on sides AB and AD, and away from C on sides CB and CD.
 4. At A and C, keep the factory JST-SM plug on each strip's input end. Plug a mating pigtail into it. Join the pigtail to the home-run cable with lever nuts: 24V to the cable's red wire, data to data, and ground plus backup data to the cable's ground. Check the WS2805 wiring sheet for which pigtail wire is backup data. Nothing gets soldered.
 5. At B and D, leave the strip ends open. Cover their pads with heat-shrink.
 6. At the controller, feed each run's 24V from the power supply through its own 4 A fuse. Connect each run's data to its Dig-Quad output. Pool all grounds at the supply's V− screws with lever nuts.
+7. Feed the Dig-Quad's power input from the supply through a fifth holder with a 3 A fuse. Its ground goes to V−.
 
 ## Phase 6: Place the controller and power supply
 
 1. Mount both in a dry, vented spot you can reach later.
 2. Keep the power supply's 120V input on an always-on circuit. A wall dimmer on its input will damage it.
 3. Replace any old cove dimmer with a blank plate, a switch left on, or a low-voltage button wired to the Dig-Quad.
-4. Hardwired 120V work goes to an electrician unless you are licensed. A plug-in power supply on an existing receptacle avoids it.
+4. Set the supply's 115/230 V input switch to **115** before it gets power for the first time. The [LRS-350 specifications](https://display.meanwell.com/Upload/PDF/LRS-350/LRS-350-SPEC.PDF) give 90–132 V or 180–264 V input, chosen by that switch.
+
+### Hardwire the supply
+
+The plug-in cord is for the bench test. The code [does not allow a flexible cord](https://www.ecmweb.com/national-electrical-code/qa/article/21216469/code-qa-where-can-you-not-use-flexible-cords-and-flexible-cables) in place of fixed wiring, or hidden in walls or ceilings (NEC 400.12). In the final install, an electrician connects the supply to the house wiring.
+
+**What the install needs**
+
+- **An enclosure:** The LRS-350-24 takes 120V on screw terminals and has no wiring compartment. Put it in an enclosure that covers them. The supply cools itself with a fan, so the enclosure needs airflow.
+- **An always-on feed:** No wall switch and no dimmer on the supply's input. WLED turns the light on and off.
+- **A way to cut the power:** A disconnect at or near the supply, so you can service it without guessing which breaker it is on.
+- **A ground:** The house ground goes to the supply's ground (FG) screw.
+- **Separation:** Keep the 120V wires and the 24V wires apart, inside the enclosure and outside it.
+- **Access:** Keep the enclosure, the fuses and the Dig-Quad where you can reach them after the ceiling is closed.
+- **Heat:** The supply is rated to 70 °C, but its output drops as the air gets hotter (see the derating curve in the specifications). A summer attic can be too hot. A closet or utility space is safer.
+
+**What the electrician decides**
+
+| Question | Why it matters |
+| --- | --- |
+| Is this supply acceptable for a permanent install, and in which enclosure? | The specifications list UL 62368-1. They do not mention Class 2 or a limited power source. |
+| Is the 24V side a Class 2 circuit? | A 4 A fuse does not make it one. The supply itself [normally has to be listed as Class 2](https://www.mikeholt.com/newsletters.php?action=display&letterID=2237). The answer sets the cable type and wiring method in the ceiling. |
+| Which circuit, wiring method and disconnect? | Local code decides. |
+| Is a permit needed? | Local rules decide. |
+
+**Ask before you buy** the second supply, the ceiling cable or an enclosure. If the electrician wants listed Class 2 supplies, the supply count and the fuse layout change. All 120V work is the electrician's.
 
 ### Dig-Quad v4 standby and relay
 
@@ -163,7 +191,7 @@ Leave the LRS-350-24 and controller powered during normal use. Use WLED for ever
 1. Install WLED 0.15 or newer. WLED lists WS2805 RGBCCT support from 0.15.0-b2 ([WLED compatible strips](https://kno.wled.ge/basics/compatible-led-strips/)).
 2. In LED Preferences, add 4 outputs, type WS2805, in this order: AB, CB, CD, AD. Enter each one's pixel count from your cuts.
 3. Tick Reversed on the CB and AD outputs.
-4. Set each output's current limit to 3,000 mA and the total limit to 12,000 mA. That keeps each JST-SM plug inside its 3 A rating.
+4. Turn on the brightness limiter and tick **Use per-output limiter**. Set mA/LED to **Custom, 77** and the limit to **3,000 mA** on each output. That keeps each JST-SM plug inside its 3 A rating. WLED has no separate total limit in this mode ([WLED settings page source](https://github.com/wled/WLED/blob/v0.15.4/wled00/data/settings_leds.htm)). The four outputs add up to 12 A, inside the supply's 14.6 A.
 5. Make one Ring segment across all the pixels for room-wide effects. Add a segment per side if you want each side to do something different.
 6. Save presets: warm white for daily use, full task white, and a few color scenes.
 7. Turn on WLED UDP sync to link this controller with the 4-coffer room's controller, so both rooms can run the same scenes.
@@ -216,7 +244,7 @@ The 2x2 room uses the same setup later. Its controllers join the same Home Assis
 - **Same controller and supply:** One spare Dig-Quad and one spare LRS-350-24 cover both rooms. The WLED setup and presets copy across.
 - **Separate controllers:** Each room gets its own Dig-Quad. Data can't run between rooms, because the runs would pass 10 m. WLED sync lines up their scenes and effects.
 - **One test reel:** Buy one reel for this room first. It proves WLED support for both rooms.
-- **The 4-coffer plan needs new numbers:** Its worked example used about 4.5 m per coffer. Your Oct 29 scan shows about 8 m per coffer, 32 m in all. That room needs about 7–8 reels and about 830 W at maximum, so its supply list and power layout need an update.
+- **Same limits:** Both rooms use 3,000 mA per output, 77 mA/LED and a 4 A fuse per run. The [4-coffer plan](../four-coffer/plan.md) is sized to its own scan.
 
 ## Shopping list for room 1
 
@@ -230,14 +258,15 @@ Buy these first. Bench test the reel on the Dig-Quad and check that WLED drives 
 | --- | --- | --- | --- | --- |
 | [SuperLightingLED](https://www.superlightingled.com/dc24v-ws2805-rgb-cct-addressable-cob-led-strip-breakpoint-resume-p-6246.html) | DC24V WS2805 RGB CCT addressable COB strip (FCOB-24V-ARGBCCT-W15) | Length 5 m, LED strips only, IP20, 15 mm. Comes with 4-pin JST-SM ends. | 1 reel | $43.98 (sale, list $49.98) |
 | [ALLNET China](https://shop.allnetchina.cn/products/quinled-dig-quad-v4-digital-led-controller) | QuinLED Dig-Quad v4, pre-assembled | Variant "QuinLED Dig Quad" (board antenna). Pick "ESP32 with LAN" (+$7.50) if you will stream xLights shows. Ships from China. | 1 | $42.49, plus shipping and any import fees |
-| [SuperLightingLED](https://www.superlightingled.com/mean-well-lrs35024-dc24v-350watt-146a-ul-certification-ac110220-volt-switching-power-supply-for-led-strip-lights-lighting-p-227.html) | Mean Well LRS-350-24 | 24V, 110V input, supply only. 14.6 A, 350 W. | 1 | $45.98 ($34.81 at TRC Electronics; one order fewer here) |
-| Amazon | Anyongora waterproof inline blade fuse holders, 16 AWG, ATC/ATO, 4-pack with 20 fuses | 4-pack. Its fuses include no 4 A, so buy 4 A fuses too. | 4 | $7.99 |
+| [SuperLightingLED](https://www.superlightingled.com/mean-well-lrs35024-dc24v-350watt-146a-ul-certification-ac110220-volt-switching-power-supply-for-led-strip-lights-lighting-p-227.html) | Mean Well LRS-350-24 | 24V, 110V input. 14.6 A, 350 W. | 1 | $45.98 ($34.81 at TRC Electronics; one order fewer here) |
+| Amazon | Anyongora waterproof inline blade fuse holders, 16 AWG, ATC/ATO, 4-pack with 20 fuses | 4-pack. Its fuses include the 3 A for the Dig-Quad, but no 4 A, so buy 4 A fuses too. The bench test uses 2 holders. | 4 | $7.99 |
 | Amazon | 4 A standard blade fuses, 20-pack (pink) | 4 A, not 5 A. Fits the fuse holders above. | 1 pack | $4.99 |
 | [SuperLightingLED](https://www.superlightingled.com/4-pin-jst-sm-connector-led-power-male-to-female-sm-wire-cable-adapter-for-3528-5050-led-light-strip-p-3911.html) | 4-pin JST SM male and female pigtail pair, 22 AWG | Each pair has both halves. Use the half that mates with the reel's plug. | 4 pairs | $0.69 each, $2.76 |
 | [Home Depot](https://homedepot.com/p/WAGO-221-413-996-010-3-Wire-Lever-Nut-10-Pack-60338741/318072979) | WAGO 221-413 3-wire lever nuts, 50-piece pack | Takes 24 to 12 AWG, so it fits the 18 AWG cable and the pigtail wires. | 1 pack (50 nuts) | $21.47, free delivery |
-| Home Depot | Power cord for the supply | UL-listed 3-prong cord, 16 or 18 AWG, cut end, wired to the supply's L, N and ground screws. SuperLightingLED's AC Plug option for the supply ($3.50) is not UL certified. | 1 | Est. $10 |
+| SuperLightingLED | 3-prong power cord for the bench test | The "Power Supply+AC Plug" option on the supply's page. It connects to the supply's L, N and ground screws. | 1 | $3.50 |
+| Home Depot | 18 AWG hookup wire, stranded, red and black | About 1 m of each, to join the supply, fuse holders and Dig-Quad. An offcut of the 18/4 cable also works. | 1 | Est. $5 |
 
-**Test kit total:** $169.66 at checked prices with the 4 A fuses, plus about $10–15 for the cord, plus SuperLightingLED and ALLNET China shipping, and tax.
+**Test kit total:** $173.16 at checked prices with the 4 A fuses and the cord, plus about $5 for hookup wire, plus SuperLightingLED and ALLNET China shipping, and tax.
 
 ### 2. Buy after the test passes
 
@@ -245,7 +274,8 @@ Buy these first. Bench test the reel on the Dig-Quad and check that WLED drives 
 | --- | --- | --- | --- | --- |
 | [SuperLightingLED](https://www.superlightingled.com/dc24v-ws2805-rgb-cct-addressable-cob-led-strip-breakpoint-resume-p-6246.html) | Same WS2805 RGBCCT COB strip | Same picks as the test reel | 3 reels | $131.94 |
 | SuperLightingLED | Aluminum channel | One of the mounting options below | See below | See below |
-| [Home Depot](https://www.monoprice.com/Product?p_id=4043) | Syston 18/4 CL3R/CMR riser-rated shielded stranded cable, 100 ft, white | Confirm suitability before purchase. Cut the foil and bare drain wire back at both ends. | 1 spool | $59.99, free delivery |
+| Amazon | Second 4-pack of the same fuse holders | The final install uses 5 holders: 4 runs and the Dig-Quad. The rest are spares. | 1 pack | $7.99 |
+| Home Depot | Syston 18/4 CL3R/CMR riser-rated shielded stranded cable, 100 ft, white | Confirm suitability before purchase. Cut the foil and bare drain wire back at both ends. | 1 spool | $59.99, free delivery |
 | Home Depot | Momentary low-voltage Decora-style push button | For the wall spot | 1 | Est. $10–15 |
 | Home Depot | Shop supplies: heat-shrink, 99% isopropyl alcohol, wire labels, low-voltage cable staples, small screws, flat white paint | Skip what you have | 1 lot | Est. $20–40 |
 
@@ -265,13 +295,13 @@ This uses the flat channel option.
 
 | Store | Test kit | After the test | Total |
 | --- | --- | --- | --- |
-| SuperLightingLED | $92.72 (reel, supply, pigtails) | $287.68 (3 reels and 13 channel kits) | $380.40 |
+| SuperLightingLED | $96.22 (reel, supply, cord, pigtails) | $287.68 (3 reels and 13 channel kits) | $383.90 |
 | ALLNET China | $42.49 plus shipping | — | $42.49 plus shipping |
-| Amazon | $7.99 | — | $7.99 |
+| Amazon | $12.98 (holders, 4 A fuses) | $7.99 (holders) | $20.97 |
 | Home Depot | $21.47 | $59.99 (cable) | $81.46 |
-| Home Depot, estimates | Est. $15–20 | Est. $30–55, plus $40–80 for a ledge | Est. $45–155 |
+| Home Depot, estimates | Est. $5 | Est. $30–55, plus $40–80 for a ledge | Est. $35–140 |
 
-**Overall:** $517.33 at checked prices. About $560–590 with the estimates, or up to about $670 if you need a ledge. SuperLightingLED and ALLNET China shipping and tax come on top.
+**Overall:** $528.82 at checked prices. About $565–590 with the estimates, or up to about $670 if you need a ledge. SuperLightingLED and ALLNET China shipping and tax come on top. The electrician's work and the supply's enclosure are not included.
 
 - The strip price is a sale price. Check it again at checkout.
 - DrZzs had the Dig-Quad out of stock on 2026-12-12, so this list uses ALLNET China. It ships from China. Check shipping and any import fees at checkout before you pay.
@@ -284,5 +314,5 @@ This uses the flat channel option.
 3. Fuse every run at the power supply end.
 4. Use the wiring method verified in Phase 1. Keep the strip wiring separate from mains wiring.
 5. Mount the power supply where air moves. Do not bury it in insulation.
-6. Hire a licensed electrician for any new 120V circuit, receptacle or hardwired supply.
-7. Work from a stable platform. The coffer is 30 cm deep, so you reach up and in, often with a hot iron overhead.
+6. Hire a licensed electrician to [hardwire the supply](#hardwire-the-supply) and for any other new 120V work.
+7. Work from a stable platform. The coffer is 30 cm deep, so you reach up and in.
