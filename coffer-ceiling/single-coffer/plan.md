@@ -21,6 +21,8 @@ The coffer is centered and slightly rectangular. Phone LiDAR is accurate to abou
 
 ## Phase 1: Survey the room
 
+**Before buying or routing permanent cable**, have the electrician verify the source listing, branch protection, enclosure and wiring method for this site. A 4 A fuse on a 24 V branch does not establish a Class 2 circuit. Check the source against the locally adopted NEC (see 725.121 in the 2023 edition). Treat the cable entries below as candidates pending review.
+
 ### Measure the coffer with a tape
 
 1. **Name the corners:** Call them A, B, C and D, clockwise. Make A the corner nearest the place the controller will go. The sides are AB, BC, CD and DA.
@@ -85,7 +87,7 @@ _Diagram not exported: plan view · 4 runs from 2 feed corners. See the online d
 - **No corner jumpers:** At B and D the two strip ends just meet. Nothing gets soldered there, or anywhere else in this plan.
 - **One ring in WLED:** Reverse the outputs for sides CB and AD in WLED. The pixels then count round the coffer in one ring, A to B to C to D and back to A. Chases run all the way round.
 - **No power injection:** Each side draws at most about 83 W (3.5 A) at full white on all five channels. 24V carries that over 3.2 m with little drop.
-- **Class 2 per run:** Each run stays under 100 W. A 4 A fuse per run keeps each one inside Class 2 limits. At 24V the Class 2 cap is about 4.2 A, so a 5 A fuse is too big.
+- **Branch protection:** Keep one 4 A inline fuse per positive feed at the supply. The [Dig-Quad v4](https://quinled.info/quinled-dig-quad-pre-assembled-v4-specifications/) shares one onboard fuse across power terminals 1 and 2 and another across 3 and 4. Four data outputs do not imply four independent fuses.
 
 A single 12.3 m run would need power injected at 2–3 points, soldered jumpers at all four corners, and a fuse of about 15 A. Four short runs are simpler and safer, and they use all four Dig-Quad outputs.
 
@@ -112,9 +114,9 @@ The example column uses the scan numbers and the picked strip: 71.4 mm per pixel
 
 | Survey finds | Path | What you buy |
 | --- | --- | --- |
-| Attic or floor above, reachable over A and C | A. Drop two 18/4 cables from the controller spot to corner A, and two to corner C. | 4 home runs of 18/4 CL2 |
-| No access above, but a closet or wall next to the coffer | B. Put the controller in that closet or wall. Fish cables into the coffer at A. Run the cables for C inside the cove, behind the channel and lip. | 4 home runs of 18/4 CL2, longer for C |
-| Existing cove strip with a driver | C. Put the new power supply where the old driver is, on its 120V feed. Most old feeds have only 2 wires, so pull new 18/4 for data. | 4 home runs of 18/4 CL2 |
+| Attic or floor above, reachable over A and C | A. Drop two 18/4 cables from the controller spot to corner A, and two to corner C. | 4 home runs of 18/4 (pending review) |
+| No access above, but a closet or wall next to the coffer | B. Put the controller in that closet or wall. Fish cables into the coffer at A. Run the cables for C inside the cove, behind the channel and lip. | 4 home runs of 18/4 (pending review), longer for C |
+| Existing cove strip with a driver | C. Put the new power supply where the old driver is, on its 120V feed. Most old feeds have only 2 wires, so pull new 18/4 for data. | 4 home runs of 18/4 (pending review) |
 
 Keep every data run under about 10 m.
 
@@ -148,6 +150,14 @@ Keep every data run under about 10 m.
 3. Replace any old cove dimmer with a blank plate, a switch left on, or a low-voltage button wired to the Dig-Quad.
 4. Hardwired 120V work goes to an electrician unless you are licensed. A plug-in power supply on an existing receptacle avoids it.
 
+### Dig-Quad v4 standby and relay
+
+Leave the LRS-350-24 and controller powered during normal use. Use WLED for everyday on/off. Off in WLED leaves the circuit energized. Disconnect all power sources before handling wiring.
+
+- Leave the white three-wire relay plug seated. Insulate each loose end separately and secure the cable clear of terminals and the fan. Leave the orange VEXT/GND standby input empty.
+- Leave the WLED relay setting unassigned. The [v4 pinout](https://quinled.info/quinled-dig-quad-pinout-guide/) assigns Q1R to GPIO32. The [relay pigtail](https://quinled.info/quinled-dig-quad-pre-assembled-revision-history/) provides a 5 V trigger. Keep mains off both connectors.
+- Reserve accessible space for optional standby power and switching. A relay would require [independent controller power](https://quinled.info/quinled-dig-boards-and-using-a-relay-and-the-vext-function/). Have the electrician select enclosed switching equipment rated for the supply's inrush. The [LRS-350 specifications](https://display.meanwell.com/Upload/PDF/LRS-350/LRS-350-SPEC.PDF) list 60 A typical cold-start inrush at 115 V and 1.5 s setup at full load.
+
 ## Phase 7: Set up WLED
 
 1. Install WLED 0.15 or newer. WLED lists WS2805 RGBCCT support from 0.15.0-b2 ([WLED compatible strips](https://kno.wled.ge/basics/compatible-led-strips/)).
@@ -160,6 +170,8 @@ Keep every data run under about 10 m.
 8. Add it to Home Assistant. The WLED integration finds it on its own.
 
 ## Phase 8: Test before you close up
+
+With all four runs connected, turn WLED off and record stable whole-system AC draw ___ W, visible glow ___ and noise ___. Check wall-control response and recovery after a power interruption. Record the standby decision ___ before closing up. If considering a relay, compare measured savings including the auxiliary supply against startup delay and switching noise. Retest after any change.
 
 1. Run the whole coffer at full white for 30 minutes.
 2. Measure voltage at the strip ends at B and D. Aim for 22.5V or more.
@@ -233,7 +245,7 @@ Buy these first. Bench test the reel on the Dig-Quad and check that WLED drives 
 | --- | --- | --- | --- | --- |
 | [SuperLightingLED](https://www.superlightingled.com/dc24v-ws2805-rgb-cct-addressable-cob-led-strip-breakpoint-resume-p-6246.html) | Same WS2805 RGBCCT COB strip | Same picks as the test reel | 3 reels | $131.94 |
 | SuperLightingLED | Aluminum channel | One of the mounting options below | See below | See below |
-| [Home Depot](https://www.monoprice.com/Product?p_id=4043) | Syston 18/4 CL3R/CMR riser-rated shielded stranded cable, 100 ft, white | CL3R covers CL2. Cut the foil and bare drain wire back at both ends. | 1 spool | $59.99, free delivery |
+| [Home Depot](https://www.monoprice.com/Product?p_id=4043) | Syston 18/4 CL3R/CMR riser-rated shielded stranded cable, 100 ft, white | Confirm suitability before purchase. Cut the foil and bare drain wire back at both ends. | 1 spool | $59.99, free delivery |
 | Home Depot | Momentary low-voltage Decora-style push button | For the wall spot | 1 | Est. $10–15 |
 | Home Depot | Shop supplies: heat-shrink, 99% isopropyl alcohol, wire labels, low-voltage cable staples, small screws, flat white paint | Skip what you have | 1 lot | Est. $20–40 |
 
@@ -263,14 +275,14 @@ This uses the flat channel option.
 
 - The strip price is a sale price. Check it again at checkout.
 - DrZzs had the Dig-Quad out of stock on 2026-12-12, so this list uses ALLNET China. It ships from China. Check shipping and any import fees at checkout before you pay.
-- The Amazon kit's 20 fuses are 3, 5, 7.5, 10 and 15 A. None is 4 A. Don't use its 5 A fuses: 5 A is over the Class 2 limit. A 3 A fuse blows at full white.
+- The Amazon kit's 20 fuses are 3, 5, 7.5, 10 and 15 A. None is 4 A. Order the specified 4 A fuses separately.
 
 ## Safety
 
 1. Turn off the breaker before you touch any 120V wiring. Test it dead with a non-contact tester.
 2. Use only a UL-listed or ETL-listed power supply.
 3. Fuse every run at the power supply end.
-4. Use CL2 or CL3 cable for low-voltage wire in walls and ceilings. Keep it out of boxes with 120V wiring.
+4. Use the wiring method verified in Phase 1. Keep the strip wiring separate from mains wiring.
 5. Mount the power supply where air moves. Do not bury it in insulation.
 6. Hire a licensed electrician for any new 120V circuit, receptacle or hardwired supply.
 7. Work from a stable platform. The coffer is 30 cm deep, so you reach up and in, often with a hot iron overhead.
