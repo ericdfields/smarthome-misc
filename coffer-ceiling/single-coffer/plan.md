@@ -141,10 +141,28 @@ Keep every data run under about 10 m.
 1. Bench test every reel for one minute before you cut it, in the order of [build step 4](cove-lights.html#step-4). Set the WLED limits first. A whole reel at true full white would draw 5.4 A. The 3,000 mA limit holds it to a little over half of that.
 2. Cut each side's strip at the cut mark nearest its taped length, so it ends short of the corner.
 3. Check the arrows. Data must flow away from A on sides AB and AD, and away from C on sides CB and CD.
-4. At A and C, keep the factory JST-SM plug on each strip's input end. Plug a mating pigtail into it. Join the pigtail to the home-run cable with lever nuts: 24V to the cable's red wire, data to data, and ground plus backup data to the cable's ground. Check the WS2805 wiring sheet for which pigtail wire is backup data. Nothing gets soldered.
+4. At A and C, keep the factory JST-SM plug on each strip's input end. Plug a mating pigtail into it. [Trace and tag the pigtail's wires](#trace-the-pigtail-wires). Then join them to the home-run cable with lever nuts: 24V+ to the cable's red wire, DIN to the data wire, and GND plus FDIN (backup data) to the cable's ground. Nothing gets soldered.
 5. At B and D, leave the strip ends open. Cover their pads with heat-shrink.
 6. At the controller, feed each run's 24V from the power supply through its own 4 A fuse. Connect each run's data to its Dig-Quad output. Pool all grounds at the supply's V− screws with lever nuts.
 7. Feed the Dig-Quad's power input from the supply through a fifth holder with a 3 A fuse. Its ground goes to V−.
+
+### Trace the pigtail wires
+
+Never match these wires by color. The seller's photos show different colors in the same slots of the [reel's plug](https://www.superlightingled.com/dc24v-ws2805-rgb-cct-addressable-cob-led-strip-breakpoint-resume-p-6246.html) and the [pigtail](https://www.superlightingled.com/4-pin-jst-sm-connector-led-power-male-to-female-sm-wire-cable-adapter-for-3528-5050-led-light-strip-p-3911.html):
+
+| Strip pad | Reel wire | Pigtail wire that meets it |
+| --- | --- | --- |
+| 24V+ | Red | Blue |
+| DIN (data) | Green | Red |
+| FDIN (backup data) | Blue | Green |
+| GND | White | Black |
+
+Joining red to red would put 24V on the data input and can destroy the strip. The table is read from photos, and the parts you receive can differ. So test each pair:
+
+1. Disconnect all power. Plug the pigtail into the reel's input end.
+2. Set the meter to continuity. Hold one probe on a labeled strip pad and touch the other to each bare pigtail end until it beeps.
+3. Tag that wire with the pad's name. Repeat for all four pads.
+4. Do this for every reel and pigtail, on the bench and at corners A and C.
 
 ## Phase 6: Place the controller and power supply
 
@@ -261,7 +279,7 @@ Buy these first. Bench test the reel on the Dig-Quad and check that WLED drives 
 | [SuperLightingLED](https://www.superlightingled.com/mean-well-lrs35024-dc24v-350watt-146a-ul-certification-ac110220-volt-switching-power-supply-for-led-strip-lights-lighting-p-227.html) | Mean Well LRS-350-24 | 24V, 110V input. 14.6 A, 350 W. | 1 | $45.98 ($34.81 at TRC Electronics; one order fewer here) |
 | Amazon | Anyongora waterproof inline blade fuse holders, 16 AWG, ATC/ATO, 4-pack with 20 fuses | 4-pack. Its fuses include the 3 A for the Dig-Quad, but no 4 A, so buy 4 A fuses too. The bench test uses 2 holders. | 4 | $7.99 |
 | Amazon | 4 A standard blade fuses, 20-pack (pink) | 4 A, not 5 A. Fits the fuse holders above. | 1 pack | $4.99 |
-| [SuperLightingLED](https://www.superlightingled.com/4-pin-jst-sm-connector-led-power-male-to-female-sm-wire-cable-adapter-for-3528-5050-led-light-strip-p-3911.html) | 4-pin JST SM male and female pigtail pair, 22 AWG | Each pair has both halves. Use the half that mates with the reel's plug. | 4 pairs | $0.69 each, $2.76 |
+| [SuperLightingLED](https://www.superlightingled.com/4-pin-jst-sm-connector-led-power-male-to-female-sm-wire-cable-adapter-for-3528-5050-led-light-strip-p-3911.html) | 4-pin JST SM male and female pigtail pair, 22 AWG | Each pair has both halves. Use the half that mates with the reel's plug. Its colors do not match the reel's. | 4 pairs | $0.69 each, $2.76 |
 | [Home Depot](https://homedepot.com/p/WAGO-221-413-996-010-3-Wire-Lever-Nut-10-Pack-60338741/318072979) | WAGO 221-413 3-wire lever nuts, 50-piece pack | Takes 24 to 12 AWG, so it fits the 18 AWG cable and the pigtail wires. | 1 pack (50 nuts) | $21.47, free delivery |
 | SuperLightingLED | 3-prong power cord for the bench test | The "Power Supply+AC Plug" option on the supply's page. It connects to the supply's L, N and ground screws. | 1 | $3.50 |
 | Home Depot | 18 AWG hookup wire, stranded, red and black | About 1 m of each, to join the supply, fuse holders and Dig-Quad. An offcut of the 18/4 cable also works. | 1 | Est. $5 |
