@@ -682,7 +682,7 @@ Output 4 · data A → D · 41 groups · positions 130–170 · Reversed on · 2
         <p class="lbl">Derived mappings do not establish electrical capacity or validate a build. Physical installation and mains work stay in the <a href="plan.md">reviewed plan</a>.</p>
       </section>
     </div>
-    <p>The example assumes full brightness. In normal operation, WLED can scale the channel values to adjust brightness and limit estimated current. The plan targets 3 A per output and 12 A overall.</p>
+    <p>The example assumes full brightness. In normal operation, WLED can scale the channel values to adjust brightness and limit estimated current. The plan limits each output to 3 A, so the four outputs add up to 12 A. The estimate is only as good as WLED's mA/LED setting, which should be 77 for this strip.</p>
     <h3>What happens at the corner?</h3>
     <p>At position 44, the last driver on output 1 lights up. Its five bytes arrive last on that line. At position 45, output 1 sends zeros to every driver. Output 2 now sends the red value to its last driver, the one nearest B. The next step lights driver 40 on output 2, then 39, and so on toward C.</p>
     <p>No data crosses the gap at B. The controller creates the appearance of continuous motion by changing the values it sends on two independent lines.</p>

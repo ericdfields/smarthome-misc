@@ -135,7 +135,7 @@ Treat these effects as browser references for the look. On the ESP32, first comp
 
 ### First bench session
 
-Use the [planned test kit and build checks](single-coffer/cove-lights.html). Keep the plans' current limits in place: 3,000 mA per output and 12,000 mA total in the [single-coffer plan](single-coffer/plan.md). The [four-coffer plan](four-coffer/plan.md) uses 4,000 mA per output and 12,000 mA per controller. These limits come from the plans and are not bench-tested yet. Begin at modest brightness. The first reel establishes channel order and one-output behavior. Repeat on the final four-output geometry before declaring a room result.
+Use the [planned test kit and build checks](single-coffer/cove-lights.html). Keep the plans' current limits in place: 3,000 mA per output, with WLED's per-output limiter on and mA/LED set to 77. The four outputs add up to 12 A per controller. Both the [single-coffer plan](single-coffer/plan.md) and the [four-coffer plan](four-coffer/plan.md) use these numbers. These limits come from the plans and are not bench-tested yet. Begin at modest brightness. The first reel establishes channel order and one-output behavior. Repeat on the final four-output geometry before declaring a room result.
 
 1. Record board revision, ESP32 variant, WLED build, output backend if known, strip type, actual counts, channel order, mapping, brightness and current-limit settings. Save a configuration backup. Mark unknowns.
 2. With the Mac off, start the controller from power-off. Confirm the local boot look. Use the iPhone to select the chase. Close the browser for five minutes, then reconnect and switch to warm white. Separately test loss of connectivity to the controller during playback on the bench. Verify reconnection and control separately.
@@ -168,9 +168,9 @@ Use the [planned test kit and build checks](single-coffer/cove-lights.html). Kee
 
 ## 5. Add a performance lab to the interactive guide
 
-Extend the [Wall to Pixel work in PR #2](https://github.com/ericdfields/smarthome-misc/pull/2) after the bench baseline. Switch this to a relative link to `single-coffer/wall-to-pixel.html` once #2 merges. The phone can explore the whole model without connecting to the controller. Keep the simulator as the place to audition looks.
+Extend the [Wall to Pixel guide](single-coffer/wall-to-pixel.html) after the bench baseline. The phone can explore the whole model without connecting to the controller. Keep the simulator as the place to audition looks.
 
-**First screen.** Show the 03A-style isometric coffer proposed in the Wall to Pixel brief (`single-coffer/wall-to-pixel-experience.md` in PR #2). That drawing now exists in section 6 of `wall-to-pixel.html` (layers: ceiling, lip, strip, controller). Reuse it here. Show it with the lit position and four output timelines below it. Start with a two-second lap. Hold the lap time constant and switch between 24, 42, 60, 90 and 120 fps. A magnified strip shows which groups light on two successive frames. Keep browser interpolation out of the discrete output comparison.
+**First screen.** Show the 03A-style isometric coffer proposed in the [Wall to Pixel brief](single-coffer/wall-to-pixel-experience.md). That drawing now exists in section 6 of `wall-to-pixel.html` (layers: ceiling, lip, strip, controller). Reuse it here. Show it with the lit position and four output timelines below it. Start with a two-second lap. Hold the lap time constant and switch between 24, 42, 60, 90 and 120 fps. A magnified strip shows which groups light on two successive frames. Keep browser interpolation out of the discrete output comparison.
 
 **Pull one variable at a time.** Adjust counts, output split, channel count, signaling rate and target fps. In the WS2805 preset lock the protocol to five bytes and 800 kbit/s. Label other combinations as hypothetical. Show the difference between one chain of 170 groups and four concurrent outputs with a longest chain of 44. Show reset time separately. Mark unavailable CPU time measurements as unknown.
 

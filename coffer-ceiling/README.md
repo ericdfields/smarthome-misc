@@ -14,8 +14,9 @@ Tape every side before you cut strip. The scans are not exact.
 | Strip | 24V WS2805 RGBCCT COB, 15 mm, 14 pixels/m, 26 W/m max (SuperLightingLED FCOB-24V-ARGBCCT-W15) |
 | Controller | QuinLED Dig-Quad v4 running WLED 0.15 or later (WS2805 support) |
 | Supply | Mean Well LRS-350-24, one per Dig-Quad |
-| Protection | 4 A blade fuse per run; WLED limits each output to 3,000 mA |
-| Joins | No soldering: JST-SM pigtails and WAGO 221-413 lever nuts to 18/4 cable |
+| Protection | 4 A blade fuse per run, 3 A for each Dig-Quad; WLED limits each output to 3,000 mA, with mA/LED set to 77 |
+| 120V side | Plug-in cord for the bench test. Hardwired by an electrician in the final install ([what it needs](single-coffer/plan.md#hardwire-the-supply)) |
+| Joins | Single-coffer room: no soldering, JST-SM pigtails and WAGO 221-413 lever nuts to 18/4 cable. 2×2 room: one soldered corner jumper per run |
 | Control | WLED presets and playlists; Home Assistant on the Mac Studio; HomeKit through the HA bridge (color and brightness only, not effects) |
 
 Single-coffer room: one output per side, fed from corners A and C, about 170 pixels.
@@ -78,5 +79,5 @@ The first runs the brief's release checks against the mapping model in the page 
 
 ## Status
 
-- Plans and build page done for both rooms.
+- Plans done for both rooms. The step-by-step build page covers the single-coffer room.
 - Single-coffer test kit ordered in December 2026. Next: bench test one reel (build step 4), then buy the other reels and the channel.
