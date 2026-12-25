@@ -6,7 +6,7 @@ A 4½ minute video that shows how to bench test one reel, from a bare power supp
 
 | File | What it is |
 | --- | --- |
-| [bench-test.mp4](bench-test.mp4) | The video. 1080p, no sound: every instruction is on screen. It has a chapter per step. |
+| [bench-test.mp4](bench-test.mp4) | The video. GitHub does not play it in the page, so download it. 1080p, no sound: every instruction is on screen. It has a chapter per step. |
 | [index.html](index.html) | A player that stops after each step, with a Next step button. Open it from this folder. |
 | [STORYBOARD.md](STORYBOARD.md) | The storyboard and script: every picture with its caption. |
 | [bench-test.vtt](bench-test.vtt) | The captions as text. |
