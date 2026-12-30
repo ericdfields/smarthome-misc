@@ -29,6 +29,7 @@ Single-coffer room: one output per side, fed from corners A and C, about 170 pix
 | [single-coffer/plan.md](single-coffer/plan.md) | Plan and shopping list for the single-coffer room |
 | [single-coffer/cove-lights.html](single-coffer/cove-lights.html) | Step-by-step build page. Enter taped sides and it recomputes pixels, strip lengths and checks. |
 | [single-coffer/cove-lights.pdf](single-coffer/cove-lights.pdf) | Print version of the build page |
+| [bench-test-video/](bench-test-video/) | Bench test assembly video: storyboard, 3D scene sources, checks and a step-by-step player |
 | [single-coffer/wall-to-pixel.html](single-coffer/wall-to-pixel.html) | Wall to pixel: a plain-language guide to how the system works, from the outlet to each LED's color. Has a corner B inspector (isometric coffer with layers, chase, output-order check, your own group counts, a copyable settings summary and `#inspect?…` links), a pixel step-through and a color mixer. |
 | [single-coffer/wall-to-pixel-experience.md](single-coffer/wall-to-pixel-experience.md) | Experience brief for the Wall to Pixel guide, with its release checks |
 | [single-coffer/test/](single-coffer/test/) | Checks for the guide's mapping model and page |
