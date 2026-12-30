@@ -207,7 +207,7 @@ Leave the LRS-350-24 and controller powered during normal use. Use WLED for ever
 ## Phase 7: Set up WLED
 
 1. Install WLED 0.15 or newer. WLED lists WS2805 RGBCCT support from 0.15.0-b2 ([WLED compatible strips](https://kno.wled.ge/basics/compatible-led-strips/)).
-2. In LED Preferences, add 4 outputs, type WS2805, in this order: AB, CB, CD, AD. Enter each one's pixel count from your cuts.
+2. In Config, open **LED & Hardware** (LED Preferences in older versions). Add 4 outputs, type WS2805, in this order: AB, CB, CD, AD. Enter each one's pixel count from your cuts.
 3. Tick Reversed on the CB and AD outputs.
 4. Turn on the brightness limiter and tick **Use per-output limiter**. Set mA/LED to **Custom, 77** and the limit to **3,000 mA** on each output. That keeps each JST-SM plug inside its 3 A rating. WLED has no separate total limit in this mode ([WLED settings page source](https://github.com/wled/WLED/blob/v0.15.4/wled00/data/settings_leds.htm)). The four outputs add up to 12 A, inside the supply's 14.6 A.
 5. Make one Ring segment across all the pixels for room-wide effects. Add a segment per side if you want each side to do something different.

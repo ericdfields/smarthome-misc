@@ -119,7 +119,7 @@ Every procedure fits the same pattern. State the starting condition, identify th
 
 **Starting condition.** The whole strip lights in a solid-color check. A single clockwise chase reaches B and reappears near C. Confirm that the BC strip actually receives data at C and that counts match the installed groups.
 
-**Check.** In the guide, compare output 2 with Reversed off and on. Off places the first group of this side at C. On places it at B. For the planned layout, verify **Reversed** is enabled for output 2 in [WLED LED Preferences](plan.md#phase-7-set-up-wled). Label the simulation toggle **Try in model**. Keep real controller actions in a separate, clearly labeled instruction.
+**Check.** In the guide, compare output 2 with Reversed off and on. Off places the first group of this side at C. On places it at B. For the planned layout, verify **Reversed** is enabled for output 2 in [WLED LED & Hardware](plan.md#phase-7-set-up-wled). Label the simulation toggle **Try in model**. Keep real controller actions in a separate, clearly labeled instruction.
 
 **Expected result.** The next group after AB lights beside B, then the chase travels toward C. If it still jumps, check output assignment, start offsets, counts and segment mapping before drawing a conclusion. If a whole side stays dark, switch to the separate dark-side procedure. Reversal alone cannot explain a side that stays dark on a uniform fill.
 
