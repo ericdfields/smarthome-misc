@@ -5,6 +5,8 @@ This plan puts 24V addressable RGBCCT COB strip in the cove of the room with one
 
 **Short version:** 4 reels of strip, 1 QuinLED Dig-Quad, 1 Mean Well LRS-350-24. Each side of the coffer gets its own controller output. About 170 pixels in total. No power injection needed. Use a plug-in cord for the bench test. The final install is [hardwired](#hardwire-the-supply).
 
+**Mounting:** This room has a ledge with a front lip. The strip goes straight on the ledge, held by clips. It needs [no aluminum channel and no diffuser](#why-this-room-needs-no-channel).
+
 **Build it step by step:** [Single-Coffer Cove Lights](cove-lights.html) has one step per page, with a drawing for each. Nothing in this plan needs soldering.
 
 ## What the scan shows
@@ -28,7 +30,7 @@ The coffer is centered and slightly rectangular. Phone LiDAR is accurate to abou
 1. **Name the corners:** Call them A, B, C and D, clockwise. Make A the corner nearest the place the controller will go. The sides are AB, BC, CD and DA.
 2. **Side lengths:** Measure all four sides at the height where the strip will sit.
 3. **Square check:** Measure both diagonals. If they differ by more than 1 cm, cut each side to its own measured length.
-4. **Cove profile:** Note what is inside the coffer: a ledge with a front lip, a ledge with no lip, or plain drywall walls. Measure the ledge width, the lip height, and the ledge height above the opening.
+4. **Cove profile:** This room has a ledge with a front lip. Measure the ledge width, the lip height, and the ledge height above the opening. The strip and its clips need about 5–6 cm of ledge: 2–3 cm behind the lip, 15 mm for the strip, and about 1 cm for the clip's back screw.
 5. **Depth:** Confirm the 30 cm at two sides.
 6. **Obstacles:** Note cans, vents, speakers, sprinkler heads or anything else inside the coffer.
 
@@ -65,18 +67,25 @@ Fill one row per side.
 
 A 30 cm deep coffer makes a good cove. The light has a tall wall to climb and room to spread before it reaches the coffer ceiling. That gives a smooth wash with few hot spots. The coffer is also large, 3.2 m across, so the middle of its ceiling gets less light than the edges. The strip must also stay hidden from the floor.
 
-Pick the mounting by what the survey finds:
+This room is the first row. The other two are for other coves.
 
 | Survey finds | Mounting | Channel |
 | --- | --- | --- |
-| A ledge with a front lip | Strip on the ledge, behind the lip, facing up. Set it 2–3 cm back from the lip. | Flat channel, 16 mm or wider inside, frosted diffuser |
+| **A ledge with a front lip (this room)** | Strip on the ledge, behind the lip, facing up. Set it 2–3 cm back from the lip. Hold it with clips for 15 mm strip. | None |
 | A ledge with no lip, or a lip lower than the strip | Strip on the ledge in a 45° channel against the wall, aimed up and across the coffer. Add a lip if the strip shows. | 45° corner channel rated for 15 mm strip |
-| Plain drywall walls, no ledge | Build a cove ledge: a wood ledger 5–8 cm above the opening and a front fascia 2–3 cm taller than the channel. The strip sits on the ledger, facing up. | Flat or 45° channel |
+| Plain drywall walls, no ledge | Build a cove ledge: a wood ledger 5–8 cm above the opening and a front fascia 2–3 cm taller than the strip. Then mount the strip as in the first row. | None |
 
 - **Room to throw:** Keep at least 15–20 cm between the strip and the coffer ceiling. A ledge 5–8 cm above the opening leaves about 20 cm.
-- **Hiding test:** Before you fix the channel, tape a short lit piece of strip in place. Walk the room and look up from the far walls. If you see the strip, set it farther back or raise the lip.
-- **Dim center:** A 45° channel throws more light toward the center of the coffer ceiling. Use it if the center looks dim in the test.
+- **Hiding test:** Before you fix the strip, tape a short lit piece of strip in place. Walk the room and look up from the far walls. If you see the strip, set it farther back or raise the lip.
+- **Dim center:** If the center of the coffer ceiling looks dim in the test, a 45° channel throws more light toward it.
 - **Paint:** Flat white inside the cove gives the truest colors.
+
+### Why this room needs no channel
+
+- **Nothing to hide:** The lip hides the strip, and this strip shows no dots. A diffuser would add little.
+- **Clips hold it:** The strip's own tape can let go over time, more so on flat paint. The clips carry it: 10 on each side.
+- **Heat is the trade-off:** The [strip's seller](https://www.superlightingled.com/dc24v-ws2805-rgb-cct-addressable-cob-led-strip-breakpoint-resume-p-6246.html) asks for "adequate ventilation or mounting on an aluminum profile", "especially in enclosed spaces". This cove is open on top, so it relies on the airflow. Never cover the strip or box it in.
+- **Test it:** At the 3,000 mA limit the strip can still make about 23–25 W per meter at full white. Drywall and wood carry heat away poorly. So run it at full white for an evening in [Phase 8](#phase-8-test-before-you-close-up). If it gets too hot to hold, lower the WLED limit first. If that makes it too dim, add a flat channel 16 mm or wider inside.
 
 ## Layout: one output per side
 
@@ -117,7 +126,7 @@ The example column uses the scan numbers and the picked strip: 71.4 mm per pixel
 | Survey finds | Path | What you buy |
 | --- | --- | --- |
 | Attic or floor above, reachable over A and C | A. Drop two 18/4 cables from the controller spot to corner A, and two to corner C. | 4 home runs of 18/4 (pending review) |
-| No access above, but a closet or wall next to the coffer | B. Put the controller in that closet or wall. Fish cables into the coffer at A. Run the cables for C inside the cove, behind the channel and lip. | 4 home runs of 18/4 (pending review), longer for C |
+| No access above, but a closet or wall next to the coffer | B. Put the controller in that closet or wall. Fish cables into the coffer at A. Run the cables for C inside the cove, behind the lip. | 4 home runs of 18/4 (pending review), longer for C |
 | Existing cove strip with a driver | C. Reuse the old driver's 120V feed, only if the electrician confirms that it is always on, has no dimmer, and ends in a spot you can reach. Most old feeds have only 2 wires, so pull new 18/4 for data. | 4 home runs of 18/4 (pending review) |
 
 Keep every data run under about 10 m.
@@ -126,25 +135,27 @@ Keep every data run under about 10 m.
 
 1. Turn the breaker off before you touch any 120V wiring. Test it dead.
 2. Remove any old strip and its adhesive.
-3. Build the cove ledge if the survey calls for one. Paint the inside of the cove flat white.
+3. Paint the inside of the cove flat white and let it dry fully. In a cove with plain walls, build the ledge first.
 4. Pull the cables. Label both ends by run: AB, AD, CB, CD.
 
-## Phase 4: Mount the channel
+## Phase 4: Mark the strip line
 
-1. Tape-measure each side again on the ledge.
-2. Cut channel to each side. Leave a 10–15 mm gap at each corner.
-3. Fix the channel with its clips and small screws, about every 50 cm. Tape alone sags.
-4. Clean the inside of the channel with alcohol.
+1. Tape a short lit piece of strip on the ledge, 2–3 cm back from the lip, with one clip over it. Walk the room. If you see the strip, move it back or raise the lip.
+2. Look at the coffer ceiling above that clip. The clip crosses over the light. If it leaves a dim spot you can see, pick another clip before you fit the rest.
+3. Tape-measure each side again on the ledge. Draw a line where the strip's front edge will sit.
+4. Mark the clips: one about 5 cm from each strip end, the rest about every 33 cm. Drill small pilot holes on both sides of the strip, not under it.
+5. Wipe the ledge with a damp cloth and let it dry.
 
 ## Phase 5: Cut and wire the strip
 
 1. Bench test every reel for one minute before you cut it, in the order of [build step 4](cove-lights.html#step-4). Set the WLED limits first. A whole reel at true full white would draw 5.4 A. The 3,000 mA limit holds it to a little over half of that.
 2. Cut each side's strip at the cut mark nearest its taped length, so it ends short of the corner.
 3. Check the arrows. Data must flow away from A on sides AB and AD, and away from C on sides CB and CD.
-4. At A and C, keep the factory JST-SM plug on each strip's input end. Plug a mating pigtail into it. [Trace and tag the pigtail's wires](#trace-the-pigtail-wires). Then join them to the home-run cable with lever nuts: 24V+ to the cable's red wire, DIN to the data wire, and GND plus FDIN (backup data) to the cable's ground. Nothing gets soldered.
-5. At B and D, leave the strip ends open. Cover their pads with heat-shrink.
-6. At the controller, feed each run's 24V from the power supply through its own 4 A fuse. Connect each run's data to its Dig-Quad output. Pool all grounds at the supply's V− screws with lever nuts.
-7. Feed the Dig-Quad's power input from the supply through a fifth holder with a 3 A fuse. Its ground goes to V−.
+4. With the power off, press each strip onto the ledge along its line, light side up. Lay a clip across it at each mark and screw the clip to the ledge on both sides. Keep it snug, not tight, so it does not press on the light. Never put a screw through the strip.
+5. At A and C, keep the factory JST-SM plug on each strip's input end. Plug a mating pigtail into it. [Trace and tag the pigtail's wires](#trace-the-pigtail-wires). Then join them to the home-run cable with lever nuts: 24V+ to the cable's red wire, DIN to the data wire, and GND plus FDIN (backup data) to the cable's ground. Nothing gets soldered.
+6. At B and D, leave the strip ends open. Cover their pads with heat-shrink.
+7. At the controller, feed each run's 24V from the power supply through its own 4 A fuse. Connect each run's data to its Dig-Quad output. Pool all grounds at the supply's V− screws with lever nuts.
+8. Feed the Dig-Quad's power input from the supply through a fifth holder with a 3 A fuse. Its ground goes to V−.
 
 ### Trace the pigtail wires
 
@@ -221,9 +232,10 @@ With all four runs connected, turn WLED off and record stable whole-system AC dr
 
 1. Run the whole coffer at full white for 30 minutes.
 2. Measure voltage at the strip ends at B and D. Aim for 22.5V or more.
-3. Touch the channel. Warm is fine. Too hot to hold means you lower the limit.
-4. Walk the room and look for any visible strip.
-5. Snap on the diffusers.
+3. Touch the strip's edge and the ledge beside it. Warm is fine. Too hot to hold means you lower the limit and test again.
+4. Leave it at full white for an evening while you are home. Touch it again, and check that the tape and clips still hold. No metal carries the heat away here, so do not skip this.
+5. Walk the room and look for any visible strip.
+6. Leave the cove open above the strip.
 
 ## Control: Home Assistant and HomeKit
 
@@ -291,37 +303,41 @@ Buy these first. Bench test the reel on the Dig-Quad and check that WLED drives 
 | Store | Item | Pick | Qty | Price |
 | --- | --- | --- | --- | --- |
 | [SuperLightingLED](https://www.superlightingled.com/dc24v-ws2805-rgb-cct-addressable-cob-led-strip-breakpoint-resume-p-6246.html) | Same WS2805 RGBCCT COB strip | Same picks as the test reel | 3 reels | $131.94 |
-| SuperLightingLED | Aluminum channel | One of the mounting options below | See below | See below |
+| [SuperLightingLED](https://www.superlightingled.com/10pcs-waterproof-led-strip-lights-mounting-brackets-with-20-screws-p-412.html) | Silicone strip mounting brackets, 10 with 20 screws | 15mm (0.59in). 40 hold the whole cove, 10 a side. The rest are spares. | 5 packs | $1.59 each, $7.95 |
 | Amazon | Second 4-pack of the same fuse holders | The final install uses 5 holders: 4 runs and the Dig-Quad. The rest are spares. | 1 pack | $7.99 |
 | Home Depot | Syston 18/4 CL3R/CMR riser-rated shielded stranded cable, 100 ft, white | Confirm suitability before purchase. Cut the foil and bare drain wire back at both ends. | 1 spool | $59.99, free delivery |
 | Home Depot | Momentary low-voltage Decora-style push button | For the wall spot | 1 | Est. $10–15 |
-| Home Depot | Shop supplies: heat-shrink, 99% isopropyl alcohol, wire labels, low-voltage cable staples, small screws, flat white paint | Skip what you have | 1 lot | Est. $20–40 |
+| Home Depot | Shop supplies: heat-shrink, 99% isopropyl alcohol, wire labels, low-voltage cable staples, flat white paint | Skip what you have | 1 lot | Est. $20–40 |
 
 Order the last 3 reels in one order so they come from one batch. If you go ahead with the 4-coffer room, add its reels to the same order.
 
-### 3. Mounting options: pick one after the survey
+**About the clips:** The seller sizes them by strip width and makes them for strips in a waterproof sleeve. Its page says the fit "may be loose" on bare strip like this one. That suits this job, because a loose clip does not press on the light. It also says to space them 30–45 cm apart. Try one clip in Phase 4 before you fit the rest. These clips cross over the light in clear silicone. A clip for bare 15 mm strip that holds only the two edges, with screws, shades nothing and works as well. Avoid clips shaped for thick waterproof strip. The price was read on 2027-01-01.
 
-| Survey finds | Channel to buy | Qty | Price |
+### 3. Only for other cove types
+
+This room has a ledge with a lip, so skip this table.
+
+| Survey finds | What to buy instead | Qty | Price |
 | --- | --- | --- | --- |
-| A ledge with a front lip | Flat: [SuperLightingLED QSG-2618](https://www.superlightingled.com/product_spec.php?products_id=4749) surface channel, 23.8 mm inner. Pick silver, PC opal diffuser, 1 m. End caps and clips included. | 13 kits (about 12.2 m of cove plus joins) | $11.98 each, $155.74 |
-| A ledge with no lip | 45°: [SuperLightingLED 1 inch corner V channel](https://www.superlightingled.com/1-inch-corner-led-light-strip-aluminum-v-channel-20mm-inner-p-5984.html), 20 mm inner | About 13 m | Price not shown on page. Est. $130–195 |
-| Plain drywall walls | Build a ledge, then use either channel above. Primed 1×2 ledger and 1×3 or 1×4 fascia from a lumber yard. | About 13 m (43 ft) of each | Est. $40–80 plus the channel |
+| A ledge with no lip | 45°: [SuperLightingLED 1 inch corner V channel](https://www.superlightingled.com/1-inch-corner-led-light-strip-aluminum-v-channel-20mm-inner-p-5984.html), 20 mm inner. It replaces the clips. | About 13 m | Price not shown on page. Est. $130–195 |
+| Plain drywall walls | Primed 1×2 ledger and 1×3 or 1×4 fascia from a lumber yard. Keep the clips. | About 13 m (43 ft) of each | Est. $40–80 |
 
 ### Totals by store
 
-This uses the flat channel option.
+This is for a ledge with a lip: clips, no channel.
 
 | Store | Test kit | After the test | Total |
 | --- | --- | --- | --- |
-| SuperLightingLED | $96.22 (reel, supply, cord, pigtails) | $287.68 (3 reels and 13 channel kits) | $383.90 |
+| SuperLightingLED | $96.22 (reel, supply, cord, pigtails) | $139.89 (3 reels and 5 packs of clips) | $236.11 |
 | ALLNET China | $42.49 plus shipping | — | $42.49 plus shipping |
 | Amazon | $12.98 (holders, 4 A fuses) | $7.99 (holders) | $20.97 |
 | Home Depot | $21.47 | $59.99 (cable) | $81.46 |
-| Home Depot, estimates | Est. $5 | Est. $30–55, plus $40–80 for a ledge | Est. $35–140 |
+| Home Depot, estimates | Est. $5 | Est. $30–55 | Est. $35–60 |
 
-**Overall:** $528.82 at checked prices. About $565–590 with the estimates, or up to about $670 if you need a ledge. SuperLightingLED and ALLNET China shipping and tax come on top. The electrician's work and the supply's enclosure are not included.
+**Overall:** $381.03 at checked prices. About $415–440 with the estimates. Leaving out the channel saves $147.79. SuperLightingLED and ALLNET China shipping and tax come on top. The electrician's work and the supply's enclosure are not included.
 
 - The strip price is a sale price. Check it again at checkout.
+- SuperLightingLED's share is now under its $299 free-shipping line, so expect to pay shipping.
 - DrZzs had the Dig-Quad out of stock on 2026-12-12, so this list uses ALLNET China. It ships from China. Check shipping and any import fees at checkout before you pay.
 - The Amazon kit's 20 fuses are 3, 5, 7.5, 10 and 15 A. None is 4 A. Order the specified 4 A fuses separately.
 
