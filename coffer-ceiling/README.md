@@ -82,4 +82,4 @@ The first runs the brief's release checks against the mapping model in the page 
 ## Status
 
 - Plans done for both rooms. The step-by-step build page covers the single-coffer room.
-- Single-coffer test kit ordered in December 2026. Next: bench test one reel (build step 4), then buy the other reels and the channel.
+- Single-coffer test kit ordered in December 2026. Next: bench test one reel (build step 4), then buy the other reels and the strip clips.
