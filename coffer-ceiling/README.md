@@ -38,6 +38,7 @@ Single-coffer room: one output per side, fed from corners A and C, about 170 pix
 | [simulator/Cove.html](simulator/Cove.html) | Cove: the everyday control app, with the Cove glass design system ([DESIGN.md](simulator/DESIGN.md)) |
 | [simulator/examples.html](simulator/examples.html) | Cove glass examples: 139 live examples of the palettes, Outside sky, 30 new scene ideas, every control state and room screens at phone to desktop widths, with a switch between Cove's shader and proposed per-scene light shapes |
 | [simulator/test/](simulator/test/) | Headless checks for the simulator |
+| [live-preview/](live-preview/) | Plays the simulator's effects live on a WLED strip from a computer, for bench tests |
 | [animation-plan.md](animation-plan.md) | Animation and performance plan: Mac-off WLED playback, effects in order of cost, and ESP32 frame-rate benchmarks |
 
 The plans are exports of the live docs. Prices in them were read in Nov–Dec 2026 and will drift.
