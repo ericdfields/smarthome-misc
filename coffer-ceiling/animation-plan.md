@@ -192,6 +192,7 @@ Skip this entire experiment if the local result is convincing. For fluid simulat
 
 [DDP](https://kno.wled.ge/interfaces/ddp/) (Distributed Display Protocol, a simple way to send pixel colors over the network) can carry a comparison from the Mac to WLED. WLED's DDP receiver takes three or four channels per incoming pixel (RGB or RGBW). That was read from WLED's current source, not from the [0.15.4 release](https://github.com/wled/WLED/blob/v0.15.4/wled00/e131.cpp). Check the installed version's code before testing. Because WLED drives WS2805 white as one level plus a color temperature, no DDP path sets warm and cool white independently.
 
+- To run the simulator's own effects on the strip, use [live-preview](live-preview/). It sends WLED's UDP realtime format in place of DDP, because that format has a stop message.
 - Start with RGB, then test RGBW if supported. At 170 groups and 60 fps the raw payload rates are 30,600 and 40,800 bytes/s respectively, before network overhead.
 - Compare a white-only reference against the warm and cool ends of the local CCT sweep. Keep white-critical scenes local.
 - Stop the sender during playback. Verify the configured real-time timeout and the local recovery behavior. Reject any permanent setup that requires the Mac to restart or keep the lights working.
